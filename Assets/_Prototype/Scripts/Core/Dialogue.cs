@@ -19,6 +19,10 @@ namespace Game.Prototype
         public int Turns;
         public string LastPlayerLine;
         public string PendingCode;           // 게임이 미리 만들어 두는 승인번호. 송금에 응하면 피해자가 이 번호를 불러 줌
+        public string Scheme;                // 플레이어 말에서 판정한 수법(prosecutor | loan). 아직 모르면 null
+        public bool Held;                    // 통화 대기(상대가 통장을 찾으러 감)를 이미 했는지
+        public bool OnHold;                  // 지금 대기 중인지
+        public bool PlayerSpoke;             // 플레이어가 한 마디라도 했는지(첫마디 판정용)
         public readonly HashSet<string> UsedClues = new HashSet<string>();
         public readonly List<(bool player, string text)> Log = new List<(bool, string)>();
 
@@ -35,6 +39,7 @@ namespace Game.Prototype
         public VictimAction Action;
         public string[] UsedClues;
         public float ClueBonus;              // TrustDelta 중 단서 덕분에 오른 몫. 플레이어가 찾지 않은 단서면 게임이 빼 버림
+        public string Scheme;                // 이번 말까지 보고 판정한 수법. prosecutor | loan | other | null(아직 모름)
     }
 
     public interface IDialogueModule
@@ -85,6 +90,20 @@ namespace Game.Prototype
             return k;
         }
 
+        // 기획서 메인 6-3: 수법은 고르지 않고 플레이어가 밝힌 신분으로 판정한다.
+        static readonly string[] Prosecutor = { "검찰", "수사관", "검사", "수사청", "수사과", "경찰", "형사", "금감원", "금융감독", "지검", "사건", "연루", "피의자", "명의 도용", "명의가 도용" };
+        static readonly string[] LoanWords = { "대출", "금리", "대환", "저금리", "한도", "상담원", "상담사", "갈아타", "이자" };
+
+        public static string DetectScheme(string line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) return null;
+            int pro = Count(line, Prosecutor), loan = Count(line, LoanWords);
+            if (pro == 0 && loan == 0) return null;
+            return pro >= loan ? SchemeRules.Prosecutor : SchemeRules.Loan;
+        }
+
+        static int Count(string line, string[] words) { int n = 0; foreach (var w in words) if (Has(line, w)) n++; return n; }
+
         public static IEnumerable<Clue> CluesIn(string line, Persona p)
         {
             if (p?.clues == null) yield break;
@@ -98,6 +117,31 @@ namespace Game.Prototype
 
         static bool Has(string line, string w) => !string.IsNullOrEmpty(w) && line.IndexOf(w, StringComparison.Ordinal) >= 0;
         static bool Any(string line, string[] words) { foreach (var w in words) if (Has(line, w)) return true; return false; }
+    }
+
+    // 기획서 메인 6-3, 6-10: 수법 판정과 적합도.
+    public static class SchemeRules
+    {
+        public const string Prosecutor = "prosecutor", Loan = "loan", Other = "other";
+        public const float MismatchPenalty = 10f;   // 그 사람에게 안 맞는 수법이 처음 판정될 때 깎이는 신뢰(초안 수치)
+
+        // 대본 앱과 단계 표시에 쓸 수 있는 수법인지
+        public static bool HasScript(string scheme)
+        {
+            var scripts = ProtoGame.I != null ? ProtoGame.I.Db.scripts : null;
+            if (scripts == null || string.IsNullOrEmpty(scheme)) return false;
+            foreach (var d in scripts) if (d.id == scheme) return true;
+            return false;
+        }
+
+        public static string Normalize(string s)
+        {
+            switch (s)
+            {
+                case Prosecutor: case Loan: case Other: return s;
+                default: return null;
+            }
+        }
     }
 
     // 기획서 6-6 요구 단계 표. 판정은 게임이 한다.

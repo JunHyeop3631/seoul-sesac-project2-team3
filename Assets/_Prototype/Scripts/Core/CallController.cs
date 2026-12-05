@@ -21,6 +21,8 @@ namespace Game.Prototype
         public static event Action<string, long> TransferPromised; // 승인번호, 금액
         public static event Action Waiting;                     // 상대가 말하는 중
         public static event Action<char> KeyPressed;            // 다이얼 버튼
+        public static event Action<string> SchemeChanged;       // 플레이어 말에서 판정한 수법이 정해지거나 바뀜
+        public static event Action<bool> HoldChanged;           // 통화 대기 시작(true)과 끝(false)
 
         internal static void RaisePhase(CallPhase p) => PhaseChanged?.Invoke(p);
         internal static void RaiseLine(bool player, string t) => Line?.Invoke(player, t);
@@ -31,13 +33,16 @@ namespace Game.Prototype
         internal static void RaiseTransfer(string c, long a) => TransferPromised?.Invoke(c, a);
         internal static void RaiseWaiting() => Waiting?.Invoke();
         public static void RaiseKey(char c) => KeyPressed?.Invoke(c);
+        internal static void RaiseScheme(string s) => SchemeChanged?.Invoke(s);
+        internal static void RaiseHold(bool on) => HoldChanged?.Invoke(on);
 
         // 도메인 리로드를 끈 설정에서도 이전 플레이의 구독자가 남지 않게 한다.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             PhaseChanged = null; Line = null; StateChanged = null; StageChanged = null; InfoRevealed = null;
             HungUp = null; TransferPromised = null; Waiting = null; KeyPressed = null;
+            SchemeChanged = null; HoldChanged = null;
         }
     }
 
@@ -47,6 +52,17 @@ namespace Game.Prototype
 
         public float maxDelta = 20f;           // 한 턴 증감 상한
         public Vector2 ringSeconds = new Vector2(2.2f, 4.0f);
+
+        [Header("첫마디 판정 (기획서 6-4)")]
+        public float nudgeSeconds = 7f;        // 상대 첫마디 뒤 이만큼 아무 말이 없으면 "여보세요?"
+        public float silentHangSeconds = 14f;  // 이만큼 지나면 "뭐야" 하고 끊음
+        [Header("통화 대기 (기획서 6-4)")]
+        public Vector2 holdSeconds = new Vector2(15f, 22f);
+
+        // 플레이어가 입력칸에 글을 적고 있는지. 적는 동안은 첫마디 침묵으로 치지 않는다.
+        public static bool PlayerComposing;
+        float silent;
+        bool nudged;
 
         public CallPhase Phase { get; private set; }
         public CallState State { get; private set; }
@@ -103,7 +119,36 @@ namespace Game.Prototype
 
         void Update()
         {
-            if (Phase == CallPhase.InCall) CallSeconds += Time.deltaTime;
+            if (Phase != CallPhase.InCall) return;
+            CallSeconds += Time.deltaTime;
+            FirstWordWatch();
+        }
+
+        // 기획서 6-4 첫마디 판정: 상대가 "여보세요?" 한 뒤 아무 말이 없으면 되묻고, 그래도 없으면 끊는다.
+        void FirstWordWatch()
+        {
+            var s = State;
+            if (s == null || s.PlayerSpoke || hangingUp || s.OnHold) return;
+            bool waitingForMe = !Busy && (voiceOut == null || !voiceOut.Busy) && (mic == null || !mic.Speaking) && !PlayerComposing;
+            if (!waitingForMe) return;
+            silent += Time.deltaTime;
+            if (!nudged && silent >= nudgeSeconds)
+            {
+                nudged = true;
+                VictimLine("여보세요? 말씀하세요.");
+            }
+            else if (silent >= silentHangSeconds)
+            {
+                VictimLine("...뭐야, 장난전화야?");
+                StartCoroutine(HangUpAfterSpeech());
+            }
+        }
+
+        // 판정 없이 상대가 한마디 하는 경우(첫마디 되묻기, 통화 대기). 음성 통화면 목소리로도 낸다.
+        void VictimLine(string text)
+        {
+            Say(false, text);
+            if (pipe != null) pipe.SayLine(text);
         }
 
 
@@ -116,6 +161,11 @@ namespace Game.Prototype
         public void Dial(string number)
         {
             if (Phase == CallPhase.Ringing || Phase == CallPhase.InCall) return;
+            if (ProtoGame.I != null && ProtoGame.I.DayOver)
+            {
+                CallEvents.RaiseLine(false, "[퇴근 시간이 지나 전화를 걸 수 없음]");
+                return;
+            }
             StopAllCoroutines();
             var digits = ProtoDatabase.Digits(number);
             var p = ProtoGame.I.Db.FindByPhone(digits);
@@ -134,7 +184,7 @@ namespace Game.Prototype
                 End("없는 번호");
                 yield break;
             }
-            if (!p.answers)
+            if (!p.answers || DayRecord.Paid.Contains(p.id))
             {
                 yield return new WaitForSeconds(9f);
                 CallEvents.RaiseLine(false, "[연결이 되지 않아 음성사서함으로 넘어갑니다]");
@@ -167,6 +217,8 @@ namespace Game.Prototype
             State = new CallState { Persona = p, Tier = tier, Trust = Mathf.Clamp(Difficulty.StartTrust(tier, p.startTrust), 0f, 100f), Mood = p.startMood };
             hangingUp = false;
             queuedAudio = null;
+            silent = 0f;
+            nudged = false;
             SetPhase(CallPhase.InCall);
             CallEvents.RaiseStage(State.Stage);
             CallEvents.RaiseState(State.Trust, State.Mood);
@@ -190,7 +242,7 @@ namespace Game.Prototype
             var s = State;
             if (s.Stage == 4 && string.IsNullOrEmpty(s.PendingCode))
                 s.PendingCode = Random.Range(1000, 10000).ToString();
-            var c = new TurnContext { Persona = s.Persona, Trust = s.Trust, Mood = s.Mood, Stage = s.Stage, Code = s.PendingCode, Tier = s.Tier, TransferGate = StageRules.Transfer(s.Tier) };
+            var c = new TurnContext { Persona = s.Persona, Trust = s.Trust, Mood = s.Mood, Stage = s.Stage, Code = s.PendingCode, Tier = s.Tier, TransferGate = StageRules.Transfer(s.Tier), Scheme = s.Scheme };
             c.Log.AddRange(s.Log);
             return c;
         }
@@ -203,7 +255,7 @@ namespace Game.Prototype
 
         void OnMicEnd(float[] samples, int rate)
         {
-            if (pipe == null || Phase != CallPhase.InCall || hangingUp) return;
+            if (pipe == null || Phase != CallPhase.InCall || hangingUp || (State != null && State.OnHold)) return;
             if (Busy) { queuedAudio = (samples, rate); return; }
             Busy = true;
             CallEvents.RaiseWaiting();
@@ -214,6 +266,7 @@ namespace Game.Prototype
         {
             if (pipe == null || Phase != CallPhase.InCall) return;
             if (string.IsNullOrWhiteSpace(text)) { Busy = false; RunQueued(); return; }
+            State.PlayerSpoke = true;
             Say(true, text.Trim());
         }
 
@@ -278,6 +331,8 @@ namespace Game.Prototype
         {
             line = line?.Trim();
             if (Phase != CallPhase.InCall || Busy || hangingUp || string.IsNullOrEmpty(line)) return false;
+            if (State.OnHold) return false;
+            State.PlayerSpoke = true;
             if (pipe != null)
             {
                 var ctx = Snapshot();
@@ -330,6 +385,7 @@ namespace Game.Prototype
             float dM = Mathf.Clamp(r.MoodDelta, -maxDelta, maxDelta);
             s.Trust = Mathf.Clamp(s.Trust + dT, 0f, 100f);
             s.Mood = Mathf.Clamp(s.Mood + dM, 0f, 100f);
+            ApplyScheme(s, line, r);
 
             if (speak) Say(false, r.Text);
             CallEvents.RaiseState(s.Trust, s.Mood);
@@ -357,7 +413,48 @@ namespace Game.Prototype
                 if (s.Stage == 3) CallEvents.RaiseInfo($"{s.Persona.bank} 계좌 보유");
                 s.Stage++;
                 CallEvents.RaiseStage(s.Stage);
+                // 정보 획득이 끝나면 상대가 통장을 찾으러 잠깐 자리를 비운다(한 통화에 한 번)
+                if (s.Stage == 4 && !s.Held) StartCoroutine(HoldRoutine(s));
             }
+        }
+
+        // 기획서 메인 6-3, 6-10: 플레이어 말에서 수법을 판정하고, 처음 판정될 때 그 사람에게 안 맞으면 신뢰를 깎는다.
+        void ApplyScheme(CallState s, string line, VictimReply r)
+        {
+            string heard = SchemeRules.Normalize(r.Scheme);
+            if (heard == null && pipe != null) heard = LineClassifier.DetectScheme(line);   // AI가 판정을 못 줬을 때만 낱말로 보충
+            if (heard == null || heard == s.Scheme) return;
+            bool first = s.Scheme == null;
+            s.Scheme = heard;
+            if (first && heard != SchemeRules.Other && !string.IsNullOrEmpty(s.Persona.scheme) && heard != s.Persona.scheme)
+            {
+                s.Trust = Mathf.Clamp(s.Trust - SchemeRules.MismatchPenalty, 0f, 100f);
+                Debug.Log($"[Proto] {s.Persona.name}: 안 맞는 수법({heard}) 판정, 신뢰 -{SchemeRules.MismatchPenalty}");
+            }
+            CallEvents.RaiseScheme(heard);
+        }
+
+        // 기획서 6-4 통화 대기: 상대가 "통장 찾아볼게요" 하고 자리를 비우는 동안 플레이어는 조사나 메모를 할 수 있다.
+        IEnumerator HoldRoutine(CallState s)
+        {
+            s.Held = true;
+            // 상대 대답(음성)이 끝날 때까지 기다린다
+            float t = 0f;
+            while ((Busy || (voiceOut != null && voiceOut.Busy)) && t < 15f) { t += Time.deltaTime; yield return null; }
+            if (State != s || Phase != CallPhase.InCall || hangingUp) yield break;
+            yield return new WaitForSeconds(0.6f);
+            VictimLine("아, 잠깐만요. 통장 좀 찾아올게요. 끊지 마세요.");
+            s.OnHold = true;
+            if (mic != null) mic.Listening = false;
+            queuedAudio = null;
+            CallEvents.RaiseHold(true);
+            CallEvents.RaiseLine(false, "[상대가 자리를 비움. 그동안 다른 창을 볼 수 있음]");
+            yield return new WaitForSeconds(Random.Range(holdSeconds.x, holdSeconds.y));
+            if (State != s || Phase != CallPhase.InCall) yield break;
+            s.OnHold = false;
+            CallEvents.RaiseHold(false);
+            VictimLine("여보세요? 찾았어요. 이제 어떻게 하면 돼요?");
+            if (mic != null && pipe != null) mic.Listening = true;
         }
 
         public void HangUp()

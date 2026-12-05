@@ -23,8 +23,11 @@ namespace Game.Prototype
 
         public float firstMessageDelay = 2.5f;
         public float idleSeconds = 150f;
-        float idleTimer, startTimer;
-        bool started;
+        public float watchSeconds = 30f;      // 모니터에서 눈을 뗀 채 이만큼 지나면 감시 메시지
+        public float watchCooldown = 90f;
+        public float threatMinutes = 16 * 60; // 이 시각에 할당량 절반도 못 채웠으면 협박 1회
+        float idleTimer, startTimer, awayTimer, watchWait;
+        bool started, threatened;
         int hangups;
 
         void Awake() => I = this;
@@ -58,15 +61,63 @@ namespace Game.Prototype
                     var lines = ProtoGame.I.Db.boss?.start;
                     if (lines != null)
                         for (int i = 0; i < lines.Length; i++) Post(lines[i]);
+                    if (DayRecord.Warnings > 0) Post(Pick(ProtoGame.I.Db.boss?.warned));
                 }
                 return;
             }
+            var g = ProtoGame.I;
+            if (g.DayOver) return;
+
+            Watch();
+            if (!threatened && g.Minutes >= threatMinutes && g.Player.amount < g.Quota / 2)
+            {
+                threatened = true;
+                Post(Pick(g.Db.boss?.threat));
+            }
+
             idleTimer += Time.deltaTime;
             if (idleTimer >= idleSeconds)
             {
                 idleTimer = 0f;
                 Post(Pick(ProtoGame.I.Db.boss?.idle));
             }
+        }
+
+        // 감시: 통화 중이 아닐 때 모니터 말고 다른 곳을 오래 보고 있으면 한마디
+        void Watch()
+        {
+            if (watchWait > 0f) watchWait -= Time.deltaTime;
+            var view = DeskView.I;
+            var call = CallController.I;
+            bool inCall = call != null && (call.Phase == CallPhase.Ringing || call.Phase == CallPhase.InCall);
+            if (view == null || view.pose == DeskView.Pose.Monitor || inCall)
+            {
+                awayTimer = 0f;
+                return;
+            }
+            awayTimer += Time.deltaTime;
+            if (awayTimer >= watchSeconds && watchWait <= 0f)
+            {
+                awayTimer = 0f;
+                watchWait = watchCooldown;
+                Post(Pick(ProtoGame.I.Db.boss?.watch));
+            }
+        }
+
+        // 최하위 처분 직전(DayCycle 이 부름)
+        public void Cull() => Post(Pick(ProtoGame.I.Db.boss?.cull));
+
+        // 퇴근 평가(DayCycle 이 부름)
+        public void DayEnd(bool met, int warnings)
+        {
+            var b = ProtoGame.I.Db.boss;
+            if (met)
+            {
+                Post(Pick(b?.evalPass));
+                Post(Pick(b?.dayEnd));
+            }
+            else if (warnings >= DayRecord.MaxWarnings) Post(Pick(b?.fired));
+            else Post(Pick(b?.evalFail));
         }
 
         void OnPhase(CallPhase p)

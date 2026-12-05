@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 namespace Game.Prototype
 {
-    // 대본: 조직이 나눠 준 단계별 대본. 통화 중이면 지금 단계를 표시한다.
+    // 대본: 조직이 나눠 준 단계별 대본. 수법을 고르는 곳이 아니라 읽어 보는 자료임(기획서 메인 6-3).
+    // 통화 중에는 플레이어 말에서 판정한 수법의 대본을 띄우고 지금 단계를 강조한다. 판정 전에는 강조하지 않음.
     public class ScriptApp : ProtoApp
     {
         public override string Id => "script";
@@ -42,33 +43,49 @@ namespace Game.Prototype
 
             CallEvents.StageChanged += OnStage;
             CallEvents.PhaseChanged += OnPhase;
+            CallEvents.SchemeChanged += OnScheme;
         }
 
         public override void Dispose()
         {
             CallEvents.StageChanged -= OnStage;
             CallEvents.PhaseChanged -= OnPhase;
+            CallEvents.SchemeChanged -= OnScheme;
         }
 
         void OnPhase(CallPhase p)
         {
-            if (p == CallPhase.InCall && CallController.I.State != null)
+            if (p == CallPhase.InCall)
             {
-                callScheme = CallController.I.State.Persona.scheme;
-                var scripts = ProtoGame.I.Db.scripts;
-                for (int i = 0; i < scripts.Length; i++)
-                    if (scripts[i].id == callScheme) { shown = -1; Show(i); }
+                callScheme = null;
+                currentStage = CallController.I.State != null ? CallController.I.State.Stage : 0;
+                Redraw();
             }
             else if (p == CallPhase.Ended)
             {
+                callScheme = null;
                 currentStage = 0;
-                int s = shown; shown = -1; Show(Mathf.Max(0, s));
+                Redraw();
             }
+        }
+
+        void OnScheme(string scheme)
+        {
+            callScheme = scheme;
+            var scripts = ProtoGame.I.Db.scripts;
+            for (int i = 0; i < scripts.Length; i++)
+                if (scripts[i].id == scheme) { shown = -1; Show(i); return; }
+            Redraw();   // 대본이 없는 신분(other)이면 강조만 지움
         }
 
         void OnStage(int s)
         {
             currentStage = s;
+            Redraw();
+        }
+
+        void Redraw()
+        {
             int k = shown; shown = -1; Show(Mathf.Max(0, k));
         }
 

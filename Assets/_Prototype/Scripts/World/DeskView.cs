@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace Game.Prototype
 {
@@ -25,10 +26,18 @@ namespace Game.Prototype
         Quaternion rot;
         float fov;
 
+        // 총성 연출: 흔들림
+        float shake;
+
+        public void Kick(float amount) => shake = Mathf.Max(shake, amount);
+
         void Awake()
         {
             I = this;
             if (cam == null) cam = GetComponent<Camera>();
+            // 법선이 0인 정점 등에서 생긴 NaN 픽셀을 블룸이 화면 크기 하얀 얼룩으로 번지게 하던 문제 방지
+            var data = cam != null ? cam.GetComponent<UniversalAdditionalCameraData>() : null;
+            if (data != null) data.stopNaN = true;
             Snap();
         }
 
@@ -82,7 +91,12 @@ namespace Game.Prototype
             ProtoSfx.Play("chair_creak", 0.25f);
         }
 
-        void LateUpdate() => Apply(Time.time);
+        void LateUpdate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            shake = Mathf.Max(0f, shake - dt * 1.6f);
+            Apply(Time.time);
+        }
 
         void Apply(float time)
         {
@@ -101,7 +115,15 @@ namespace Game.Prototype
                     look = Quaternion.Euler(-ny * lookDegrees, nx * lookDegrees * 1.6f, 0f);
                 }
             }
-            transform.SetPositionAndRotation(pos + rot * offset, rot * look);
+            var finalRot = rot * look;
+            if (shake > 0f)
+            {
+                float s = shake * shake;
+                float t = Time.unscaledTime * 38f;
+                offset += new Vector3(Mathf.PerlinNoise(t, 0.1f) - 0.5f, Mathf.PerlinNoise(0.3f, t) - 0.5f, 0f) * 0.05f * s;
+                finalRot *= Quaternion.Euler((Mathf.PerlinNoise(t, 5.1f) - 0.5f) * 7f * s, (Mathf.PerlinNoise(9.3f, t) - 0.5f) * 7f * s, (Mathf.PerlinNoise(t, 13.7f) - 0.5f) * 4f * s);
+            }
+            transform.SetPositionAndRotation(pos + rot * offset, finalRot);
             if (cam != null) cam.fieldOfView = fov;
         }
     }

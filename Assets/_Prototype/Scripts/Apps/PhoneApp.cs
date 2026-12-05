@@ -104,6 +104,9 @@ namespace Game.Prototype
             CallEvents.HungUp += OnHungUp;
             CallEvents.TransferPromised += OnTransfer;
             CallEvents.InfoRevealed += OnInfo;
+            CallEvents.SchemeChanged += OnScheme;
+            CallEvents.HoldChanged += OnHold;
+            say.onValueChanged.AddListener(v => CallController.PlayerComposing = !string.IsNullOrWhiteSpace(v));
         }
 
         public override void Dispose()
@@ -115,6 +118,8 @@ namespace Game.Prototype
             CallEvents.HungUp -= OnHungUp;
             CallEvents.TransferPromised -= OnTransfer;
             CallEvents.InfoRevealed -= OnInfo;
+            CallEvents.SchemeChanged -= OnScheme;
+            CallEvents.HoldChanged -= OnHold;
         }
 
         static void Gauge(Transform parent, string name, float y, Color c, out RectTransform fill, out TextMeshProUGUI value)
@@ -171,6 +176,7 @@ namespace Game.Prototype
             if (CallController.I.Speak(text))
             {
                 say.text = "";
+                CallController.PlayerComposing = false;
             }
             say.ActivateInputField();
         }
@@ -199,6 +205,7 @@ namespace Game.Prototype
                     AddLine(false, $"[{number.text} 연결 중]");
                     break;
                 case CallPhase.InCall:
+                    stage.text = "";
                     var s = cc != null ? cc.State : null;
                     who.text = s != null ? $"{s.Persona.name} ({s.Persona.age}세, {s.Persona.job})" : "";
                     say.ActivateInputField();
@@ -211,9 +218,23 @@ namespace Game.Prototype
 
         void OnState(float trust, float mood) => SetGauges(trust, mood, true);
 
-        void OnStage(int s)
+        // 단계 표시는 플레이어 말에서 판정한 수법을 따라감. 판정 전이거나 대본이 없는 신분이면 비워 둠(기획서 메인 6-3).
+        void OnStage(int s) => ShowStage();
+
+        void OnScheme(string scheme) => ShowStage();
+
+        void ShowStage()
         {
+            var st = CallController.I != null ? CallController.I.State : null;
+            if (st == null || !SchemeRules.HasScript(st.Scheme)) { stage.text = ""; return; }
+            int s = st.Stage;
             if (s >= 1 && s < StageRules.Names.Length) stage.text = $"{s}단계  {StageRules.Names[s]}";
+        }
+
+        void OnHold(bool on)
+        {
+            say.interactable = !on && CallController.I.Phase == CallPhase.InCall;
+            sayButton.interactable = say.interactable;
         }
 
         void OnHungUp(string reason)
@@ -290,7 +311,8 @@ namespace Game.Prototype
                 int sec = Mathf.FloorToInt(cc.CallSeconds);
                 status.text = $"통화 중 {sec / 60:00}:{sec % 60:00}";
                 var vs = cc.VoiceStatus;
-                if (vs != null)
+                if (cc.State != null && cc.State.OnHold) waiting.text = "상대가 자리를 비움";
+                else if (vs != null)
                 {
                     waiting.text = cc.LastLatency > 0f ? $"{vs}   응답 {cc.LastLatency:0.0}초" : vs;
                 }

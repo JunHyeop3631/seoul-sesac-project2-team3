@@ -107,6 +107,8 @@ namespace Game.Prototype
             Add(new TransferApp());
             Add(new MessengerApp());
             Add(new MicApp());
+            Add(new DayEndApp());
+            Add(new LeaveApp());
         }
 
         void Add(ProtoApp a)
@@ -146,6 +148,7 @@ namespace Game.Prototype
             int index = 0;
             foreach (var a in apps)
             {
+                if (!a.Listed) continue;
                 int i = index++;
                 var app = a;
                 var cell = Win98.Rect(desktopArea, "Icon_" + a.Id).TL(6, y, 72, 62);
@@ -291,7 +294,7 @@ namespace Game.Prototype
             startMenu.anchorMin = startMenu.anchorMax = Vector2.zero;
             startMenu.pivot = Vector2.zero;
             float itemH = 26f;
-            float h = apps.Count * itemH + 8;
+            float h = apps.FindAll(x => x.Listed).Count * itemH + 8;
             startMenu.sizeDelta = new Vector2(176, h);
             startMenu.anchoredPosition = new Vector2(2, TaskbarHeight - 2);
 
@@ -311,6 +314,7 @@ namespace Game.Prototype
             float y = 4;
             foreach (var a in apps)
             {
+                if (!a.Listed) continue;
                 var app = a;
                 var item = Win98.Panel(startMenu, "Item_" + a.Id, Win98.White, new Color(0, 0, 0, 0));
                 item.rectTransform.TL(26, y, 146, itemH - 2);

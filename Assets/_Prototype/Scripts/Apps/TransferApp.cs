@@ -84,6 +84,7 @@ namespace Game.Prototype
             if (code.text.Trim() == p.code)
             {
                 ProtoGame.I.Pending = null;
+                if (p.victim != null) DayRecord.Paid.Add(p.victim.id);   // 송금한 사람은 다음 날 다시 받지 않음
                 ProtoGame.I.AddSuccess(ProtoGame.I.Player, p.amount);
                 result.text = $"입금 확인 완료. {ProtoGame.Won(p.amount)}이 실적에 반영됨";
                 result.color = Win98.Hex(0x006400);

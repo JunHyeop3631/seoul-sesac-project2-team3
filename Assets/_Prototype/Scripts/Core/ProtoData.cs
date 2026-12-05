@@ -34,7 +34,7 @@ namespace Game.Prototype
         public string bank;
         public string memo;
         public string source;      // 명단 출처
-        public string scheme;      // prosecutor | loan
+        public string scheme;      // 이 사람에게 잘 맞는 수법(prosecutor | loan). 실제 수법은 플레이어 말에서 판정함
         public bool answers = true;
         public int startTrust;
         public int startMood;
@@ -79,7 +79,14 @@ namespace Game.Prototype
         public string[] success;
         public string[] coworkerBig;
         public string[] dayEnd;
+        public string[] cull;
         public string[] replies;
+        public string[] watch;      // 모니터를 오래 안 볼 때(감시)
+        public string[] threat;     // 오후까지 실적이 절반도 안 될 때, 미달 경고(협박)
+        public string[] evalPass;   // 퇴근 평가: 할당량 달성
+        public string[] evalFail;   // 퇴근 평가: 미달, 경고 1회
+        public string[] fired;      // 미달 경고 2회째
+        public string[] warned;     // 경고를 안고 출근한 날 아침
     }
 
     [Serializable]

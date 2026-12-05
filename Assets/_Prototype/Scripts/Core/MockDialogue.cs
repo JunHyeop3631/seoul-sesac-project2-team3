@@ -29,7 +29,12 @@ namespace Game.Prototype
             var r = new VictimReply { Action = VictimAction.Continue };
             float dT = 0f, dM = 0f;
             var said = new List<string>();
-            bool loanScheme = p.scheme == "loan";
+
+            // 수법은 플레이어가 밝힌 신분으로 판정한다(기획서 메인 6-3). 한 번 판정되면 그 신분으로 대화가 이어짐.
+            string heard = LineClassifier.DetectScheme(line);
+            r.Scheme = heard ?? s.Scheme;
+            bool switched = s.Scheme != null && heard != null && heard != s.Scheme;
+            bool loanScheme = r.Scheme == SchemeRules.Loan;
 
             if ((kind & LineKind.Rude) != 0)
             {
@@ -40,6 +45,15 @@ namespace Game.Prototype
             }
 
             if (line == s.LastPlayerLine) { dT -= 5f; said.Add("네? 아까 하신 말씀이잖아요."); }
+
+            // 통화 중에 사칭하는 신분을 바꾸면 바로 의심함
+            if (switched)
+            {
+                dT -= 15f; dM -= 8f;
+                said.Add(s.Scheme == SchemeRules.Prosecutor
+                    ? "네? 아까는 수사기관이라면서요. 왜 갑자기 대출 얘기를 해요?"
+                    : "아까는 은행이라면서요? 갑자기 무슨 수사예요?");
+            }
 
             // 단서
             var used = new List<string>();

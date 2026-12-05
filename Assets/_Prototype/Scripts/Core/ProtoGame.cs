@@ -28,7 +28,10 @@ namespace Game.Prototype
         [Header("시간")]
         public float startMinutes = 9 * 60;
         public float gameMinutesPerSecond = 0.25f;   // 실제 4초가 게임 1분
+        public float endMinutes = 18 * 60;           // 퇴근 시각(기획서 6-7)
         public float Minutes { get; private set; }
+        public bool DayOver { get; private set; }
+        public int Day => DayRecord.Day;
 
         [Header("동료 실적")]
         public Vector2 coworkerInterval = new Vector2(40f, 80f);
@@ -43,6 +46,8 @@ namespace Game.Prototype
         public event Action Changed;
         public event Action<string, string> ClueAdded; // personaId, clueId
         public event Action NoteChanged;
+        public event Action DayEnded;
+        public event Action<Agent> AgentRemoved;        // 최하위 처분으로 순위표에서 빠짐                  // 18시가 됨. 진행 중인 통화는 마저 끝냄
 
         public PendingTransfer Pending;
 
@@ -61,13 +66,28 @@ namespace Game.Prototype
             Player = new Agent { name = string.IsNullOrEmpty(Db.playerName) ? "19번" : Db.playerName, isPlayer = true };
             Agents.Add(Player);
             if (Db.coworkers != null)
-                foreach (var c in Db.coworkers) Agents.Add(new Agent { name = c.name, amount = c.amount });
+                foreach (var c in Db.coworkers)
+                    if (!DayRecord.Removed.Contains(c.name)) Agents.Add(new Agent { name = c.name, amount = c.amount });
             nextCoworker = Random.Range(coworkerInterval.x * 0.4f, coworkerInterval.y * 0.5f);
+            if (GetComponent<DayCycle>() == null) gameObject.AddComponent<DayCycle>();
+        }
+
+        // 개발용: 퇴근 직전으로 시계를 옮긴다(DayCycle 의 F9)
+        public void SkipTo(float minutes)
+        {
+            if (!DayOver) Minutes = Mathf.Max(Minutes, minutes);
         }
 
         void Update()
         {
+            if (DayOver) return;
             Minutes += Time.deltaTime * gameMinutesPerSecond;
+            if (Minutes >= endMinutes)
+            {
+                Minutes = endMinutes;
+                EndDayNow();
+                return;
+            }
             if (!coworkersActive) return;
             nextCoworker -= Time.deltaTime;
             if (nextCoworker <= 0f)
@@ -75,6 +95,15 @@ namespace Game.Prototype
                 nextCoworker = Random.Range(coworkerInterval.x, coworkerInterval.y);
                 CoworkerSuccess();
             }
+        }
+
+        // 18시가 되거나, 할당량을 채운 뒤 플레이어가 먼저 퇴근할 때
+        public void EndDayNow()
+        {
+            if (DayOver) return;
+            DayOver = true;
+            coworkersActive = false;
+            DayEnded?.Invoke();
         }
 
         public void CoworkerSuccess(long amount = 0)
@@ -95,6 +124,14 @@ namespace Game.Prototype
             a.amount += amount;
             a.count++;
             Success?.Invoke(a, amount);
+            Changed?.Invoke();
+        }
+
+        public void RemoveAgent(Agent a)
+        {
+            if (a == null || !Agents.Remove(a)) return;
+            if (!a.isPlayer) DayRecord.Removed.Add(a.name);
+            AgentRemoved?.Invoke(a);
             Changed?.Invoke();
         }
 

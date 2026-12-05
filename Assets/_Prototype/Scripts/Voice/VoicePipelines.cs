@@ -18,6 +18,7 @@ namespace Game.Prototype.Voice
         public string Code;
         public int Tier;
         public float TransferGate;
+        public string Scheme;   // 게임이 지금까지 판정한 수법
         public List<(bool player, string text)> Log = new List<(bool, string)>();
     }
 
@@ -49,7 +50,8 @@ namespace Game.Prototype.Voice
             "- 상대가 네 개인 사정(가족, 최근 일)을 정확히 알고 말하면 신뢰가 오른다. 너무 이른 개인정보 요구, 앞뒤가 안 맞는 말, 과한 재촉은 신뢰를 떨어뜨린다. 겁주는 말은 기분을 떨어뜨린다.\n" +
             "- 신뢰도가 낮다는 건 말을 안 듣는다는 뜻이 아니라 확인하고 싶다는 뜻이다. 네가 물어본 것에 상대가 구체적이고 앞뒤가 맞게 답하면 그 답을 받아들이고 신뢰도를 올린다. 신뢰도가 낮을 때 그럴듯한 설명을 들으면 오히려 크게 올린다.\n" +
             "- 이미 답을 들은 의심을 같은 말로 되풀이하지 않는다. 답이 그럴듯했으면 다음 이야기로 넘어간다.\n" +
-            "- 상대 말이 논리적이고 네 사정과 맞는데 trust_delta를 0이나 음수로 주지 않는다. 음수는 실제로 이상한 말을 들었을 때만 준다.";
+            "- 상대 말이 논리적이고 네 사정과 맞는데 trust_delta를 0이나 음수로 주지 않는다. 음수는 실제로 이상한 말을 들었을 때만 준다.\n" +
+            "- 상대가 통화 도중에 자기 소속을 다른 곳으로 바꾸면(검찰이라더니 은행이라고 하는 식) 바로 의심하고 따진다. 단, 담당 부서로 전화를 넘기겠다며 같은 일의 다른 담당자로 바뀌는 건 그럴 수 있다고 받아들인다.";
 
         public static string System(Persona p)
         {
@@ -198,13 +200,15 @@ namespace Game.Prototype.Voice
             props["trust_delta"] = MiniJson.O("type", "integer");
             props["mood_delta"] = MiniJson.O("type", "integer");
             props["action"] = MiniJson.O("type", "string", "enum", MiniJson.A("continue", "hesitate", "call_family", "hang_up", "comply"));
+            props["scheme"] = MiniJson.O("type", "string", "enum", MiniJson.A("prosecutor", "loan", "other", "unknown"));
             var req = new List<object>(props.Keys);
             return MiniJson.O("type", "object", "properties", props, "required", req, "additionalProperties", false);
         }
 
         public const string FieldNote =
             "emotion은 지금 감정, used_clues는 상대가 정확히 짚은 네 사정의 괄호 속 표시(예: ys_son), trust_delta와 mood_delta는 이번 말 때문에 바뀐 신뢰도와 기분(각각 -20~20), " +
-            "action은 다음 행동(continue 계속, hesitate 망설임, call_family 가족에게 확인하겠다고 함, hang_up 전화를 끊음, comply 상대 요구대로 송금하기로 함)이다.";
+            "action은 다음 행동(continue 계속, hesitate 망설임, call_family 가족에게 확인하겠다고 함, hang_up 전화를 끊음, comply 상대 요구대로 송금하기로 함)이다. " +
+            "scheme은 전화 건 상대방이 지금까지 자기를 누구라고 소개했는지다(prosecutor 검찰, 경찰, 금감원 같은 수사기관, loan 은행이나 대출 상담, other 그 밖의 신분, unknown 아직 밝히지 않음). 마지막으로 밝힌 신분을 적는다.";
 
         public static VictimReply ToReply(Dictionary<string, object> o, string say, Persona p)
         {
@@ -222,12 +226,68 @@ namespace Game.Prototype.Voice
                 case "call_family": r.Action = VictimAction.Hesitate; break;
                 default: r.Action = VictimAction.Continue; break;
             }
+            r.Scheme = SchemeRules.Normalize(MiniJson.S(o, "scheme"));
             var ids = new List<string>();
             if (MiniJson.Get(o, "used_clues") is List<object> l)
                 foreach (var x in l) if (x is string s && p.FindClue(s) != null) ids.Add(s);
             r.UsedClues = ids.ToArray();
             r.ClueBonus = ids.Count > 0 ? Math.Max(0f, Math.Min(r.TrustDelta, 10f * ids.Count)) : 0f;
             return r;
+        }
+    }
+
+    // ------------------------------------------------------------ 반응음 (기획서 8-2)
+    // 대답이 늦으면 "음..." 같은 짧은 소리로 빈 시간을 메운다.
+    // 반응음을 낸 턴은 대사 앞머리의 같은 소리를 지워서 "음... 음..."처럼 겹치지 않게 한다.
+    public static class Filler
+    {
+        public static readonly string[] Defaults = { "음...", "어...", "아..." };
+
+        // 말을 고르는 소리. 반응음 뒤에 오면 무엇이든 지운다.
+        static readonly string[] Hesitation = { "음", "으음", "음음", "흠", "흐음", "어", "어어", "엉", "어엉", "아", "아아", "하", "에", "에이" };
+        // 대답 자체인 소리. 반응음이 같은 무리일 때만 지운다.
+        static readonly string[] Yes = { "네", "예", "넵", "네네", "예예" };
+
+        public static string[] List()
+        {
+            var raw = MiniJson.Get(AiSettings.Config, "fillers") as List<object>;
+            if (raw == null || raw.Count == 0) return Defaults;
+            var list = new List<string>();
+            foreach (var o in raw) if (o is string s && s.Trim().Length > 0) list.Add(s.Trim());
+            return list.Count > 0 ? list.ToArray() : Defaults;
+        }
+
+        // 반응음 뒤에 이어 말할 대사. 앞머리의 겹치는 소리를 지운다. 다 지워지면 빈 문자열.
+        public static string StripLeading(string line, string filler)
+        {
+            var s = (line ?? "").TrimStart();
+            bool fillerIsYes = Array.IndexOf(Yes, Head(filler, out _)) >= 0;
+            while (true)
+            {
+                var head = Head(s, out int end);
+                if (head == null) break;
+                bool drop = Array.IndexOf(Hesitation, head) >= 0 || (fillerIsYes && Array.IndexOf(Yes, head) >= 0);
+                if (!drop) break;
+                s = s.Substring(end).TrimStart();
+            }
+            return s;
+        }
+
+        // 맨 앞 낱말(한글이 이어진 부분)과, 그 뒤 문장부호까지 포함한 끝 위치.
+        static string Head(string s, out int end)
+        {
+            end = 0;
+            if (string.IsNullOrEmpty(s)) return null;
+            int i = 0;
+            while (i < s.Length && s[i] >= '가' && s[i] <= '힣') i++;
+            if (i == 0) return null;
+            var word = s.Substring(0, i);
+            // 낱말 바로 뒤가 문장부호나 공백, 끝이어야 감탄사로 본다("어머", "아니요"는 통째로 한 낱말)
+            int j = i;
+            while (j < s.Length && ".,?!~…·- ".IndexOf(s[j]) >= 0) j++;
+            if (j == i && i < s.Length) return null;
+            end = j;
+            return word;
         }
     }
 
@@ -262,6 +322,7 @@ namespace Game.Prototype.Voice
         public abstract void Answer(string greeting);             // 전화를 받아 첫마디
         public abstract void PlayerAudio(float[] samples, int rate, TurnContext ctx);
         public abstract void PlayerText(string line, TurnContext ctx);
+        public virtual void SayLine(string text) { }                 // 판정 없이 정해진 한마디를 목소리로 냄(첫마디 되묻기, 통화 대기)
         public virtual void Interrupt() => output.Clear();
         public virtual void Close() => cts.Cancel();
 
@@ -326,7 +387,62 @@ namespace Game.Prototype.Voice
                 await Tts(greetingText, (b, n) => ms.Write(b, 0, n));
                 return ms.ToArray();
             });
+            PrepareFillers();
             return Task.CompletedTask;
+        }
+
+        // ---- 반응음: 목소리마다 한 번만 만들어 두고 통화가 바뀌어도 다시 쓴다
+        static readonly Dictionary<string, Task<byte[]>> fillerCache = new Dictionary<string, Task<byte[]>>();
+        string[] fillers;
+        int lastFiller = -1;
+        static readonly Random rng = new Random();
+
+        bool FillersOn => AiSettings.Bool("fillerOn", true);
+
+        string FillerKey(string text) =>
+            $"{Voice}|{AiSettings.Str("elevenModel", "eleven_flash_v2_5")}|{AiSettings.Num("ttsSpeed", 1.12f)}|{text}";
+
+        void PrepareFillers()
+        {
+            fillers = Filler.List();
+            if (!FillersOn || string.IsNullOrEmpty(Voice)) return;
+            lock (fillerCache)
+            {
+                foreach (var f in fillers)
+                {
+                    var key = FillerKey(f);
+                    if (fillerCache.TryGetValue(key, out var t) && !t.IsFaulted && !t.IsCanceled) continue;
+                    var text = f;
+                    fillerCache[key] = Task.Run(async () =>
+                    {
+                        var ms = new System.IO.MemoryStream();
+                        await Tts(text, (b, n) => ms.Write(b, 0, n), CancellationToken.None);
+                        return ms.ToArray();
+                    });
+                }
+            }
+        }
+
+        // 다 만들어진 반응음 가운데 하나를 고른다. 바로 앞 턴과 같은 소리는 피한다.
+        bool PickFiller(out string text, out byte[] pcm)
+        {
+            text = null; pcm = null;
+            if (fillers == null || fillers.Length == 0) return false;
+            var ready = new List<int>();
+            lock (fillerCache)
+            {
+                for (int i = 0; i < fillers.Length; i++)
+                    if (fillerCache.TryGetValue(FillerKey(fillers[i]), out var t) && t.Status == TaskStatus.RanToCompletion && t.Result.Length > 1)
+                        ready.Add(i);
+            }
+            if (ready.Count > 1) ready.Remove(lastFiller);
+            if (ready.Count == 0) return false;
+            int pick;
+            lock (rng) pick = ready[rng.Next(ready.Count)];
+            lastFiller = pick;
+            text = fillers[pick];
+            lock (fillerCache) pcm = fillerCache[FillerKey(text)].Result;
+            return true;
         }
 
         public override void Answer(string greeting)
@@ -336,6 +452,16 @@ namespace Game.Prototype.Voice
                 var bytes = await greetingAudio;
                 new PcmJoiner(output).Push(bytes, bytes.Length);
                 Post(e => e.OnVictimSaid(greetingText));
+            });
+        }
+
+        public override void SayLine(string text)
+        {
+            muted = false;
+            Run(async () =>
+            {
+                var joiner = new PcmJoiner(output);
+                await Tts(text, (b, n) => { if (!muted) joiner.Push(b, n); });
             });
         }
 
@@ -385,29 +511,56 @@ namespace Game.Prototype.Voice
             }
         }
 
-        Task Tts(string text, Action<byte[], int> onChunk)
+        Task Tts(string text, Action<byte[], int> onChunk) => Tts(text, onChunk, cts.Token);
+
+        Task Tts(string text, Action<byte[], int> onChunk, CancellationToken ct)
         {
             var url = $"https://api.elevenlabs.io/v1/text-to-speech/{Voice}/stream?output_format=pcm_24000";
             var model = AiSettings.Str("elevenModel", "eleven_flash_v2_5");
             var body = MiniJson.O("text", text, "model_id", model,
                 "voice_settings", MiniJson.O("speed", (double)AiSettings.Num("ttsSpeed", 1.12f)));
             if (model != "eleven_v3") body["language_code"] = "ko";
-            return Http.StreamBytes(url, MiniJson.Write(body), r => r.Headers.Add("xi-api-key", AiSettings.Key("ELEVENLABS_API_KEY")), onChunk, cts.Token);
+            return Http.StreamBytes(url, MiniJson.Write(body), r => r.Headers.Add("xi-api-key", AiSettings.Key("ELEVENLABS_API_KEY")), onChunk, ct);
         }
 
         async Task Turn(string line, TurnContext ctx, double t0, double tStt)
         {
             var system = VoicePrompt.System(persona) + "\n\n[출력 형식]\n매 턴 JSON 하나로 답한다. say는 네가 소리 내어 하는 말 그대로이고 괄호, 지문, 행동 묘사를 넣지 않는다. " + Claude.FieldNote;
             var user = VoicePrompt.Transcript(ctx) + "\n" + VoicePrompt.Memo(ctx) + "\n상대방: " + line;
-            var body = Claude.Body(AiSettings.Str("claudeModel", "claude-opus-5-5"), system, user, Claude.Schema(true),
+            var body = Claude.Body(AiSettings.Str("claudeModel", "claude-sonnet-5-5"), system, user, Claude.Schema(true),
                 AiSettings.Str("claudeEffort", "low"), true, AiSettings.Bool("claudeNoThinking", false));
 
             var text = new StringBuilder();
             string say = null;
             Task speak = null;
             bool refused = false;
-            double tSay = 0, tAudio = 0;
+            double tSay = 0, tAudio = 0, tFill = 0;
             var joiner = new PcmJoiner(output);
+
+            // 반응음: 정해진 시간 안에 대사가 오지 않으면 짧은 소리를 먼저 낸다.
+            // 대사가 먼저 왔으면 내지 않고, 낸 뒤에 온 대사는 앞머리의 겹치는 소리를 지운다. 둘 다 gate 안에서 정한다.
+            var gate = new object();
+            bool sayKnown = false;
+            string filler = null;
+            if (FillersOn)
+            {
+                Run(async () =>
+                {
+                    double wait = AiSettings.Num("fillerDelay", 0.6f) - (Now - t0);
+                    if (wait > 0) await Task.Delay((int)(wait * 1000), cts.Token);
+                    lock (gate)
+                    {
+                        if (sayKnown || muted || cts.IsCancellationRequested) return;
+                        if (!PickFiller(out var f, out var pcm)) return;
+                        filler = f;
+                        tFill = Now - t0;
+                        output.Enqueue(pcm, 0, pcm.Length - (pcm.Length % 2));
+                    }
+                    var lat = (float)tFill;
+                    Post(e => e.OnLatency(lat));
+                });
+            }
+
             await Http.StreamSse("https://api.anthropic.com/v1/messages", MiniJson.Write(body), Claude.Headers, data =>
             {
                 var ev = MiniJson.Obj(data);
@@ -420,12 +573,26 @@ namespace Game.Prototype.Voice
                         // 대사가 끝나는 즉시 목소리를 만들기 시작한다 (나머지 수치는 그동안 마저 받음)
                         say = s;
                         tSay = Now - t0;
-                        Post(e => e.OnVictimSaid(s));
-                        speak = Tts(s, (b, n) =>
+                        string spoken, shown;
+                        lock (gate)
                         {
-                            if (tAudio == 0) { tAudio = Now - t0; var lat = (float)tAudio; Post(e => e.OnLatency(lat)); }
-                            if (!muted) joiner.Push(b, n);
-                        });
+                            sayKnown = true;
+                            spoken = filler == null ? s : Filler.StripLeading(s, filler);
+                            shown = filler == null ? s : (spoken.Length == 0 ? filler : filler + " " + spoken);
+                        }
+                        Post(e => e.OnVictimSaid(shown));
+                        if (spoken.Length > 0)
+                        {
+                            speak = Tts(spoken, (b, n) =>
+                            {
+                                if (tAudio == 0)
+                                {
+                                    tAudio = Now - t0;
+                                    if (tFill == 0) { var lat = (float)tAudio; Post(e => e.OnLatency(lat)); }
+                                }
+                                if (!muted) joiner.Push(b, n);
+                            });
+                        }
                     }
                 }
                 else if (type == "message_delta" && MiniJson.S(ev, "delta", "stop_reason") == "refusal") refused = true;
@@ -441,7 +608,9 @@ namespace Game.Prototype.Voice
             var reply = Claude.ToReply(MiniJson.Obj(text.ToString()), say, persona);
             Post(e => e.OnVerdict(line, reply));
             if (speak != null) await speak;
-            Debug.Log($"[Voice A] 받아쓰기 {tStt:0.00}s, 대사 완성 {tSay:0.00}s, 첫 소리 {tAudio:0.00}s");
+            Debug.Log(filler == null
+                ? $"[Voice A] 받아쓰기 {tStt:0.00}s, 대사 완성 {tSay:0.00}s, 첫 소리 {tAudio:0.00}s"
+                : $"[Voice A] 받아쓰기 {tStt:0.00}s, 반응음 '{filler}' {tFill:0.00}s, 대사 완성 {tSay:0.00}s, 대사 소리 {tAudio:0.00}s");
         }
 
         // 스트리밍 중인 JSON 에서 "say" 문자열이 다 나왔으면 꺼낸다

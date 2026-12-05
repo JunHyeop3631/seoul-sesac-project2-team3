@@ -1,11 +1,14 @@
 {
   "mode": "A",
-  "claudeModel": "claude-opus-5-5",
+  "claudeModel": "claude-sonnet-5-5",
   "claudeEffort": "low",
   "claudeNoThinking": false,
   "elevenModel": "eleven_flash_v2_5",
   "sttModel": "scribe_v2",
   "bargeIn": true,
+  "fillerOn": true,
+  "fillerDelay": 0.6,
+  "fillers": ["음...", "어...", "아..."],
   "personas": [
     {
       "id": "youngsook",

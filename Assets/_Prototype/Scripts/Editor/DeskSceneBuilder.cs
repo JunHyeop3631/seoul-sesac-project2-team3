@@ -477,6 +477,7 @@ namespace Game.Prototype.Editor
             cam.allowHDR = true;
             var camData = cameraGo.AddComponent<UniversalAdditionalCameraData>();
             camData.renderPostProcessing = true;
+            camData.stopNaN = true;   // NaN 픽셀이 블룸으로 번지는 것 방지
             camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             camData.antialiasingQuality = AntialiasingQuality.High;
             cameraGo.AddComponent<AudioListener>();

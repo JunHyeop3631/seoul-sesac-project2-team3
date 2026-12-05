@@ -10,6 +10,7 @@ namespace Game.Prototype
         public abstract string IconKey { get; }
         public virtual Vector2 DefaultSize => new Vector2(360, 260);
         public virtual Vector2 DefaultPosition => new Vector2(110, 30);
+        public virtual bool Listed => true;   // 바탕화면 아이콘과 시작 메뉴에 보일지(근무 종료 창처럼 게임이 여는 창은 false)
 
         public Win98Window Window;
         public Win98Desktop Desktop;

@@ -53,3 +53,9 @@ Common processing (ffmpeg + numpy, all linear operations):
 | crt_power_on.ogg (2.6 s, mono, 44.1k) | https://freesound.org/people/Sanderboah/sounds/838728/ ("Computer CRT monitor turn on/off/degauss") - Compaq CRT, early 2000s | https://cdn.freesound.org/previews/838/838728_13017680-hq.ogg | Sanderboah | CC0 1.0 | cut 1.45-4.05 s (power button, degauss thunk/hum, flyback whine), highpass 35 Hz, mono, fades, norm LUFS -18 (peak-capped). The PC fan noise of the original room remains underneath |
 
 - dtmf_star / dtmf_hash were removed: the only CC0 source was a generated tone, and this project uses recordings only. The * and # keys play no tone.
+
+## Events (loaded from Resources/Proto/Audio)
+
+| File | Source page | Direct download | Author | License | Processing |
+|---|---|---|---|---|---|
+| gunshot.ogg (1.0 s, mono, 44.1k) | https://freesound.org/people/acidsnowflake/sounds/402789/ ("Small pistol gunshot indoors") - real 9mm pistol shot recorded in a small room | https://cdn.freesound.org/previews/402/402789_7111288-hq.ogg | acidsnowflake | CC0 1.0 | cut 1.25-2.25 s (shot + room tail), stereo summed to mono, 3 ms fade in / 200 ms fade out, norm peak -1. Played by DayCycle at the first-day cull |

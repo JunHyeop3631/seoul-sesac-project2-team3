@@ -56,11 +56,12 @@ namespace Game.Prototype
         {
             Build();
             ProtoGame.I.Success += OnSuccess;
+            ProtoGame.I.AgentRemoved += OnRemoved;
         }
 
         void OnDestroy()
         {
-            if (ProtoGame.I != null) ProtoGame.I.Success -= OnSuccess;
+            if (ProtoGame.I != null) { ProtoGame.I.Success -= OnSuccess; ProtoGame.I.AgentRemoved -= OnRemoved; }
         }
 
         void Build()
@@ -174,6 +175,27 @@ namespace Game.Prototype
         }
 
         void OnSuccess(ProtoGame.Agent a, long amount) => queue.Enqueue((a, amount));
+
+        // 처분된 사람의 줄: 몇 번 깜빡이다 꺼지고, 아래 줄들이 위로 올라온다
+        void OnRemoved(ProtoGame.Agent a)
+        {
+            var r = rows.Find(x => x.agent == a);
+            if (r != null) StartCoroutine(RemoveRow(r));
+        }
+
+        System.Collections.IEnumerator RemoveRow(Row r)
+        {
+            float t = 0f;
+            while (t < 1.1f)
+            {
+                t += Time.unscaledDeltaTime;
+                r.rt.gameObject.SetActive(Mathf.Repeat(t, 0.22f) < 0.13f);
+                yield return null;
+            }
+            rows.Remove(r);
+            Destroy(r.rt.gameObject);
+            Layout(false);
+        }
 
         void NextNews()
         {
