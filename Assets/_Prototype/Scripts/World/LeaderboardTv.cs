@@ -76,7 +76,7 @@ namespace Game.Prototype
             quotaText.rectTransform.TL(60, 104, 700, 28);
             clock = Win98.Label(root, "", 48, Cold, true, TextAlignmentOptions.TopRight);
             clock.rectTransform.TL(W - 460, 40, 400, 56);
-            var date = Win98.Label(root, "12월 4일 목요일", 24, Dim, false, TextAlignmentOptions.TopRight);
+            var date = Win98.Label(root, DateText(DayRecord.Day), 24, Dim, false, TextAlignmentOptions.TopRight);
             date.rectTransform.TL(W - 460, 104, 400, 28);
 
             var line = Win98.Panel(root, "Line", Win98.White, Win98.Hex(0x24303A));
@@ -116,6 +116,40 @@ namespace Game.Prototype
             alertFlash = Win98.Panel(alert, "Flash", Win98.White, Color.white);
             alertFlash.rectTransform.Fill();
             alert.gameObject.SetActive(false);
+
+            // 공지(실장님 공지, 사내 방송) 띠
+            notice = Win98.Panel(root, "Notice", Win98.White, Win98.Hex(0x14080A)).rectTransform;
+            notice.TL(0, 250, W, 220);
+            noticeTitle = Win98.Label(notice, "", 34, Red, true, TextAlignmentOptions.Center);
+            noticeTitle.rectTransform.TL(0, 28, W, 44);
+            noticeText = Win98.Label(notice, "", 44, Color.white, true, TextAlignmentOptions.Center, true);
+            noticeText.rectTransform.TL(80, 86, W - 160, 120);
+            notice.gameObject.SetActive(false);
+        }
+
+        RectTransform notice;
+        TextMeshProUGUI noticeTitle, noticeText;
+        float noticeTime = -1f;
+        readonly Queue<(string title, string text)> notices = new Queue<(string, string)>();
+        readonly List<string> breaking = new List<string>();
+
+        // 오늘 날짜(1일차가 12월 4일 목요일)
+        public static string DateText(int day)
+        {
+            string[] dow = { "목", "금", "토", "일", "월", "화", "수" };
+            int d = 3 + Mathf.Max(1, day);
+            return $"12월 {d}일 {dow[(day - 1) % 7]}요일";
+        }
+
+        // 실장님 공지, 사내 방송(메인 6-8, 6-9)
+        public void Notice(string title, string text) => notices.Enqueue((title, text));
+
+        // 속보: 자막 맨 앞에 끼워 넣고 공지로도 띄운다
+        public void Breaking(string text)
+        {
+            breaking.Add(text);
+            tickerX = -99999f;
+            Notice("속보", text);
         }
 
         Row MakeRow(RectTransform root, ProtoGame.Agent a)
@@ -199,7 +233,16 @@ namespace Game.Prototype
 
         void NextNews()
         {
-            var news = ProtoGame.I.Db.news;
+            if (breaking.Count > 0)
+            {
+                ticker.text = breaking[0];
+                breaking.RemoveAt(0);
+                tickerX = W;
+                return;
+            }
+            // 날짜별 뉴스(서브 1장)가 있으면 그것을, 없으면 기본 뉴스
+            var today = ProtoGame.I.Db.DayExact(DayRecord.Day);
+            var news = today?.news != null && today.news.Length > 0 ? today.news : ProtoGame.I.Db.news;
             if (news == null || news.Length == 0) { ticker.text = ""; return; }
             ticker.text = news[newsIndex % news.Length];
             newsIndex++;
@@ -222,6 +265,23 @@ namespace Game.Prototype
             tickerX -= dt * 120f;
             tickerRt.anchoredPosition = new Vector2(Mathf.Round(tickerX), 0);
             if (tickerX < -ticker.preferredWidth - 40f) NextNews();
+
+            // 공지
+            if (noticeTime < 0f && alertTime < 0f && notices.Count > 0)
+            {
+                var (nt, nx) = notices.Dequeue();
+                noticeTitle.text = nt;
+                noticeText.text = nx;
+                notice.gameObject.SetActive(true);
+                notice.SetAsLastSibling();
+                noticeTime = 0f;
+            }
+            if (noticeTime >= 0f)
+            {
+                noticeTime += dt;
+                noticeTitle.color = Mathf.Repeat(noticeTime, 0.8f) < 0.5f ? Red : Win98.Hex(0x601818);
+                if (noticeTime > 6f) { noticeTime = -1f; notice.gameObject.SetActive(false); }
+            }
 
             // 알림
             if (alertTime < 0f && queue.Count > 0)

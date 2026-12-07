@@ -97,7 +97,12 @@ namespace Game.Prototype
         PhoneVoiceOut voiceOut;
         (float[] samples, int rate)? queuedAudio;
         bool hangingUp;
+        readonly System.Collections.Generic.Dictionary<string, int> dialCounts = new System.Collections.Generic.Dictionary<string, int>();
 
+        // 딥보이스 앱이 고른 목소리(서브 2장 가족 사칭). 통화마다 따로 고르지 않고 지금 켜 둔 것을 쓴다.
+        public static string DeepVoiceFor;        // 페르소나 id
+        public static string DeepVoiceQuality;    // low | mid | high
+        public static int VoicePreset;            // 목소리 변조기 프리셋(0 원래 목소리)
         void Awake()
         {
             I = this;
@@ -166,9 +171,24 @@ namespace Game.Prototype
                 CallEvents.RaiseLine(false, "[퇴근 시간이 지나 전화를 걸 수 없음]");
                 return;
             }
+            if (EventDirector.I != null && EventDirector.I.Blackout)
+            {
+                CallEvents.RaiseLine(false, "[정전. 전화가 먹통이다]");
+                return;
+            }
+            if (DayRecord.NumberBlocked)
+            {
+                CallEvents.RaiseLine(false, "[발신 번호가 신고 누적으로 차단됨. 퇴근 뒤 실장님에게 새 번호를 받아야 함]");
+                ProtoSfx.Play("error", 0.6f);
+                return;
+            }
             StopAllCoroutines();
             var digits = ProtoDatabase.Digits(number);
             var p = ProtoGame.I.Db.FindByPhone(digits);
+            // 서브 7장: 같은 번호로 하루 10통을 넘기면 통마다 위험도 +2
+            dialCounts.TryGetValue(digits, out int n);
+            dialCounts[digits] = ++n;
+            if (n > 10) Campaign.AddRisk(2f, "같은 번호로 너무 많이 걺");
             StartCoroutine(RingRoutine(p, digits));
         }
 
@@ -184,7 +204,30 @@ namespace Game.Prototype
                 End("없는 번호");
                 yield break;
             }
-            if (!p.answers || DayRecord.Paid.Contains(p.id))
+            if (p == ProtoGame.I.Db.predecessor)
+            {
+                // 전임자 번호(서브 5장): 아무도 받지 않는다
+                yield return new WaitForSeconds(6f);
+                CallEvents.RaiseLine(false, "[전원이 꺼져 있어 음성사서함으로 연결됩니다... 사서함이 가득 찼습니다]");
+                Watch.Log("전임자 번호로 발신");
+                End("받지 않음");
+                yield break;
+            }
+            if (p.day > DayRecord.Day || (p.decoy && !Campaign.OnRoster(p)))
+            {
+                yield return new WaitForSeconds(9f);
+                CallEvents.RaiseLine(false, "[연결이 되지 않아 음성사서함으로 넘어갑니다]");
+                End("받지 않음");
+                yield break;
+            }
+            if (p.needsSms && !DayRecord.SmsClicked.Contains(p.id))
+            {
+                yield return new WaitForSeconds(9f);
+                CallEvents.RaiseLine(false, "[모르는 번호는 받지 않는 사람. 문자 링크를 누른 사람에게만 걸어야 함]");
+                End("받지 않음");
+                yield break;
+            }
+            if (!p.answers || DayRecord.Paid.Contains(p.id) || DayRecord.Reported.Contains(p.id))
             {
                 yield return new WaitForSeconds(9f);
                 CallEvents.RaiseLine(false, "[연결이 되지 않아 음성사서함으로 넘어갑니다]");
@@ -214,7 +257,10 @@ namespace Game.Prototype
             }
 
             int tier = Difficulty.Current;
-            State = new CallState { Persona = p, Tier = tier, Trust = Mathf.Clamp(Difficulty.StartTrust(tier, p.startTrust), 0f, 100f), Mood = p.startMood };
+            float start = Difficulty.StartTrust(tier, p.startTrust);
+            if (Campaign.Crackdown) start -= 5f;            // 단속 기사가 뜬 날은 다들 의심이 많음(서브 9장)
+            if (p.decoy) start += 15f;                       // 역함정: 지나치게 잘 믿어 줌
+            State = new CallState { Persona = p, Tier = tier, Trust = Mathf.Clamp(start, 0f, 100f), Mood = p.startMood };
             hangingUp = false;
             queuedAudio = null;
             silent = 0f;
@@ -242,8 +288,11 @@ namespace Game.Prototype
             var s = State;
             if (s.Stage == 4 && string.IsNullOrEmpty(s.PendingCode))
                 s.PendingCode = Random.Range(1000, 10000).ToString();
+            PrepareTurn(s);
             var c = new TurnContext { Persona = s.Persona, Trust = s.Trust, Mood = s.Mood, Stage = s.Stage, Code = s.PendingCode, Tier = s.Tier, TransferGate = StageRules.Transfer(s.Tier), Scheme = s.Scheme };
             c.Log.AddRange(s.Log);
+            c.Notes = SchemeExtras.Notes(s);
+            s.DocJustSent = false;
             return c;
         }
 
@@ -347,9 +396,13 @@ namespace Game.Prototype
             return true;
         }
 
+        // 턴마다 바뀌는 상황(딥보이스가 어색하게 들렸는지 등)을 미리 정해 둔다. 모델과 게임이 같은 값을 본다.
+        void PrepareTurn(CallState s) => SchemeExtras.Prepare(s);
+
         IEnumerator RespondRoutine(string line)
         {
             Busy = true;
+            PrepareTurn(State);
             CallEvents.RaiseWaiting();
             var s = State;
             if (s.Stage == 4 && string.IsNullOrEmpty(s.PendingCode))
@@ -383,15 +436,24 @@ namespace Game.Prototype
             dT = Difficulty.TrustDelta(s.Tier, s.Trust, Mathf.Clamp(dT, -maxDelta, maxDelta));
             dT = Mathf.Clamp(dT, -maxDelta, Difficulty.MaxGain(s.Tier, maxDelta) * 1.25f);
             float dM = Mathf.Clamp(r.MoodDelta, -maxDelta, maxDelta);
-            s.Trust = Mathf.Clamp(s.Trust + dT, 0f, 100f);
-            s.Mood = Mathf.Clamp(s.Mood + dM, 0f, 100f);
             ApplyScheme(s, line, r);
+            // 서브 기획 수법 규칙(뉴스, 역할 교대, 딥보이스, 납치 시간 제한, 역함정, 스캠 베이터). 게임이 정하는 몫이라 따로 더한다.
+            var extra = SchemeExtras.Apply(s, line, ref r, pipe == null);
+            s.Trust = Mathf.Clamp(s.Trust + dT + extra.trust, 0f, 100f);
+            s.Mood = Mathf.Clamp(s.Mood + dM + extra.mood, 0f, 100f);
 
             if (speak) Say(false, r.Text);
             CallEvents.RaiseState(s.Trust, s.Mood);
 
+            if (extra.sting)
+            {
+                StartCoroutine(StingRoutine(s));
+                return;
+            }
             if (r.Action == VictimAction.HangUp)
             {
+                // 신뢰가 바닥인 채로 끊으면 신고한 것으로 본다(서브 7장)
+                if (s.Trust < 30f || extra.report) Campaign.Report(s.Persona);
                 if (pipe != null) StartCoroutine(HangUpAfterSpeech());
                 else End("상대가 끊음");
                 return;
@@ -424,6 +486,8 @@ namespace Game.Prototype
             string heard = SchemeRules.Normalize(r.Scheme);
             if (heard == null && pipe != null) heard = LineClassifier.DetectScheme(line);   // AI가 판정을 못 줬을 때만 낱말로 보충
             if (heard == null || heard == s.Scheme) return;
+            // 카드 배송 사칭은 정해진 순서대로 신분이 바뀌는 수법이라, 수사관으로 넘어가도 같은 수법으로 본다(서브 2장)
+            if (s.Scheme == SchemeRules.Card && (heard == SchemeRules.Prosecutor || heard == SchemeRules.Other)) return;
             bool first = s.Scheme == null;
             s.Scheme = heard;
             if (first && heard != SchemeRules.Other && !string.IsNullOrEmpty(s.Persona.scheme) && heard != s.Persona.scheme)
@@ -455,6 +519,59 @@ namespace Game.Prototype
             CallEvents.RaiseHold(false);
             VictimLine("여보세요? 찾았어요. 이제 어떻게 하면 돼요?");
             if (mic != null && pipe != null) mic.Listening = true;
+        }
+
+        // 게임이 상대를 끊게 한다(납치 시간 초과 등). report 면 신고까지.
+        public void VictimHangUp(string line, bool report)
+        {
+            if (Phase != CallPhase.InCall || hangingUp || State == null) return;
+            VictimLine(line);
+            if (report) Campaign.Report(State.Persona);
+            if (pipe != null) StartCoroutine(HangUpAfterSpeech());
+            else StartCoroutine(EndSoon("상대가 끊음", 1.2f));
+        }
+
+        IEnumerator EndSoon(string reason, float delay)
+        {
+            hangingUp = true;
+            yield return new WaitForSeconds(delay);
+            End(reason);
+        }
+
+        // 역함정 피해자(경찰)에게 송금을 요구함: 위험도 +25(서브 7장)
+        IEnumerator StingRoutine(CallState s)
+        {
+            hangingUp = true;
+            if (mic != null) mic.Listening = false;
+            float t = 0f;
+            while (voiceOut != null && voiceOut.Busy && t < 10f) { t += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(0.8f);
+            hangingUp = false;
+            VictimLine("...방금 하신 말씀 전부 녹음됐습니다. 사이버수사대입니다. 발신 위치 추적 중이니 끊지 마세요.");
+            hangingUp = true;
+            t = 0f;
+            while (voiceOut != null && voiceOut.Busy && t < 10f) { t += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(0.6f);
+            DayRecord.Reported.Add(s.Persona.id);
+            End("역함정");
+            Campaign.AddRisk(25f, "역함정 피해자에게 송금 요구");
+        }
+
+        // 공문 생성기(서브 4장, 4일차): 통화 중 상대 휴대폰으로 가짜 공문을 보낸다. 한 통화에 한 번.
+        public bool SendDocument()
+        {
+            var s = State;
+            if (Phase != CallPhase.InCall || s == null || s.DocSent) return false;
+            s.DocSent = true;
+            s.DocJustSent = true;
+            bool fits = s.Stage >= 2 && (s.Scheme == SchemeRules.Prosecutor || s.Scheme == SchemeRules.Card || s.Scheme == SchemeRules.Refund);
+            float d = fits ? 10f : -3f;
+            s.Trust = Mathf.Clamp(s.Trust + d, 0f, 100f);
+            CallEvents.RaiseLine(false, fits ? "[공문을 상대 휴대폰으로 보냄. 신뢰 +10]" : "[공문을 보냈지만 지금 하는 얘기와 맞지 않음]");
+            CallEvents.RaiseState(s.Trust, s.Mood);
+            if (pipe == null)
+                Say(false, fits ? "어머, 문자로 뭐가 왔네요... 진짜 사건 번호가 있네." : "이게 뭐예요? 갑자기 무슨 서류를 보내요?");
+            return true;
         }
 
         public void HangUp()

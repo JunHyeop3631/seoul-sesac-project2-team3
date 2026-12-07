@@ -43,6 +43,25 @@ namespace Game.Prototype
         readonly Dictionary<string, List<Entry>> map = new Dictionary<string, List<Entry>>();
         AudioSource ui, ringSource;
         readonly List<AudioSource> pool = new List<AudioSource>();
+        readonly List<(AudioSource src, float baseVolume)> ambient = new List<(AudioSource, float)>();
+        float ambientScale = 1f, ambientDuck = 1f;
+
+        // 설정의 사무실 소리 볼륨(서브 12장)
+        public void SetAmbientScale(float k) { ambientScale = Mathf.Clamp01(k); RefreshAmbient(); }
+
+        // 정전처럼 사무실 소리를 잠깐 죽인다
+        public void DuckAmbient(float k) { ambientDuck = Mathf.Clamp01(k); RefreshAmbient(); }
+
+        void RefreshAmbient()
+        {
+            foreach (var (src, v) in ambient) if (src != null) src.volume = v * ambientScale * ambientDuck;
+        }
+
+        // 효과음 파일이 없을 때 쓰는 짧은 합성음(사내 방송 차임 등)
+        public void PlayClip(AudioClip clip, float volume = 1f)
+        {
+            if (clip != null) ui.PlayOneShot(clip, volume);
+        }
         bool typingHooked;
 
         void Awake()
@@ -73,6 +92,7 @@ namespace Game.Prototype
                 s.volume = (i < ambientVolumes.Length ? ambientVolumes[i] : 0.3f) * c.volume;
                 s.time = Random.Range(0f, Mathf.Max(0f, c.clip.length - 0.1f));
                 s.Play();
+                ambient.Add((s, s.volume));
             }
         }
 

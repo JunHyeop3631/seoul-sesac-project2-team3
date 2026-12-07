@@ -85,8 +85,14 @@ namespace Game.Prototype
             {
                 ProtoGame.I.Pending = null;
                 if (p.victim != null) DayRecord.Paid.Add(p.victim.id);   // 송금한 사람은 다음 날 다시 받지 않음
-                ProtoGame.I.AddSuccess(ProtoGame.I.Player, p.amount);
-                result.text = $"입금 확인 완료. {ProtoGame.Won(p.amount)}이 실적에 반영됨";
+                // 2일차부터는 대포통장에 머문다(서브 4장). 계좌 관리 앱에서 옮겨야 실적
+                var v = p.victim;
+                float report = Campaign.Crackdown ? 0.5f : 0.3f;
+                if (MuleAccount.I != null) MuleAccount.I.Deposit(v != null ? v.name : "?", v != null ? v.id : "", p.amount, report, v?.aftermath);
+                else ProtoGame.I.AddSuccess(ProtoGame.I.Player, p.amount);
+                Watch.Log($"입금 확인 {v?.name} {ProtoGame.Won(p.amount)}");
+                result.text = MuleAccount.Active ? $"입금 확인. {ProtoGame.Won(p.amount)}이 대포통장에 들어옴. 계좌 관리에서 옮길 것"
+                                                 : $"입금 확인 완료. {ProtoGame.Won(p.amount)}이 실적에 반영됨";
                 result.color = Win98.Hex(0x006400);
                 code.text = "";
                 fails = 0;

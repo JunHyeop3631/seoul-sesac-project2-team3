@@ -174,6 +174,8 @@ namespace Game.Prototype.Editor
             };
             for (int i = 0; i < lines.Length; i++)
             {
+                // 상대가 통장을 찾으러 자리를 비운 동안은 기다린다(메인 6-4)
+                for (int k = 0; k < 120 && CallController.I.State != null && CallController.I.State.OnHold; k++) yield return 0.25f;
                 bool ok = CallController.I.Speak(lines[i]);
                 yield return 0.2f;
                 for (int k = 0; k < 40 && CallController.I.Busy; k++) yield return 0.2f;
@@ -209,6 +211,35 @@ namespace Game.Prototype.Editor
             view.Set(DeskView.Pose.Desk, true);
             yield return 1.0f;
             Shot("07_desk_after");
+
+            // 8. 서브 기획 앱: 4일차 상태로 바꿔 하나씩 열어 본다(저장은 하지 않음)
+            DayRecord.Day = 4;
+            DayRecord.Trash.Add("t5");
+            CallController.DeepVoiceFor = "kyungsoo";
+            CallController.DeepVoiceQuality = "mid";
+            Campaign.NotifyUnlocked();
+            Log("4일차 열린 앱: " + string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(desk.Apps, a => a.Listed && a.Unlocked), a => a.Id)));
+            Log("4일차 명단: " + Campaign.Roster().Count + "명, 대본 " + Campaign.Scripts().Count + "종");
+            view.Set(DeskView.Pose.Monitor, true);
+            yield return 0.6f;
+            Shot("08_desktop_day4");
+            string[] subApps = { "account", "stats", "voicechanger", "chat", "sms", "deepvoice", "docgen", "trash", "mail", "news", "watch", "photo", "mine", "script", "list" };
+            foreach (var id in subApps)
+            {
+                var app = desk.Open(id);
+                if (app == null) { Log("열리지 않음: " + id); continue; }
+                yield return 0.5f;
+                Shot("09_" + id);
+                app.Window.Close();
+                yield return 0.1f;
+            }
+            var shop = desk.Open<ShopApp>();
+            yield return 0.5f;
+            Shot("10_shop");
+            shop.Window.Close();
+            desk.Open<ChoiceApp>();
+            yield return 0.5f;
+            Shot("11_choice");
 
             // 성능 참고치
             int frames = 0;

@@ -50,9 +50,9 @@ namespace Game.Prototype
             if (switched)
             {
                 dT -= 15f; dM -= 8f;
-                said.Add(s.Scheme == SchemeRules.Prosecutor
-                    ? "네? 아까는 수사기관이라면서요. 왜 갑자기 대출 얘기를 해요?"
-                    : "아까는 은행이라면서요? 갑자기 무슨 수사예요?");
+                said.Add(s.Scheme == SchemeRules.Prosecutor ? "네? 아까는 수사기관이라면서요. 왜 갑자기 딴 얘기를 해요?"
+                    : s.Scheme == SchemeRules.Loan ? "아까는 은행이라면서요? 갑자기 무슨 얘기예요?"
+                    : "잠깐만요, 아까 하던 얘기랑 다르잖아요?");
             }
 
             // 단서
@@ -69,8 +69,10 @@ namespace Game.Prototype
             dT += r.ClueBonus;
             r.UsedClues = used.ToArray();
 
+            bool familyScheme = r.Scheme == SchemeRules.Family || r.Scheme == SchemeRules.Kidnap;
             bool authorityFits = loanScheme
                 ? (kind & (LineKind.Authority | LineKind.Loan)) != 0
+                : familyScheme ? (kind & (LineKind.Family | LineKind.Threat)) != 0
                 : (kind & LineKind.Authority) != 0;
             if (s.Stage == 1)
             {
@@ -142,10 +144,21 @@ namespace Game.Prototype
 
         string AdvanceLine(CallState s, Persona p, bool loan)
         {
+            string child = string.IsNullOrEmpty(p.familyName) ? "우리 애" : (p.familyName.Length == 3 ? p.familyName.Substring(1) : p.familyName);
             switch (s.Stage)
             {
-                case 1: return $"네, 제가 {p.name}인데요. 무슨 일이시죠?";
+                case 1:
+                    if (s.Scheme == SchemeRules.Family) return $"{child}야? 목소리가 왜 그래, 무슨 일이야?";
+                    if (s.Scheme == SchemeRules.Kidnap) return $"네? {child}요? 걔가 왜요? 무슨 일인데요!";
+                    return $"네, 제가 {p.name}인데요. 무슨 일이시죠?";
                 case 2:
+                    switch (s.Scheme)
+                    {
+                        case SchemeRules.Card: return "카드요? 저 신청한 적 없는데... 그럼 누가 제 이름으로 만든 거예요?";
+                        case SchemeRules.Refund: return "아 아까 그 문자요? 환급금이 있다고 해서 눌러 봤어요. 얼마나 나와요?";
+                        case SchemeRules.Family: return $"합의금? 사고가 났어? 다친 데는 없고? 엄마가 어떻게 해 주면 돼?";
+                        case SchemeRules.Kidnap: return $"제발요, {child} 건드리지 마세요. 하라는 대로 할게요, 제발...";
+                    }
                     return loan
                         ? "금리가 그렇게 낮아요? 지금 쓰는 건 이자가 너무 세서요."
                         : "제 명의가요? 저는 그런 적 없는데... 어떡해요, 저 어떻게 해야 돼요?";

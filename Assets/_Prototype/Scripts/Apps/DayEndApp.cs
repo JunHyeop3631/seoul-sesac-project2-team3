@@ -10,7 +10,7 @@ namespace Game.Prototype
         public override string Title => "근무 종료";
         public override string IconKey => "transfer";
         public override bool Listed => false;
-        public override Vector2 DefaultSize => new Vector2(320, 250);
+        public override Vector2 DefaultSize => new Vector2(320, 320);
         public override Vector2 DefaultPosition => new Vector2(200, 90);
 
         TextMeshProUGUI head, rows, values, result;
@@ -23,8 +23,8 @@ namespace Game.Prototype
             head.rectTransform.Fill(8, 0, 0, 0);
 
             var box = Win98.Panel(body, "Rows", Win98.Thin);
-            box.rectTransform.TopBand(32, 100);
-            rows = Win98.Label(box.transform, "오늘 실적\n할당량\n성공\n순위", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
+            box.rectTransform.TopBand(32, 168);
+            rows = Win98.Label(box.transform, "오늘 실적\n할당량\n성공\n순위\n밤사이 지급정지\n내 몫(누적)\n위험도", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
             rows.rectTransform.Fill(10, 10, 10, 6);
             rows.lineSpacing = 10;
             values = Win98.Label(box.transform, "", Win98.Size, Win98.Ink, true, TextAlignmentOptions.TopRight, true);
@@ -32,7 +32,7 @@ namespace Game.Prototype
             values.lineSpacing = 10;
 
             result = Win98.Label(body, "", 14, Win98.Ink, true, TextAlignmentOptions.TopLeft, true);
-            result.rectTransform.Fill(4, 142, 4, 40);
+            result.rectTransform.Fill(4, 206, 4, 36);
 
             var next = Win98.Button(body, "다음 날 출근", NextDay, Win98.Size, true);
             var rt = next.GetComponent<RectTransform>();
@@ -50,7 +50,8 @@ namespace Game.Prototype
             var ranked = g.Ranked();
             int rank = ranked.IndexOf(g.Player) + 1;
             head.text = $"{DayRecord.Day}일차 근무 종료";
-            values.text = $"{ProtoGame.Won(g.Player.amount)}\n{ProtoGame.Won(g.Quota)}\n{g.Player.count}건\n{rank}위 / {ranked.Count}명";
+            values.text = $"{ProtoGame.Won(g.Player.amount)}\n{ProtoGame.Won(g.Quota)}\n{g.Player.count}건\n{rank}위 / {ranked.Count}명\n" +
+                          $"{(DayCycle.LostTonight > 0 ? "-" + ProtoGame.Won(DayCycle.LostTonight) : "없음")}\n{ProtoGame.Won(DayRecord.Cut)}\n{DayRecord.RiskWord}";
             if (DayRecord.LastMet)
             {
                 result.text = "할당량 달성";

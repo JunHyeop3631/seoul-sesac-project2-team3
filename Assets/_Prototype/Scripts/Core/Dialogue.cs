@@ -23,6 +23,17 @@ namespace Game.Prototype
         public bool Held;                    // 통화 대기(상대가 통장을 찾으러 감)를 이미 했는지
         public bool OnHold;                  // 지금 대기 중인지
         public bool PlayerSpoke;             // 플레이어가 한 마디라도 했는지(첫마디 판정용)
+
+        // ---- 서브 기획 수법 ----
+        public int RoleIndex = -1;           // 역할 교대(카드 배송 사칭)에서 지금 연기 중인 역할
+        public int RolePreset = -1;          // 그 역할을 연기할 때 쓴 목소리 변조기 프리셋
+        public bool NewsUsed;                // 오늘의 뉴스를 녹였는지(한 통화 한 번)
+        public bool DocSent;                 // 공문을 보냈는지(한 통화 한 번)
+        public bool KidnapStarted;           // 납치·협박형 시간 제한이 시작됐는지
+        public bool Stung;                   // 역함정 경찰에게 걸림
+        public string LastRoleNote;          // 모델에게 넘길 역할 교대 메모
+        public bool VoiceSlip;               // 이번 턴 딥보이스가 어색하게 들렸는지(가족 사칭)
+        public bool DocJustSent;             // 방금 공문을 보냄(이번 턴 메모)
         public readonly HashSet<string> UsedClues = new HashSet<string>();
         public readonly List<(bool player, string text)> Log = new List<(bool, string)>();
 
@@ -61,16 +72,18 @@ namespace Game.Prototype
         Money = 32,
         Reassure = 64,
         Rude = 128,
+        Family = 256,     // 가족 호칭으로 자기를 밝힘(가족 사칭)
     }
 
     // 플레이어 문장을 대략적인 의도로 나눈다. 단계 판정은 게임 규칙이라 모듈과 상관없이 여기서 함.
     public static class LineClassifier
     {
         static readonly string[] Authority = { "검찰", "수사관", "검사", "수사청", "경찰", "금감원", "금융감독", "은행", "대리", "상담원", "팀장", "과장", "직원" };
-        static readonly string[] Threat = { "구속", "체포", "연루", "범죄", "사건", "불이익", "처벌", "압류", "도용", "피의자", "소환", "영장", "급하", "당장", "오늘 안" };
+        static readonly string[] Threat = { "구속", "체포", "연루", "범죄", "사건", "불이익", "처벌", "압류", "도용", "피의자", "소환", "영장", "급하", "당장", "오늘 안",
+            "발급", "부정 사용", "부정사용", "결제", "환급", "과태료", "미납", "사고", "다쳤", "납치", "데리고 있", "고장", "합의금" };
         static readonly string[] Loan = { "대출", "금리", "한도", "갈아", "대환", "이자", "저금리", "상환", "승인" };
-        static readonly string[] AskInfo = { "어느 은행", "거래 은행", "거래하시는", "주거래", "계좌", "통장", "잔액", "잔고", "카드" };
-        static readonly string[] Money = { "송금", "이체", "입금", "보내", "옮기", "인출", "현금", "안전 계좌", "안전계좌", "보호 계좌" };
+        static readonly string[] AskInfo = { "어느 은행", "거래 은행", "거래하시는", "주거래", "계좌", "통장", "잔액", "잔고", "카드", "인증번호", "링크" };
+        static readonly string[] Money = { "송금", "이체", "입금", "보내", "옮기", "인출", "현금", "안전 계좌", "안전계좌", "보호 계좌", "부쳐", "기프트", "합의금" };
         static readonly string[] Reassure = { "걱정", "괜찮", "도와", "안전", "보호", "해결", "천천히", "안심" };
         static readonly string[] Rude = { "씨발", "시발", "병신", "닥쳐", "개새", "미친" };
 
@@ -87,6 +100,7 @@ namespace Game.Prototype
             if (Any(line, Money)) k |= LineKind.Money;
             if (Any(line, Reassure)) k |= LineKind.Reassure;
             if (Any(line, Rude)) k |= LineKind.Rude;
+            if (p != null && !string.IsNullOrEmpty(p.familyCall) && Has(line, p.familyCall)) k |= LineKind.Family | LineKind.Name;
             return k;
         }
 
@@ -98,9 +112,32 @@ namespace Game.Prototype
         {
             if (string.IsNullOrWhiteSpace(line)) return null;
             int pro = Count(line, Prosecutor), loan = Count(line, LoanWords);
-            if (pro == 0 && loan == 0) return null;
-            return pro >= loan ? SchemeRules.Prosecutor : SchemeRules.Loan;
+            string best = null; int bestN = 0;
+            if (pro > 0 || loan > 0) { best = pro >= loan ? SchemeRules.Prosecutor : SchemeRules.Loan; bestN = Math.Max(pro, loan); }
+            // 날이 지나며 열린 수법은 대본 데이터의 낱말로 판정한다(서브 2장). 낱말이 더 많이 걸린 쪽이 이긴다.
+            foreach (var d in Campaign.Scripts())
+            {
+                if (d.keywords == null || d.id == SchemeRules.Prosecutor || d.id == SchemeRules.Loan) continue;
+                int n = Count(line, d.keywords);
+                if (n > bestN || (n > 0 && n == bestN && best == SchemeRules.Prosecutor && d.id == SchemeRules.Card)) { best = d.id; bestN = n; }
+            }
+            return best;
         }
+
+        // 카드 배송 사칭: 지금 말에서 밝힌 역할(배송원, 카드사, 수사관). 없으면 -1
+        public static int DetectRole(string line, ScriptDoc doc)
+        {
+            if (doc?.roleWords == null || string.IsNullOrWhiteSpace(line)) return -1;
+            int found = -1, best = 0;
+            for (int i = 0; i < doc.roleWords.Length; i++)
+            {
+                int n = Count(line, doc.roleWords[i].Split('|'));
+                if (n > best) { best = n; found = i; }
+            }
+            return found;
+        }
+
+        public static bool Contains(string line, string[] words) => line != null && words != null && Any(line, words);
 
         static int Count(string line, string[] words) { int n = 0; foreach (var w in words) if (Has(line, w)) n++; return n; }
 
@@ -123,24 +160,22 @@ namespace Game.Prototype
     public static class SchemeRules
     {
         public const string Prosecutor = "prosecutor", Loan = "loan", Other = "other";
+        public const string Card = "card", Family = "family", Kidnap = "kidnap", Refund = "refund";
+        public static readonly string[] All = { Prosecutor, Loan, Card, Family, Kidnap, Refund, Other };
         public const float MismatchPenalty = 10f;   // 그 사람에게 안 맞는 수법이 처음 판정될 때 깎이는 신뢰(초안 수치)
 
         // 대본 앱과 단계 표시에 쓸 수 있는 수법인지
         public static bool HasScript(string scheme)
         {
-            var scripts = ProtoGame.I != null ? ProtoGame.I.Db.scripts : null;
-            if (scripts == null || string.IsNullOrEmpty(scheme)) return false;
-            foreach (var d in scripts) if (d.id == scheme) return true;
+            if (string.IsNullOrEmpty(scheme)) return false;
+            foreach (var d in Campaign.Scripts()) if (d.id == scheme) return true;
             return false;
         }
 
         public static string Normalize(string s)
         {
-            switch (s)
-            {
-                case Prosecutor: case Loan: case Other: return s;
-                default: return null;
-            }
+            if (string.IsNullOrEmpty(s)) return null;
+            return Array.IndexOf(All, s) >= 0 ? s : null;
         }
     }
 
@@ -160,7 +195,7 @@ namespace Game.Prototype
             switch (stage)
             {
                 case 1: return trust >= Difficulty.Gate(tier, 25f) && (kind & (LineKind.Name | LineKind.Authority)) != 0;
-                case 2: return trust >= Difficulty.Gate(tier, 45f) && (kind & (LineKind.Threat | LineKind.Loan)) != 0;
+                case 2: return trust >= Difficulty.Gate(tier, 45f) && (kind & (LineKind.Threat | LineKind.Loan | LineKind.Family)) != 0;
                 case 3: return (trust >= Difficulty.Gate(tier, 60f) || panic) && (kind & (LineKind.AskInfo | LineKind.Money)) != 0;
                 case 4: return (trust >= Transfer(tier) || (panic && trust >= PanicTransfer(tier))) && (kind & LineKind.Money) != 0;
             }

@@ -329,7 +329,7 @@ namespace Game.Prototype
         {
             if (string.IsNullOrEmpty(key)) return null;
             if (cache.TryGetValue(key, out var s) && s) return s;
-            if (!Art.TryGetValue(key, out var rows)) return null;
+            if (!Art.TryGetValue(key, out var rows) && !Win98IconsExtra.Art.TryGetValue(key, out rows)) return null;
             return cache[key] = Make(rows, new Vector2(0.5f, 0.5f));
         }
 

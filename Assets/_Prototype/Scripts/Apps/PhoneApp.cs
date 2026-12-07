@@ -22,7 +22,9 @@ namespace Game.Prototype
         TextMeshProUGUI status, who, stage, trustValue, moodValue, waiting;
         RectTransform trustFill, moodFill, log;
         ScrollRect logScroll;
-        Button callButton, hangButton, sayButton;
+        Button callButton, hangButton, sayButton, copyButton;
+        TextMeshProUGUI cap;
+        Persona lastPersona;
         RectTransform logBox, sayBox;
         const float SayMin = 24f, SayMax = 84f;
         bool scrollPending;
@@ -62,7 +64,7 @@ namespace Game.Prototype
             // 반응 분석 묶음
             var box = Win98.Panel(body, "Analysis", Win98.Thin);
             box.rectTransform.TL(140, 0, 236, 180);
-            var cap = Win98.Label(box.transform, "통화 상태", Win98.Size, Win98.Shadow);
+            cap = Win98.Label(box.transform, "통화 상태", Win98.Size, Win98.Shadow);
             cap.rectTransform.TL(8, 6, 220, 14);
             status = Win98.Label(box.transform, "대기 중", 14, Win98.Ink, true);
             status.rectTransform.TL(8, 22, 220, 18);
@@ -76,6 +78,11 @@ namespace Game.Prototype
 
             waiting = Win98.Label(box.transform, "", Win98.Size, Win98.Shadow);
             waiting.rectTransform.TL(8, 150, 220, 14);
+
+            // 통화 기록 사본(서브 6장 내부고발 증거). 2일차부터, 통화가 끝난 뒤에만
+            copyButton = Win98.Button(box.transform, "기록 사본", CopyRecord);
+            copyButton.GetComponent<RectTransform>().TL(150, 4, 80, 18);
+            copyButton.gameObject.SetActive(false);
 
             // 통화 기록
             log = Win98.ScrollList(body, out logScroll, Win98.Field, 3, 5);
@@ -197,6 +204,7 @@ namespace Game.Prototype
                     status.text = "대기 중";
                     break;
                 case CallPhase.Ringing:
+                    copyButton.gameObject.SetActive(false);
                     ClearLog();
                     status.text = "연결 중...";
                     who.text = number.text;
@@ -208,6 +216,7 @@ namespace Game.Prototype
                     stage.text = "";
                     var s = cc != null ? cc.State : null;
                     who.text = s != null ? $"{s.Persona.name} ({s.Persona.age}세, {s.Persona.job})" : "";
+                    lastPersona = s != null ? s.Persona : null;
                     say.ActivateInputField();
                     RequestAttention();
                     break;
@@ -239,9 +248,19 @@ namespace Game.Prototype
 
         void OnHungUp(string reason)
         {
+            if (lastPersona != null && DayRecord.Day >= 2 && !DayRecord.Evidence.Contains("call_" + lastPersona.id))
+                copyButton.gameObject.SetActive(true);
             status.text = "통화 종료";
             waiting.text = reason;
             AddLine(false, $"[통화 종료: {reason}]");
+        }
+
+        void CopyRecord()
+        {
+            copyButton.gameObject.SetActive(false);
+            if (lastPersona == null) return;
+            if (EvidenceApp.Collect("call_" + lastPersona.id, $"{DayRecord.Day}일차 {lastPersona.name} 통화 기록 사본"))
+                Desktop.ShowBalloon("전화", "통화 기록 사본을 몰래 저장했다.");
         }
 
         void OnTransfer(string code, long amount)
@@ -306,10 +325,14 @@ namespace Game.Prototype
             }
             var cc = CallController.I;
             if (cc == null) return;
+            cap.text = DayRecord.NumberBlocked ? "통화 상태   <color=#B00000>발신 번호 차단됨</color>" : $"통화 상태   발신 {Campaign.MyNumber}";
             if (cc.Phase == CallPhase.InCall)
             {
                 int sec = Mathf.FloorToInt(cc.CallSeconds);
                 status.text = $"통화 중 {sec / 60:00}:{sec % 60:00}";
+                // 납치·협박형 제한 시간(서브 2장)
+                if (KidnapTimer.I != null && KidnapTimer.I.Running)
+                    status.text += $"   <color=#B00000>남은 시간 {Mathf.CeilToInt(KidnapTimer.I.Left)}초</color>";
                 var vs = cc.VoiceStatus;
                 if (cc.State != null && cc.State.OnHold) waiting.text = "상대가 자리를 비움";
                 else if (vs != null)

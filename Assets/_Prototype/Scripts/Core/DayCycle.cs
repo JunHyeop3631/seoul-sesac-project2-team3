@@ -8,26 +8,6 @@ using UnityEngine.UI;
 
 namespace Game.Prototype
 {
-    // 씬을 다시 불러와도 남는 하루 단위 기록(기획서 6-7, 6-8).
-    public static class DayRecord
-    {
-        public static int Day = 1;
-        public static int Warnings;
-        public const int MaxWarnings = 2;
-        public static long Total;                                     // 지난 날들의 누적 실적
-        public static readonly HashSet<string> Paid = new HashSet<string>(); // 이미 송금한 피해자는 다시 안 받음
-        public static bool LastMet;                                   // 방금 끝난 날의 할당량 달성 여부
-        public static readonly HashSet<string> Removed = new HashSet<string>(); // 처분된 동료(다음 날부터 자리가 빔)
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset()
-        {
-            Day = 1; Warnings = 0; Total = 0; LastMet = false;
-            Paid.Clear();
-            Removed.Clear();
-        }
-    }
-
     // 18시가 되면 진행 중인 통화를 마저 끝내게 두고, 평가 후 근무 종료 창이나 해고 화면을 띄운다.
     public class DayCycle : MonoBehaviour
     {
@@ -41,15 +21,11 @@ namespace Game.Prototype
 
         void Start()
         {
-            AudioListener.volume = 1f;
+            AudioListener.volume = ProtoSettings.Master;
             ProtoGame.I.DayEnded += OnDayEnded;
             ProtoGame.I.Success += OnSuccess;
             // 전날 처분된 자리는 비워 둔다(의자만 남음)
-            foreach (var name in DayRecord.Removed)
-            {
-                var head = CoworkerHead(name);
-                if (head != null && head.parent != null && head.parent.parent != null) head.parent.parent.gameObject.SetActive(false);
-            }
+            foreach (var name in DayRecord.Removed) HideSeat(name);
         }
 
         void OnDestroy()
@@ -62,6 +38,9 @@ namespace Game.Prototype
             var kb = Keyboard.current;
             // 개발용: 17:58 로 건너뛰기
             if (kb != null && kb.f9Key.wasPressedThisFrame && !ended) ProtoGame.I.SkipTo(17 * 60 + 58);
+            // 개발용: F10 다음 날로 바로(평가 없이), F11 위험도 +20
+            if (kb != null && kb.f10Key.wasPressedThisFrame && !leaving && DayRecord.Day < DayRecord.LastDay) { DayRecord.Day++; ReloadScene(); }
+            if (kb != null && kb.f11Key.wasPressedThisFrame) Campaign.AddRisk(20f, "개발용");
 
             // 근무 종료 창을 닫아 버려도 다음 날로 넘어갈 길이 남도록 다시 연다
             if (awaitingNext && !leaving && Win98Desktop.I != null)
@@ -123,20 +102,44 @@ namespace Game.Prototype
             }
 
             var g = ProtoGame.I;
+            // 대포통장에 남은 돈은 밤사이 지급정지로 묶임(서브 7장)
+            LostTonight = MuleAccount.I != null ? MuleAccount.I.FreezeLeftovers() : 0;
             bool met = g.Player.amount >= g.Quota;
             DayRecord.LastMet = met;
             if (!met) DayRecord.Warnings++;
+            if (g.Player.amount >= g.Quota * 12 / 10) DayRecord.OverDays++;   // 충성 엔딩 조건(서브 6장)
             BossScript.I?.DayEnd(met, DayRecord.Warnings);
+            if (met && g.Ranked().IndexOf(g.Player) < 3) BossScript.I?.PostLine(b => b.perk);   // 상위권 특권(서브 8장)
+            Campaign.AddRisk(-10f, "하루 끝");
+            if (Campaign.CheckGraduation(DayRecord.Total + g.Player.amount)) BossScript.I?.PostLine(b => b.gradRaise);
+            Watch.Log($"퇴근. 실적 {ProtoGame.Won(g.Player.amount)} / {ProtoGame.Won(g.Quota)}");
 
             yield return new WaitForSeconds(resultDelay);
             if (DayRecord.Warnings >= DayRecord.MaxWarnings)
             {
-                StartCoroutine(GameOverRoutine());
+                Endings.Trigger(Endings.Disposal);
+                yield break;
+            }
+            if (DayRecord.Day >= DayRecord.LastDay)
+            {
+                // 5일차 퇴근 뒤 마지막 선택(서브 1장)
+                BossScript.I?.PostLine(b => b.day5);
+                yield return new WaitForSeconds(2f);
+                Win98Desktop.I?.Open<ChoiceApp>();
                 yield break;
             }
             awaitingNext = true;
+            DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Player.amount);
             Win98Desktop.I?.Open<DayEndApp>();
+            // 장비 주문은 퇴근 뒤 실장님 메신저로만(서브 10장)
+            if (DayRecord.Day >= 1)
+            {
+                BossScript.I?.PostLine(b => b.shopOpen);
+                Win98Desktop.I?.Open<ShopApp>();
+            }
         }
+
+        public static long LostTonight;
 
         public void NextDay()
         {
@@ -149,7 +152,13 @@ namespace Game.Prototype
         void Reload()
         {
             leaving = true;
-            AudioListener.volume = 1f;
+            ReloadScene();
+        }
+
+        public static void ReloadScene()
+        {
+            Pause.Set(false);
+            AudioListener.volume = ProtoSettings.Master;
             CallEvents.ResetStatics();
             CallController.PlayerComposing = false;
             var scene = SceneManager.GetActiveScene();
@@ -308,7 +317,14 @@ namespace Game.Prototype
                 AudioListener.volume = Mathf.Lerp(low, 1f, Mathf.SmoothStep(0f, 1f, t / recover));
                 yield return null;
             }
-            if (!leaving) AudioListener.volume = 1f;
+            if (!leaving) AudioListener.volume = ProtoSettings.Master;
+        }
+
+        // 처분되거나 사라진 동료의 자리를 비운다
+        public static void HideSeat(string name)
+        {
+            var head = CoworkerHead(name);
+            if (head != null && head.parent != null && head.parent.parent != null) head.parent.parent.gameObject.SetActive(false);
         }
 
         // 데이터의 동료 순서와 씬의 동료 자리 순서를 맞춰 머리 위치를 찾는다

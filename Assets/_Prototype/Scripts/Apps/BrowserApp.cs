@@ -96,17 +96,31 @@ namespace Game.Prototype
             }, current != null);
         }
 
+        public static event System.Action<string> Searched;   // 첫 안내(메인 6-11)가 듣는다
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatic() => Searched = null;
+
+        // 검색에 걸리는 사람: 오늘까지 명단에 오른 사람, 2일차부터는 전임자(서브 5장)
+        static IEnumerable<Persona> Searchable()
+        {
+            var db = ProtoGame.I.Db;
+            foreach (var p in db.personas) if (p.day <= DayRecord.Day) yield return p;
+            if (db.predecessor != null && DayRecord.Day >= 2) yield return db.predecessor;
+        }
+
         public void Search(string q)
         {
             q = q?.Trim();
             if (string.IsNullOrEmpty(q)) return;
+            Searched?.Invoke(q);
             Navigate(() =>
             {
                 address.text = "http://www.masilnet.co.kr/search?q=" + q;
                 SiteHeader();
                 query.SetTextWithoutNotify(q);
                 var found = new List<Persona>();
-                foreach (var p in ProtoGame.I.Db.personas)
+                foreach (var p in Searchable())
                 {
                     if (p.posts == null || p.posts.Length == 0) continue;
                     if (p.name.Contains(q) || (!string.IsNullOrEmpty(p.snsName) && p.snsName.Contains(q))) found.Add(p);
@@ -134,6 +148,7 @@ namespace Game.Prototype
         public void OpenProfile(string personaId)
         {
             var p = ProtoGame.I.Db.FindById(personaId);
+            if (p == null && ProtoGame.I.Db.predecessor != null && ProtoGame.I.Db.predecessor.id == personaId) p = ProtoGame.I.Db.predecessor;
             if (p != null) Profile(p);
         }
 
@@ -151,8 +166,11 @@ namespace Game.Prototype
                 name.rectTransform.TL(40, 4, 380, 18);
                 var bio = Win98.Label(head, p.snsBio, Win98.Size, Win98.Shadow);
                 bio.rectTransform.TL(40, 24, 380, 16);
+                // 명단 번호가 틀렸을 때 찾는 곳(메인 6-1)
+                if (!string.IsNullOrEmpty(p.snsPhone)) Text("연락처  " + p.snsPhone, Win98.Size, Win98.Ink);
                 Line();
                 foreach (var post in p.posts) Post(p, post);
+                if (p == ProtoGame.I.Db.predecessor) Watch.Log("전임자 마실넷 열람");
             });
         }
 
@@ -169,6 +187,13 @@ namespace Game.Prototype
             date.Layout(14);
             var text = Win98.Label(box, post.text, Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
             text.lineSpacing = 8;
+            // 영상 게시물: 딥보이스 원본(서브 2장)
+            if (!string.IsNullOrEmpty(post.video))
+            {
+                string q = post.video == "high" ? "좋음" : post.video == "mid" ? "보통" : "나쁨";
+                var v = Win98.Label(box, $"<color=#000080>▶ 영상</color>  목소리: {(string.IsNullOrEmpty(post.voiceOf) ? "?" : post.voiceOf)}   화질 {q}", Win98.Size, Win98.Ink);
+                v.Layout(16);
+            }
 
             var row = Win98.Rect(box, "Actions");
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = 22;

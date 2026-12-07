@@ -20,6 +20,7 @@ namespace Game.Prototype
         public string[] openAtStart = { "list", "messenger" };
 
         public RectTransform Root { get; private set; }
+        public IReadOnlyList<ProtoApp> Apps => apps;
         public Win98Window Focused { get; private set; }
         public int TopWindowIndex => windowsLayer.childCount - 1;
 
@@ -27,6 +28,7 @@ namespace Game.Prototype
         readonly Dictionary<string, ProtoApp> byId = new Dictionary<string, ProtoApp>();
         readonly Dictionary<ProtoApp, (Button button, Image image, TextMeshProUGUI label)> taskButtons = new Dictionary<ProtoApp, (Button, Image, TextMeshProUGUI)>();
         readonly List<(Image bg, TextMeshProUGUI label)> icons = new List<(Image, TextMeshProUGUI)>();
+        readonly List<GameObject> iconCells = new List<GameObject>();
 
         RectTransform desktopArea, windowsLayer, taskList, overlay;
         TextMeshProUGUI clock;
@@ -58,6 +60,7 @@ namespace Game.Prototype
 
         void OnDestroy()
         {
+            Campaign.Unlocked -= RefreshIcons;
             foreach (var a in apps) a.Dispose();
             if (I == this) I = null;
         }
@@ -77,6 +80,7 @@ namespace Game.Prototype
 
             RegisterApps();
             BuildIcons();
+            Campaign.Unlocked += RefreshIcons;
             foreach (var a in apps)
             {
                 a.Desktop = this;
@@ -107,8 +111,25 @@ namespace Game.Prototype
             Add(new TransferApp());
             Add(new MessengerApp());
             Add(new MicApp());
+            // 서브 기획 앱(날짜에 따라 열림, 서브 4장)
+            Add(new AccountApp());
+            Add(new VoiceChangerApp());
+            Add(new StatsApp());
+            Add(new ChatApp());
+            Add(new SmsApp());
+            Add(new DeepVoiceApp());
+            Add(new DocGenApp());
+            Add(new TrashApp());
+            Add(new MailApp());
+            Add(new NewsApp());
+            Add(new PhotoApp());
+            Add(new MineApp());
+            Add(new EvidenceApp());
+            Add(new WatchLogApp());
             Add(new DayEndApp());
             Add(new LeaveApp());
+            Add(new ShopApp());
+            Add(new ChoiceApp());
         }
 
         void Add(ProtoApp a)
@@ -126,7 +147,9 @@ namespace Game.Prototype
         public ProtoApp Open(string id)
         {
             if (!byId.TryGetValue(id, out var a)) return null;
+            if (!a.Unlocked) return null;
             CloseStartMenu();
+            Watch.Log($"'{a.Title}' 열기");
             a.Window.Open();
             a.Attention = false;
             AppOpened?.Invoke(a);
@@ -142,16 +165,36 @@ namespace Game.Prototype
 
         // ---------- 바탕화면 아이콘 ----------
 
+        // 날짜가 지나 새 앱이 열리거나(감시 로그) 하면 아이콘과 시작 메뉴를 다시 그린다
+        public void RefreshIcons()
+        {
+            foreach (var c in iconCells) if (c) Destroy(c);
+            iconCells.Clear();
+            icons.Clear();
+            BuildIcons();
+            if (startMenu != null)
+            {
+                bool open = startMenu.gameObject.activeSelf;
+                Destroy(startMenu.gameObject);
+                BuildStartMenu();
+                if (open) ToggleStartMenu();
+            }
+            if (overlay) overlay.SetAsLastSibling();
+        }
+
         void BuildIcons()
         {
-            float y = 8;
+            const float rowH = 64f, colW = 76f;
+            int perCol = Mathf.Max(1, Mathf.FloorToInt((600f - TaskbarHeight - 8f) / rowH));
             int index = 0;
             foreach (var a in apps)
             {
-                if (!a.Listed) continue;
+                if (!a.Listed || !a.Unlocked) continue;
                 int i = index++;
                 var app = a;
-                var cell = Win98.Rect(desktopArea, "Icon_" + a.Id).TL(6, y, 72, 62);
+                float x = 6 + (i / perCol) * colW, y = 8 + (i % perCol) * rowH;
+                var cell = Win98.Rect(desktopArea, "Icon_" + a.Id).TL(x, y, 72, 62);
+                iconCells.Add(cell.gameObject);
                 var hit = cell.gameObject.AddComponent<Image>();
                 hit.color = new Color(0, 0, 0, 0);
                 var pic = Win98.Panel(cell, "Pic", Win98Icons.Get(a.IconKey));
@@ -172,7 +215,6 @@ namespace Game.Prototype
                 click.onDown = () => { CloseStartMenu(); SelectIcon(i); };
                 click.onDouble = () => { SelectIcon(-1); Open(app.Id); };
                 icons.Add((labelBg, label));
-                y += 64;
             }
         }
 
@@ -293,8 +335,8 @@ namespace Game.Prototype
             startMenu = menu.rectTransform;
             startMenu.anchorMin = startMenu.anchorMax = Vector2.zero;
             startMenu.pivot = Vector2.zero;
-            float itemH = 26f;
-            float h = apps.FindAll(x => x.Listed).Count * itemH + 8;
+            float itemH = 22f;
+            float h = apps.FindAll(x => x.Listed && x.Unlocked).Count * itemH + 8;
             startMenu.sizeDelta = new Vector2(176, h);
             startMenu.anchoredPosition = new Vector2(2, TaskbarHeight - 2);
 
@@ -314,7 +356,7 @@ namespace Game.Prototype
             float y = 4;
             foreach (var a in apps)
             {
-                if (!a.Listed) continue;
+                if (!a.Listed || !a.Unlocked) continue;
                 var app = a;
                 var item = Win98.Panel(startMenu, "Item_" + a.Id, Win98.White, new Color(0, 0, 0, 0));
                 item.rectTransform.TL(26, y, 146, itemH - 2);

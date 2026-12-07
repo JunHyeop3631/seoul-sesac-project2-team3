@@ -23,7 +23,14 @@ namespace Game.Prototype
         public ProtoDatabase Db { get; private set; }
         public readonly List<Agent> Agents = new List<Agent>();
         public Agent Player { get; private set; }
-        public long Quota => Db.quota > 0 ? Db.quota : 50_000_000;
+        // 날짜별 할당량(서브 1장) + 전날 동료 탈주로 오른 몫 + 오늘 대형 성공 뒤 인상분(서브 9장)
+        public long Quota => Campaign.BaseQuota + QuotaBonus + QuotaRaised;
+        public long QuotaBonus { get; private set; }
+        public long QuotaRaised { get; private set; }
+        public void RaiseQuota(long add) { QuotaRaised += add; Changed?.Invoke(); }
+
+        // 정전 같은 이벤트 동안 동료 실적과 근무 시계를 잠깐 멈춘다
+        public bool Paused;
 
         [Header("시간")]
         public float startMinutes = 9 * 60;
@@ -63,6 +70,14 @@ namespace Game.Prototype
             I = this;
             Db = ProtoDatabase.Load();
             Minutes = startMinutes;
+            gameMinutesPerSecond = ProtoSettings.MinutesPerSecond;
+            // 하루가 시작될 때 전날 주문한 장비와 문자 클릭, 할당량 인상을 오늘로 옮긴다
+            DayRecord.PremiumDb = DayRecord.PremiumDbTomorrow;
+            DayRecord.PremiumDbTomorrow = false;
+            DayRecord.SmsLeadsToday = DayRecord.SmsLeadsTomorrow;
+            DayRecord.SmsLeadsTomorrow = 0;
+            QuotaBonus = DayRecord.QuotaBonusTomorrow;
+            DayRecord.QuotaBonusTomorrow = 0;
             Player = new Agent { name = string.IsNullOrEmpty(Db.playerName) ? "19번" : Db.playerName, isPlayer = true };
             Agents.Add(Player);
             if (Db.coworkers != null)
@@ -70,6 +85,13 @@ namespace Game.Prototype
                     if (!DayRecord.Removed.Contains(c.name)) Agents.Add(new Agent { name = c.name, amount = c.amount });
             nextCoworker = Random.Range(coworkerInterval.x * 0.4f, coworkerInterval.y * 0.5f);
             if (GetComponent<DayCycle>() == null) gameObject.AddComponent<DayCycle>();
+            // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다
+            if (GetComponent<MuleAccount>() == null) gameObject.AddComponent<MuleAccount>();
+            if (GetComponent<EventDirector>() == null) gameObject.AddComponent<EventDirector>();
+            if (GetComponent<Endings>() == null) gameObject.AddComponent<Endings>();
+            if (GetComponent<CallLogWriter>() == null) gameObject.AddComponent<CallLogWriter>();
+            if (GetComponent<KidnapTimer>() == null) gameObject.AddComponent<KidnapTimer>();
+            if (GetComponent<FrontEnd>() == null) gameObject.AddComponent<FrontEnd>();
         }
 
         // 개발용: 퇴근 직전으로 시계를 옮긴다(DayCycle 의 F9)
@@ -80,7 +102,7 @@ namespace Game.Prototype
 
         void Update()
         {
-            if (DayOver) return;
+            if (DayOver || Paused) return;
             Minutes += Time.deltaTime * gameMinutesPerSecond;
             if (Minutes >= endMinutes)
             {
@@ -123,6 +145,7 @@ namespace Game.Prototype
         {
             a.amount += amount;
             a.count++;
+            if (a.isPlayer) Campaign.OnPlayerEarned(amount);
             Success?.Invoke(a, amount);
             Changed?.Invoke();
         }
@@ -131,9 +154,12 @@ namespace Game.Prototype
         {
             if (a == null || !Agents.Remove(a)) return;
             if (!a.isPlayer) DayRecord.Removed.Add(a.name);
+            if (CoworkersLeft == 0) coworkersActive = false;
             AgentRemoved?.Invoke(a);
             Changed?.Invoke();
         }
+
+        public int CoworkersLeft => Agents.FindAll(x => !x.isPlayer).Count;
 
         public List<Agent> Ranked()
         {

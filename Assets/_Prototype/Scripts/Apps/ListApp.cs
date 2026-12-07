@@ -35,17 +35,59 @@ namespace Game.Prototype
                 t.rectTransform.Fill(4, 2, 2, 0);
             }
 
-            var content = Win98.ScrollList(body, out _, null, 0, 1);
+            content = Win98.ScrollList(body, out _, null, 0, 1);
             ((RectTransform)content.parent.parent).Fill(0, 20, 0, 30);
 
-            var db = ProtoGame.I.Db;
-            foreach (var p in db.personas)
+            var call = Win98.Button(body, "전화 걸기", CallSelected);
+            call.GetComponent<RectTransform>().TL(0, 0, 84, 24);
+            Bottom(call.GetComponent<RectTransform>(), 0);
+            var sns = Win98.Button(body, "SNS 검색", SearchSelected);
+            Bottom(sns.GetComponent<RectTransform>(), 90);
+
+            status = Win98.Label(body, "", Win98.Size, Win98.Shadow);
+            var srt = status.rectTransform;
+            srt.anchorMin = new Vector2(0, 0); srt.anchorMax = new Vector2(1, 0); srt.pivot = new Vector2(0, 0);
+            srt.offsetMin = new Vector2(186, 4); srt.offsetMax = new Vector2(0, 20);
+            Rebuild();
+        }
+
+        RectTransform content;
+        int builtCount = -1;
+
+        public override void OnOpened() => Rebuild();
+
+        public override void Tick()
+        {
+            // 송금·신고로 명단이 바뀌면 다시 그린다
+            if (Window != null && Window.Visible && Time.frameCount % 30 == 0 && Campaign.Roster().Count != builtCount) Rebuild();
+        }
+
+        // 명단에 적힌 값. 출처가 부정확하면 번호·은행이 틀릴 수 있고, 고급 유출 DB를 사면 정확해진다(메인 6-1, 서브 10장)
+        static string[] Values(Persona p)
+        {
+            bool premium = DayRecord.PremiumDb;
+            string phone = premium ? p.phone : p.ListPhone;
+            string bank = premium ? p.bank : p.ListBank;
+            string memo = premium && !string.IsNullOrEmpty(p.listMemo) ? p.listMemo : p.memo;
+            if (p.needsSms && !DayRecord.SmsClicked.Contains(p.id)) memo = "[문자 먼저] " + memo;
+            if (p.lead) memo = "[문자 클릭] " + memo;
+            return new[] { p.name, p.age.ToString(), phone, bank, memo };
+        }
+
+        void Rebuild()
+        {
+            if (content == null) return;
+            for (int i = content.childCount - 1; i >= 0; i--) Object.Destroy(content.GetChild(i).gameObject);
+            rows.Clear();
+            var roster = Campaign.Roster();
+            builtCount = roster.Count;
+            foreach (var p in roster)
             {
                 var person = p;
                 var row = Win98.Panel(content, "Row_" + p.id, Win98.White, new Color(0, 0, 0, 0));
                 row.Layout(17);
                 var cells = new TextMeshProUGUI[5];
-                string[] values = { p.name, p.age.ToString(), p.phone, p.bank, p.memo };
+                string[] values = Values(p);
                 for (int i = 0; i < 5; i++)
                 {
                     var t = Win98.Label(row.transform, values[i]);
@@ -59,18 +101,11 @@ namespace Game.Prototype
                 click.onDouble = () => { Select(person); CallSelected(); };
                 rows.Add((p, row, cells));
             }
-
-            var call = Win98.Button(body, "전화 걸기", CallSelected);
-            call.GetComponent<RectTransform>().TL(0, 0, 84, 24);
-            Bottom(call.GetComponent<RectTransform>(), 0);
-            var sns = Win98.Button(body, "SNS 검색", SearchSelected);
-            Bottom(sns.GetComponent<RectTransform>(), 90);
-
-            status = Win98.Label(body, "", Win98.Size, Win98.Shadow);
-            var srt = status.rectTransform;
-            srt.anchorMin = new Vector2(0, 0); srt.anchorMax = new Vector2(1, 0); srt.pivot = new Vector2(0, 0);
-            srt.offsetMin = new Vector2(186, 4); srt.offsetMax = new Vector2(0, 20);
-            status.text = $"오늘 명단 {db.personas.Length}명";
+            if (selected != null && !roster.Contains(selected)) selected = null;
+            else if (selected != null) Select(selected);
+            int added = 0;
+            foreach (var p in roster) if (p.day == DayRecord.Day && DayRecord.Day > 1) added++;
+            status.text = $"오늘 명단 {roster.Count}명" + (added > 0 ? $" (새로 {added}명)" : "") + (DayRecord.PremiumDb ? "  고급 DB" : "");
         }
 
         static void Bottom(RectTransform rt, float x)
@@ -96,7 +131,7 @@ namespace Game.Prototype
         {
             if (selected == null) return;
             var phone = Desktop.Open<PhoneApp>();
-            phone.SetNumber(selected.phone);
+            phone.SetNumber(Values(selected)[2]);
         }
 
         void SearchSelected()

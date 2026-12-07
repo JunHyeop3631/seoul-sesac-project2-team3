@@ -12,7 +12,7 @@ namespace Game.Prototype
         public override string Id => "script";
         public override string Title => "대본";
         public override string IconKey => "script";
-        public override Vector2 DefaultSize => new Vector2(330, 318);
+        public override Vector2 DefaultSize => new Vector2(380, 330);
         public override Vector2 DefaultPosition => new Vector2(60, 200);
 
         readonly List<(Image img, TextMeshProUGUI label)> tabs = new List<(Image, TextMeshProUGUI)>();
@@ -20,30 +20,49 @@ namespace Game.Prototype
         int shown = -1;
         int currentStage;
         string callScheme;
+        List<ScriptDoc> docs;
+        RectTransform body;
 
         public override void Build(RectTransform body)
         {
-            var db = ProtoGame.I.Db;
-            float x = 0;
-            for (int i = 0; i < db.scripts.Length; i++)
-            {
-                int idx = i;
-                var tab = Win98.Panel(body, "Tab" + i, Win98.Raised);
-                float w = i == 0 ? 110 : 150;
-                tab.rectTransform.TL(x, 0, w, 22);
-                var t = Win98.Label(tab.transform, db.scripts[i].title, Win98.Size, Win98.Ink, false, TextAlignmentOptions.Center);
-                t.rectTransform.Fill();
-                tab.gameObject.AddComponent<Win98ClickCatcher>().onClick = () => { ProtoSfx.Click(); Show(idx); };
-                tabs.Add((tab, t));
-                x += w + 2;
-            }
-            content = Win98.ScrollList(body, out _, Win98.Field, 6, 8);
-            ((RectTransform)content.parent.parent).Fill(0, 24, 0, 0);
-            Show(0);
+            this.body = body;
+            BuildTabs();
 
             CallEvents.StageChanged += OnStage;
             CallEvents.PhaseChanged += OnPhase;
             CallEvents.SchemeChanged += OnScheme;
+        }
+
+        // 날짜에 따라 대본이 늘어난다(서브 1장). 한 줄에 셋씩
+        void BuildTabs()
+        {
+            foreach (var t in tabs) if (t.img) Object.Destroy(t.img.gameObject);
+            tabs.Clear();
+            if (content != null) Object.Destroy(content.parent.parent.gameObject);
+            docs = Campaign.Scripts();
+            const int perRow = 3;
+            const float w = 122f;
+            for (int i = 0; i < docs.Count; i++)
+            {
+                int idx = i;
+                var tab = Win98.Panel(body, "Tab" + i, Win98.Raised);
+                tab.rectTransform.TL((i % perRow) * (w + 2), (i / perRow) * 24, w, 22);
+                var t = Win98.Label(tab.transform, docs[i].title, 12, Win98.Ink, false, TextAlignmentOptions.Center);
+                t.rectTransform.Fill(2, 0, 2, 0);
+                t.overflowMode = TextOverflowModes.Ellipsis;
+                tab.gameObject.AddComponent<Win98ClickCatcher>().onClick = () => { ProtoSfx.Click(); Show(idx); };
+                tabs.Add((tab, t));
+            }
+            int rows = Mathf.Max(1, (docs.Count + perRow - 1) / perRow);
+            content = Win98.ScrollList(body, out _, Win98.Field, 6, 8);
+            ((RectTransform)content.parent.parent).Fill(0, rows * 24, 0, 0);
+            shown = -1;
+            Show(0);
+        }
+
+        public override void OnOpened()
+        {
+            if (Campaign.Scripts().Count != docs.Count) BuildTabs();
         }
 
         public override void Dispose()
@@ -72,9 +91,8 @@ namespace Game.Prototype
         void OnScheme(string scheme)
         {
             callScheme = scheme;
-            var scripts = ProtoGame.I.Db.scripts;
-            for (int i = 0; i < scripts.Length; i++)
-                if (scripts[i].id == scheme) { shown = -1; Show(i); return; }
+            for (int i = 0; i < docs.Count; i++)
+                if (docs[i].id == scheme) { shown = -1; Show(i); return; }
             Redraw();   // 대본이 없는 신분(other)이면 강조만 지움
         }
 
@@ -91,7 +109,8 @@ namespace Game.Prototype
 
         void Show(int index)
         {
-            if (index == shown) return;
+            if (index == shown || docs == null || docs.Count == 0) return;
+            index = Mathf.Clamp(index, 0, docs.Count - 1);
             shown = index;
             for (int i = 0; i < tabs.Count; i++)
             {
@@ -104,7 +123,7 @@ namespace Game.Prototype
                 c.SetActive(false);
                 Object.Destroy(c);
             }
-            var doc = ProtoGame.I.Db.scripts[index];
+            var doc = docs[index];
             bool live = currentStage > 0 && doc.id == callScheme;
             Win98.Label(content, doc.title, 14, Win98.Ink, true);
             for (int i = 0; i < doc.steps.Length; i++)
@@ -118,9 +137,17 @@ namespace Game.Prototype
             }
             Win98.Separator(content);
             Win98.Label(content, "요령", Win98.Size, Win98.Ink, true);
-            foreach (var tip in doc.tips)
+            if (doc.tips != null)
+                foreach (var tip in doc.tips)
+                {
+                    var t = Win98.Label(content, "- " + tip, Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
+                    t.lineSpacing = 6;
+                }
+            // 카드 배송 사칭: 역할 넘기기(서브 2장)
+            if (doc.roles != null && doc.roles.Length > 0)
             {
-                var t = Win98.Label(content, "- " + tip, Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
+                Win98.Separator(content);
+                var t = Win98.Label(content, "역할 순서: " + string.Join(" → ", doc.roles) + "\n역할이 바뀔 때마다 목소리 변조기 프리셋도 바꿀 것.", Win98.Size, Win98.Hex(0x800000), false, TextAlignmentOptions.TopLeft, true);
                 t.lineSpacing = 6;
             }
         }

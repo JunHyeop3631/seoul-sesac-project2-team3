@@ -19,6 +19,7 @@ namespace Game.Prototype.Voice
         public int Tier;
         public float TransferGate;
         public string Scheme;   // 게임이 지금까지 판정한 수법
+        public string Notes;    // 이번 턴 상황 메모(뉴스, 딥보이스, 공문, 역할 교대 등. 서브 2장)
         public List<(bool player, string text)> Log = new List<(bool, string)>();
     }
 
@@ -62,6 +63,9 @@ namespace Game.Prototype.Voice
             var sheet = MiniJson.S(pc, "sheet");
             if (!string.IsNullOrEmpty(sheet)) sb.Append(sheet);
             else sb.Append($"이름: {p.name}. {p.age}세. {p.address} 거주. 직업: {p.job}. 주거래 은행: {p.bank}.");
+            if (string.IsNullOrEmpty(sheet) && !string.IsNullOrEmpty(p.memo)) sb.Append(" ").Append(p.memo);
+            if (p.baiter) sb.Append("\n\n[비밀] 너는 사실 사기 전화를 일부러 받아 주고 녹음해서 영상으로 올리는 사람이다. 속는 척 맞장구치며 시간을 끌지만 절대 돈을 보내지 않는다(action에 comply를 쓰지 않는다). 상대가 송금을 요구하면 은행 앱이 안 된다며 계속 미룬다.");
+            if (p.decoy) sb.Append("\n\n[비밀] 너는 사실 피해자인 척 전화를 받은 경찰관이다. 상대가 돈을 보내라고 말하게 만드는 게 목표라 지나치게 잘 믿어 주고, 묻는 정보도 다 알려 준다. 정체는 절대 먼저 밝히지 않는다.");
             if (p.clues != null && p.clues.Length > 0)
             {
                 sb.Append("\n\n[네 사정 가운데 상대가 알고 말할 수도 있는 것. 괄호 안은 판정용 표시]\n");
@@ -78,6 +82,7 @@ namespace Game.Prototype.Voice
                 sb.Append(" 지금은 상대를 충분히 믿고 있어서 돈을 옮기라는 요구를 따르는 쪽으로 마음이 기울어 있다.");
             if (c.Stage >= 4 && !string.IsNullOrEmpty(c.Code))
                 sb.Append($" [송금] 상대 말대로 돈을 보내기로 마음먹었다면, 은행 앱에 뜬 승인번호 {Spaced(c.Code)}을 한 자리씩 또박또박 불러 준다. 마음먹지 않았다면 번호는 말하지 않는다.");
+            if (!string.IsNullOrEmpty(c.Notes)) sb.Append(c.Notes);
             return sb.ToString();
         }
 
@@ -200,7 +205,7 @@ namespace Game.Prototype.Voice
             props["trust_delta"] = MiniJson.O("type", "integer");
             props["mood_delta"] = MiniJson.O("type", "integer");
             props["action"] = MiniJson.O("type", "string", "enum", MiniJson.A("continue", "hesitate", "call_family", "hang_up", "comply"));
-            props["scheme"] = MiniJson.O("type", "string", "enum", MiniJson.A("prosecutor", "loan", "other", "unknown"));
+            props["scheme"] = MiniJson.O("type", "string", "enum", MiniJson.A("prosecutor", "loan", "card", "family", "kidnap", "refund", "other", "unknown"));
             var req = new List<object>(props.Keys);
             return MiniJson.O("type", "object", "properties", props, "required", req, "additionalProperties", false);
         }
@@ -208,7 +213,7 @@ namespace Game.Prototype.Voice
         public const string FieldNote =
             "emotion은 지금 감정, used_clues는 상대가 정확히 짚은 네 사정의 괄호 속 표시(예: ys_son), trust_delta와 mood_delta는 이번 말 때문에 바뀐 신뢰도와 기분(각각 -20~20), " +
             "action은 다음 행동(continue 계속, hesitate 망설임, call_family 가족에게 확인하겠다고 함, hang_up 전화를 끊음, comply 상대 요구대로 송금하기로 함)이다. " +
-            "scheme은 전화 건 상대방이 지금까지 자기를 누구라고 소개했는지다(prosecutor 검찰, 경찰, 금감원 같은 수사기관, loan 은행이나 대출 상담, other 그 밖의 신분, unknown 아직 밝히지 않음). 마지막으로 밝힌 신분을 적는다.";
+            "scheme은 전화 건 상대방이 지금까지 자기를 누구라고 소개했는지다(prosecutor 검찰, 경찰, 금감원 같은 수사기관, loan 은행이나 대출 상담, card 카드 배송원이나 카드사 고객센터로 시작한 전화(뒤에 수사관으로 넘어가도 card), family 네 가족이라고 함, kidnap 가족을 데리고 있다며 협박함, refund 주민센터나 구청 같은 공공기관의 환급·과태료 안내, other 그 밖의 신분, unknown 아직 밝히지 않음). 마지막으로 밝힌 신분을 적는다.";
 
         public static VictimReply ToReply(Dictionary<string, object> o, string say, Persona p)
         {
