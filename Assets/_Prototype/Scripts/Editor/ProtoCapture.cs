@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -18,9 +19,10 @@ namespace Game.Prototype.Editor
         const string ActiveKey = "ProtoCapture.Active";
         const string OutKey = "ProtoCapture.Out";
         const string PrefKey = "ProtoCapture.PrevCompilePref";
-        const double Timeout = 240;
+        const double Timeout = 600;
 
         static IEnumerator routine;
+        static readonly System.Collections.Generic.Stack<IEnumerator> stack = new System.Collections.Generic.Stack<IEnumerator>();
         static double waitUntil, startedAt;
         static readonly StringBuilder report = new StringBuilder();
 
@@ -65,12 +67,20 @@ namespace Game.Prototype.Editor
                 return;
             }
             if (!EditorApplication.isPlaying || ProtoGame.I == null || Win98Desktop.I == null) return;
-            if (routine == null) routine = Sequence();
+            if (routine == null) { routine = Sequence(); stack.Clear(); stack.Push(routine); }
             if (now < waitUntil) return;
             try
             {
-                if (!routine.MoveNext()) { Finish(0); return; }
-                if (routine.Current is float f) waitUntil = now + f;
+                // 안쪽 IEnumerator(yield return WaitPhase(...))도 따라 들어간다
+                while (stack.Count > 0)
+                {
+                    var top = stack.Peek();
+                    if (!top.MoveNext()) { stack.Pop(); continue; }
+                    if (top.Current is IEnumerator inner) { stack.Push(inner); continue; }
+                    if (top.Current is float f) waitUntil = now + f;
+                    break;
+                }
+                if (stack.Count == 0) { Finish(0); return; }
             }
             catch (Exception e)
             {
@@ -82,6 +92,9 @@ namespace Game.Prototype.Editor
         static void Finish(int code)
         {
             EditorApplication.update -= Tick;
+            Application.logMessageReceived -= OnLog;
+            RestoreSave();
+            report.AppendLine($"콘솔 오류 {errors}건" + (errors > 0 ? ": " + firstErrors : ""));
             SessionState.SetBool(ActiveKey, false);
             EditorPrefs.SetInt("ScriptCompilationDuringPlay", SessionState.GetInt(PrefKey, 0));
             try
@@ -100,10 +113,83 @@ namespace Game.Prototype.Editor
             Debug.Log("[ProtoCapture] " + s);
         }
 
+        // ---- 점검 도우미 ----
+        static int errors;
+        static readonly StringBuilder firstErrors = new StringBuilder();
+        static void OnLog(string msg, string stack, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+            errors++;
+            if (errors <= 5) firstErrors.Append(" | ").Append(msg.Length > 160 ? msg.Substring(0, 160) : msg);
+        }
+
+        static string SaveBackup => DayRecord.SavePath + ".qa_backup";
+        static void BackupSave()
+        {
+            try { if (File.Exists(SaveBackup)) File.Delete(SaveBackup); if (DayRecord.HasSave) File.Copy(DayRecord.SavePath, SaveBackup); } catch (Exception e) { Debug.LogException(e); }
+        }
+        static void RestoreSave()
+        {
+            // 캡처가 만든 저장을 지우고, 원래 저장이 있었으면 되돌린다
+            try
+            {
+                if (File.Exists(DayRecord.SavePath)) File.Delete(DayRecord.SavePath);
+                if (File.Exists(SaveBackup)) File.Move(SaveBackup, DayRecord.SavePath);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        // 글자 넘침: 줄바꿈 없는 글이 칸보다 넓거나, 줄바꿈 글이 칸보다 높으면 기록(말줄임표 처리는 따로 셈)
+        static void CheckText(string tag, Transform root)
+        {
+            if (root == null) return;
+            int over = 0, cut = 0;
+            var sb = new StringBuilder();
+            foreach (var t in root.GetComponentsInChildren<TextMeshProUGUI>())
+            {
+                if (!t.gameObject.activeInHierarchy || string.IsNullOrEmpty(t.text) || t.GetComponent<UnityEngine.UI.LayoutElement>() != null) continue;
+                t.ForceMeshUpdate();
+                var r = t.rectTransform.rect;
+                if (r.width < 1f || r.height < 1f) continue;
+                if (t.overflowMode == TextOverflowModes.Ellipsis || t.overflowMode == TextOverflowModes.Truncate)
+                {
+                    if (t.isTextOverflowing) cut++;
+                    continue;
+                }
+                bool wide = t.textWrappingMode == TextWrappingModes.NoWrap && t.preferredWidth > r.width + 2f;
+                bool tall = t.preferredHeight > r.height + 3f && t.transform.parent.GetComponent<UnityEngine.UI.LayoutGroup>() == null;
+                if (!wide && !tall) continue;
+                over++;
+                if (over <= 4) sb.Append($" [{t.name} '{Short(t.text)}' {t.preferredWidth:0}x{t.preferredHeight:0} > {r.width:0}x{r.height:0}]");
+            }
+            if (over > 0 || cut > 0) Log($"글자 점검 {tag}: 넘침 {over}, 말줄임 {cut}{sb}");
+        }
+        static string Short(string s) { s = s.Replace("\n", " "); return s.Length > 24 ? s.Substring(0, 24) + "…" : s; }
+
+        static IEnumerator WaitPhase(Func<bool> done, float max)
+        {
+            for (float t = 0; t < max && !done(); t += 0.25f) yield return 0.25f;
+        }
+
         static IEnumerator Sequence()
         {
             var view = DeskView.I;
             var desk = Win98Desktop.I;
+            errors = 0; firstErrors.Clear();
+            Application.logMessageReceived += OnLog;
+            BackupSave();
+            Log($"시작: {DayRecord.Day}일차, 모니터 {(MonitorUpgrade.Applied ? "와이드" : "CRT")}");
+            if (FrontEnd.QaFrontEnd && FrontEnd.I != null)
+            {
+                yield return 2.5f;
+                Shot("00_title");
+                FrontEnd.I.QaNewGame();
+                yield return 1.4f;
+                Shot("00b_opening");
+                for (int i = 0; i < 80 && FrontEnd.Blocking; i++) yield return 0.25f;
+                Log("오프닝 끝: " + !FrontEnd.Blocking);
+                view = DeskView.I; desk = Win98Desktop.I;
+            }
             yield return 4f;
 
             // 1. 자리에 앉은 시점
@@ -118,6 +204,7 @@ namespace Game.Prototype.Editor
                 ("01b_keyboard", "Keyboard", new Vector3(0.14f, 0.3f, -0.34f), new Vector3(0.1f, 0f, 0.02f), 42f),
                 ("01c_phone", "Phone", new Vector3(0.08f, 0.24f, -0.3f), new Vector3(-0.02f, 0.02f, -0.03f), 38f),
                 ("01d_mug", "Mug", new Vector3(-0.1f, 0.16f, -0.24f), new Vector3(0f, 0.045f, 0f), 34f),
+                ("01e_crt_edge", "CRT", new Vector3(0.05f, 0.36f, -0.42f), new Vector3(0.12f, 0.31f, -0.17f), 22f),
             };
             foreach (var c in closeups)
             {
@@ -212,6 +299,126 @@ namespace Game.Prototype.Editor
             yield return 1.0f;
             Shot("07_desk_after");
 
+            // 7-1. 명단: 송금 끝난 사람은 줄을 긋고 맨 아래로
+            view.Set(DeskView.Pose.Monitor, true);
+            MonitorScreen.I.forcedPixel = null;
+            var list = desk.Open<ListApp>();
+            yield return 0.8f;
+            Shot("07b_list_struck");
+            CheckText("list", list.Window.transform);
+
+            // 7-2. 송금한 사람에게 다시 걸기: 알아보고 신고
+            CallController.I.HangUp();
+            yield return 0.6f;
+            phone = desk.Open<PhoneApp>();
+            CallController.I.Dial(p.phone);
+            yield return WaitPhase(() => CallController.I.Phase == CallPhase.InCall || CallController.I.Phase == CallPhase.Ended, 12f);
+            yield return 1.2f;
+            Shot("07c_redial_paid");
+            yield return WaitPhase(() => CallController.I.Phase == CallPhase.Ended, 12f);
+            Log($"송금자 재통화: 신고={DayRecord.Reported.Contains(p.id)} 수신거부={DayRecord.Refused.Contains(p.id)} 위험도={DayRecord.Risk:0}");
+
+            // 7-3. 한 마디 듣고 끊은 사람에게 다시 걸기: 알아봄 -> 그다음은 수신 거부
+            Persona q = null;
+            foreach (var r in Campaign.Roster())
+                if (r != p && r.answers && !r.needsSms && !r.decoy && !r.lead && !DayRecord.Contacted.Contains(r.id)) { q = r; break; }
+            if (q != null)
+            {
+                CallController.I.Dial(q.phone);
+                yield return WaitPhase(() => CallController.I.Phase == CallPhase.InCall, 12f);
+                yield return WaitPhase(() => !CallController.I.Busy, 8f);
+                yield return 0.5f;
+                bool spoke = CallController.I.Speak($"{q.name} 씨 되시죠? 서울중앙지검 김 수사관입니다.");
+                Log($"{q.name} 첫 통화 대사 전송={spoke}");
+                yield return WaitPhase(() => !CallController.I.Busy, 8f);
+                yield return 0.5f;
+                CallController.I.HangUp();
+                Log($"{q.name} 첫 통화 뒤 기억됨={DayRecord.Contacted.Contains(q.id)}");
+                yield return 0.5f;
+                CallController.I.Dial(q.phone);
+                yield return WaitPhase(() => CallController.I.Phase == CallPhase.InCall, 12f);
+                yield return 1.2f;
+                Shot("07d_redial_recognized");
+                yield return WaitPhase(() => CallController.I.Phase == CallPhase.Ended, 12f);
+                CallController.I.Dial(q.phone);
+                yield return WaitPhase(() => CallController.I.Phase == CallPhase.Ended, 12f);
+                yield return 0.3f;
+                Shot("07e_refused");
+                Log($"{q.name} 재통화: 수신거부={DayRecord.Refused.Contains(q.id)} 위험도={DayRecord.Risk:0}");
+                desk.Open<ListApp>();
+                yield return 0.8f;
+                Shot("07f_list_refused");
+            }
+            else Log("재통화 시험 대상 없음");
+
+            // 7-4. 일시정지(Esc) 화면
+            if (FrontEnd.QaFrontEnd && FrontEnd.I != null)
+            {
+                FrontEnd.I.SetPaused(true);
+                yield return 0.6f;
+                Shot("07g_pause");
+                FrontEnd.I.SetPaused(false);
+                yield return 0.3f;
+            }
+
+            // 7-5. 실제 퇴근: 17:58 로 건너뛰고 근무 종료 창, 상점까지
+            CallController.I.HangUp();
+            ProtoGame.I.SkipTo(17 * 60 + 58);
+            yield return WaitPhase(() => ProtoGame.I.DayOver, 60f);
+            Shot("08a_dayover");
+            yield return WaitPhase(() => { var a = desk.Get<DayEndApp>(); return Endings.Running || (a != null && a.Window != null && a.Window.IsOpen); }, 40f);
+            yield return 1.0f;
+            Shot("08b_dayend");
+            var dayEnd = desk.Get<DayEndApp>();
+            if (dayEnd != null && dayEnd.Window != null) CheckText("dayend", dayEnd.Window.transform);
+            Log($"퇴근 결과: 경고 {DayRecord.Warnings}, 엔딩 진행 {Endings.Running}, 저장 {DayRecord.HasSave}");
+
+            // 7-6. 다음 날(2일차): 씬을 다시 불러오고 와이드 모니터로 바뀌어야 함
+            var cycle = UnityEngine.Object.FindAnyObjectByType<DayCycle>();
+            if (!Endings.Running && cycle != null)
+            {
+                var oldDesk = desk;
+                cycle.NextDay();
+                yield return WaitPhase(() => Win98Desktop.I != null && Win98Desktop.I != oldDesk && ProtoGame.I != null && DeskView.I != null, 30f);
+                yield return 5.0f;
+                desk = Win98Desktop.I; view = DeskView.I;
+                Log($"2일차 시작: Day={DayRecord.Day}, 와이드 모니터={MonitorUpgrade.Applied}, 화면 {desk.Root.rect.width:0}x{desk.Root.rect.height:0}");
+                CheckMouseMapping();
+                view.Set(DeskView.Pose.Monitor, true);
+                yield return 0.6f;
+                Shot("09a_day2_monitor");
+                view.Set(DeskView.Pose.Desk, true);
+                yield return 1.0f;
+                Shot("09b_day2_desk");
+                var closeCam = Camera.main;
+                view.enabled = false;
+                var lcd = MonitorScreen.I.transform.parent.parent.Find("WideLCD");
+                if (lcd != null)
+                {
+                    float fov0 = closeCam.fieldOfView;
+                    closeCam.transform.position = lcd.position + lcd.rotation * new Vector3(0.45f, 0.42f, -0.62f);
+                    closeCam.transform.rotation = Quaternion.LookRotation(lcd.position + new Vector3(0, 0.2f, 0) - closeCam.transform.position);
+                    closeCam.fieldOfView = 45f;
+                    yield return 0.3f;
+                    Shot("09c_day2_monitor_side");
+                    closeCam.transform.position = lcd.position + lcd.rotation * new Vector3(0.08f, 0.42f, -0.42f);
+                    closeCam.transform.rotation = Quaternion.LookRotation(lcd.position + lcd.rotation * new Vector3(0.2f, 0.36f, -0.06f) - closeCam.transform.position);
+                    closeCam.fieldOfView = 22f;
+                    yield return 0.3f;
+                    Shot("09e_lcd_edge");
+                    closeCam.fieldOfView = fov0;
+                }
+                view.enabled = true;
+                view.Set(DeskView.Pose.Monitor, true);
+                foreach (var id in new[] { "list", "phone", "script", "messenger", "account", "voicechanger" }) desk.Open(id);
+                yield return 0.8f;
+                Shot("09d_day2_multi");
+                foreach (var a in desk.Apps) if (a.Window != null && a.Window.IsOpen) CheckText("day2_" + a.Id, a.Window.transform);
+                foreach (var a in desk.Apps) if (a.Window != null && a.Window.IsOpen && a.Id != "list" && a.Id != "messenger") a.Window.Close();
+                yield return 0.2f;
+            }
+            else Log("2일차로 넘어가지 못함(엔딩 진행 중이거나 DayCycle 없음)");
+
             // 8. 서브 기획 앱: 4일차 상태로 바꿔 하나씩 열어 본다(저장은 하지 않음)
             DayRecord.Day = 4;
             DayRecord.Trash.Add("t5");
@@ -222,24 +429,34 @@ namespace Game.Prototype.Editor
             Log("4일차 명단: " + Campaign.Roster().Count + "명, 대본 " + Campaign.Scripts().Count + "종");
             view.Set(DeskView.Pose.Monitor, true);
             yield return 0.6f;
-            Shot("08_desktop_day4");
+            Shot("10_desktop_day4");
             string[] subApps = { "account", "stats", "voicechanger", "chat", "sms", "deepvoice", "docgen", "trash", "mail", "news", "watch", "photo", "mine", "script", "list" };
             foreach (var id in subApps)
             {
                 var app = desk.Open(id);
                 if (app == null) { Log("열리지 않음: " + id); continue; }
                 yield return 0.5f;
-                Shot("09_" + id);
+                Shot("10_" + id);
+                CheckText(id, app.Window.transform);
                 app.Window.Close();
                 yield return 0.1f;
             }
             var shop = desk.Open<ShopApp>();
             yield return 0.5f;
-            Shot("10_shop");
+            Shot("11_shop");
+            CheckText("shop", shop.Window.transform);
             shop.Window.Close();
-            desk.Open<ChoiceApp>();
+            var choice = desk.Open<ChoiceApp>();
             yield return 0.5f;
-            Shot("11_choice");
+            Shot("12_choice");
+            CheckText("choice", choice.Window.transform);
+            choice.Window.Close();
+
+            // 사운드 키: 코드에서 부르는 효과음이 모두 등록돼 있는지
+            string[] sfx = { "chair_creak", "click", "crt_power_on", "door_heavy", "error", "footsteps_hard_floor", "notify", "paper_shuffle", "transfer_ok", "typing_burst", "window_close", "window_open" };
+            var missing = new StringBuilder();
+            foreach (var k in sfx) if (ProtoAudio.I == null || !ProtoAudio.I.Has(k)) missing.Append(k).Append(' ');
+            Log("효과음 키 누락: " + (missing.Length == 0 ? "없음" : missing.ToString()));
 
             // 성능 참고치
             int frames = 0;
@@ -258,26 +475,61 @@ namespace Game.Prototype.Editor
                 if (mf.sharedMesh) tris += mf.sharedMesh.triangles.LongLength / 3;
             int lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Length;
             Log($"메시 렌더러 {renderers}개, 삼각형 {tris:N0}개, 조명 {lights}개");
+
+            // 엔딩(내부고발): 제목, 후일담
+            Endings.Trigger(Endings.Whistle);
+            yield return 7.5f;
+            Shot("13_ending_title");
+            yield return 9f;
+            Shot("13b_ending_lines");
+            yield return 10f;
+            Shot("13c_ending_after");
+        }
+
+        // 와이드 모니터 마우스 매핑: 화면 쿼드 위 점을 카메라로 쏴서 같은 uv 가 나오는지
+        static void CheckMouseMapping()
+        {
+            var ms = MonitorScreen.I;
+            var cam = Camera.main;
+            if (ms == null || ms.screenCollider == null || cam == null) { Log("마우스 매핑 점검 불가"); return; }
+            var tr = ms.screenCollider.transform;
+            var worst = 0f;
+            foreach (var uv in new[] { new Vector2(0.1f, 0.9f), new Vector2(0.5f, 0.5f), new Vector2(0.9f, 0.1f) })
+            {
+                var world = tr.TransformPoint(new Vector3(uv.x - 0.5f, uv.y - 0.5f, 0f));
+                var ray = new Ray(world - tr.forward * 0.3f, tr.forward);
+                if (!ms.screenCollider.Raycast(ray, out var hit, 1f)) { Log("마우스 매핑: 화면에 맞지 않음 " + uv); return; }
+                worst = Mathf.Max(worst, Vector2.Distance(hit.textureCoord, uv));
+            }
+            Log($"마우스 매핑 오차(uv) 최대 {worst:0.0000} -> {(worst < 0.01f ? "통과" : "실패")}");
         }
 
         static void Shot(string name)
         {
-            Canvas.ForceUpdateCanvases();
-            foreach (var c in Camera.allCameras)
-                if (c.targetTexture != null) c.Render();
-
             var cam = Camera.main;
             const int w = 1920, h = 1080;
             var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            // 화면 위 오버레이(자막, 타이틀, 엔딩)도 찍히도록 잠시 카메라 캔버스로 바꾼다
+            var overlays = new System.Collections.Generic.List<Canvas>();
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay && c.gameObject.activeInHierarchy) overlays.Add(c);
+            cam.targetTexture = rt;
+            foreach (var c in overlays)
+            {
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+                c.planeDistance = cam.nearClipPlane + 0.005f + (2000 - c.sortingOrder) * 0.00001f;
+            }
+            Canvas.ForceUpdateCanvases();
+            foreach (var c in Camera.allCameras)
+                if (c.targetTexture != null && c != cam) c.Render();
+
             var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, req))
                 RenderPipeline.SubmitRenderRequest(cam, req);
-            else
-            {
-                cam.targetTexture = rt;
-                cam.Render();
-                cam.targetTexture = null;
-            }
+            else cam.Render();
+            cam.targetTexture = null;
+            foreach (var c in overlays) { c.renderMode = RenderMode.ScreenSpaceOverlay; c.worldCamera = null; }
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);

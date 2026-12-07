@@ -16,7 +16,7 @@ namespace Game.Prototype
         public override string Id => "chat";
         public override string Title => "톡톡";
         public override string IconKey => "chat";
-        public override Vector2 DefaultSize => new Vector2(470, 330);
+        public override Vector2 DefaultSize => new Vector2(520, 330);
         public override Vector2 DefaultPosition => new Vector2(160, 40);
 
         RectTransform rooms, log, body;
@@ -38,9 +38,9 @@ namespace Game.Prototype
             rooms = Win98.ScrollList(b, out _, Win98.Field, 2, 3);
             var rr = (RectTransform)rooms.parent.parent;
             rr.anchorMin = new Vector2(0, 0); rr.anchorMax = new Vector2(0, 1); rr.pivot = new Vector2(0, 1);
-            rr.offsetMin = new Vector2(0, 0); rr.offsetMax = new Vector2(130, 0);
+            rr.offsetMin = new Vector2(0, 0); rr.offsetMax = new Vector2(176, 0);
 
-            var right = Win98.Rect(b, "Right").Fill(134, 0, 0, 0);
+            var right = Win98.Rect(b, "Right").Fill(180, 0, 0, 0);
             var bar = Win98.Panel(right, "Head", Win98.White, Win98.Hex(0xFFE812));
             bar.rectTransform.TopBand(0, 24);
             head = Win98.Label(bar.transform, "대화방을 고르세요", 13, Win98.Ink, true);
@@ -90,7 +90,9 @@ namespace Game.Prototype
                 string mark = s.done ? " ✓" : s.burned ? " ✕" : "";
                 var b = Win98.Button(rooms, $"[{KindName(c.kind)}] {c.name}{mark}", () => OpenRoom(t.id));
                 b.Layout(24);
-                b.GetComponentInChildren<TextMeshProUGUI>().alignment = TextAlignmentOptions.Left;
+                var bl = b.GetComponentInChildren<TextMeshProUGUI>();
+                bl.alignment = TextAlignmentOptions.Left;
+                bl.overflowMode = TextOverflowModes.Ellipsis;
             }
             if (current == null && db.chats.Length > 0) foreach (var c in db.chats) if (c.day <= DayRecord.Day) { OpenRoom(c.id); break; }
         }

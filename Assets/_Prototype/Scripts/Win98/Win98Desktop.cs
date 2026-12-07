@@ -55,8 +55,17 @@ namespace Game.Prototype
 
         void Start()
         {
+            // 2일차부터 16:9 와이드 모니터(앱이 늘어 화면이 좁다는 피드백)
+            if (MonitorUpgrade.Due) MonitorUpgrade.Apply();
             foreach (var id in openAtStart) Open(id);
+            if (MonitorUpgrade.Applied && DayRecord.Day == MonitorUpgrade.FromDay)
+                Invoke(nameof(AnnounceMonitor), 4f);
         }
+
+        void AnnounceMonitor() => ShowBalloon("새 모니터", "실장님: 일 늘었으니까 넓은 모니터로 바꿔 놨다. 창 넓게 써.", 7f);
+
+        // 화면 크기(UI 좌표). 1일차 800x600, 와이드 모니터 1067x600
+        public static Vector2 ScreenSize => MonitorUpgrade.Applied ? new Vector2(MonitorUpgrade.Width / 2f, MonitorUpgrade.Height / 2f) : new Vector2(800, 600);
 
         void OnDestroy()
         {
@@ -185,7 +194,7 @@ namespace Game.Prototype
         void BuildIcons()
         {
             const float rowH = 64f, colW = 76f;
-            int perCol = Mathf.Max(1, Mathf.FloorToInt((600f - TaskbarHeight - 8f) / rowH));
+            int perCol = Mathf.Max(1, Mathf.FloorToInt((ScreenSize.y - TaskbarHeight - 8f) / rowH));
             int index = 0;
             foreach (var a in apps)
             {

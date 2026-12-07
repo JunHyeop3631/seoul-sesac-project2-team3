@@ -24,11 +24,15 @@ namespace Game.Prototype
 
         void Awake() => I = this;
 
+        // 자동 캡처에서 타이틀·오프닝·일시정지도 찍을 때(-qaFrontEnd)
+        public static bool QaFrontEnd => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-qaFrontEnd") >= 0;
+        public void QaNewGame() => NewGame();
+
         IEnumerator Start()
         {
             ProtoSettings.Apply();
             ApplyLook();
-            if (Application.isBatchMode) { DayRecord.Booted = true; DayRecord.OpeningShown = true; yield break; }
+            if (Application.isBatchMode && !QaFrontEnd) { DayRecord.Booted = true; DayRecord.OpeningShown = true; yield break; }
             yield return null;   // 데스크톱과 폰트가 먼저 만들어지게
             BuildCanvas();
             if (!DayRecord.Booted) ShowTitle();

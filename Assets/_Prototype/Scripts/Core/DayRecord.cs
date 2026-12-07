@@ -22,6 +22,8 @@ namespace Game.Prototype
         // ---- 위험도와 단속(서브 7장) ----
         public static float Risk;                                          // 0~100. 100이면 바로 검거
         public static readonly HashSet<string> Reported = new HashSet<string>(); // 신고하겠다며 끊은 사람(명단에서 빠지고 다시 안 받음)
+        public static readonly HashSet<string> Contacted = new HashSet<string>(); // 한 번 수법을 들은 사람: 다시 걸면 목소리를 알아본다
+        public static readonly HashSet<string> Refused = new HashSet<string>();   // 알아보고 끊은 뒤 수신 거부한 사람
         public static int NumberReports;                                   // 지금 번호로 쌓인 신고
         public static int NumberIndex;                                     // 몇 번째 번호인지
         public static bool NumberBlocked;
@@ -83,7 +85,7 @@ namespace Game.Prototype
         {
             Day = 1; Warnings = 0; Total = 0; LastMet = false;
             Paid.Clear(); Removed.Clear();
-            Risk = 0; Reported.Clear(); NumberReports = 0; NumberIndex = 0; NumberBlocked = false;
+            Risk = 0; Reported.Clear(); Contacted.Clear(); Refused.Clear(); NumberReports = 0; NumberIndex = 0; NumberBlocked = false;
             Cut = 0; Graduation = 1_000_000_000; GradRaises = 0;
             PremiumDb = false; PremiumDbTomorrow = false; VoiceUpgrade = 0; GratitudeUsed = false; QuotaBonusTomorrow = 0;
             OverDays = 0; Trash.Clear(); ZipOpened = false; Evidence.Clear(); OrgStrikes = 0; Victims.Clear(); MailRead.Clear();
@@ -117,7 +119,7 @@ namespace Game.Prototype
             public long total, cut, graduation, quotaBonusTomorrow;
             public float risk;
             public bool numberBlocked, premiumDbTomorrow, gratitudeUsed, zipOpened, seatMoved;
-            public List<string> paid, removed, reported, trash, evidence, mailRead, smsClicked;
+            public List<string> paid, removed, reported, trash, evidence, mailRead, smsClicked, contacted, refused;
             public List<Victim> victims;
             public List<ChatSave> chats;
         }
@@ -139,7 +141,7 @@ namespace Game.Prototype
                     premiumDbTomorrow = PremiumDbTomorrow, gratitudeUsed = GratitudeUsed, zipOpened = ZipOpened, seatMoved = SeatMoved,
                     paid = new List<string>(Paid), removed = new List<string>(Removed), reported = new List<string>(Reported),
                     trash = new List<string>(Trash), evidence = new List<string>(Evidence), mailRead = new List<string>(MailRead),
-                    smsClicked = new List<string>(SmsClicked), victims = new List<Victim>(Victims), chats = new List<ChatSave>(Chats.Values),
+                    smsClicked = new List<string>(SmsClicked), contacted = new List<string>(Contacted), refused = new List<string>(Refused), victims = new List<Victim>(Victims), chats = new List<ChatSave>(Chats.Values),
                 };
                 File.WriteAllText(SavePath, JsonUtility.ToJson(s, true));
             }
@@ -160,7 +162,7 @@ namespace Game.Prototype
                 QuotaBonusTomorrow = s.quotaBonusTomorrow; Risk = s.risk; NumberBlocked = s.numberBlocked;
                 PremiumDbTomorrow = s.premiumDbTomorrow; GratitudeUsed = s.gratitudeUsed; ZipOpened = s.zipOpened; SeatMoved = s.seatMoved;
                 Add(Paid, s.paid); Add(Removed, s.removed); Add(Reported, s.reported); Add(Trash, s.trash);
-                Add(MailRead, s.mailRead); Add(SmsClicked, s.smsClicked);
+                Add(MailRead, s.mailRead); Add(SmsClicked, s.smsClicked); Add(Contacted, s.contacted); Add(Refused, s.refused);
                 if (s.evidence != null) Evidence.AddRange(s.evidence);
                 if (s.victims != null) Victims.AddRange(s.victims);
                 if (s.chats != null) foreach (var c in s.chats) if (c != null && !string.IsNullOrEmpty(c.id)) Chats[c.id] = c;

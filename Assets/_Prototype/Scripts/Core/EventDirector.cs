@@ -165,7 +165,7 @@ namespace Game.Prototype
             Blackout = true;
             var g = ProtoGame.I;
             g.Paused = true;
-            CallController.I?.HangUp();
+            CallController.I?.HangUp(CallController.CutByBlackout);
             lights.Clear();
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
             {

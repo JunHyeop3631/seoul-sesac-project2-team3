@@ -17,7 +17,8 @@ namespace Game.Prototype
         static readonly float[] ColX = { 4, 62, 96, 196, 262 };
         static readonly string[] Headers = { "이름", "나이", "전화번호", "은행", "메모" };
 
-        readonly List<(Persona p, Image bg, TextMeshProUGUI[] cells)> rows = new List<(Persona, Image, TextMeshProUGUI[])>();
+        readonly List<(Persona p, Image bg, TextMeshProUGUI[] cells, Color ink)> rows = new List<(Persona, Image, TextMeshProUGUI[], Color)>();
+        static readonly Color DoneInk = new Color(0.5f, 0.5f, 0.5f), RefusedInk = new Color(0.45f, 0.2f, 0.2f);
         Persona selected;
         TextMeshProUGUI status;
 
@@ -54,12 +55,25 @@ namespace Game.Prototype
         RectTransform content;
         int builtCount = -1;
 
+        static int Signature() => Campaign.Roster().Count + DayRecord.Paid.Count * 1000 + DayRecord.Refused.Count * 100000;
+
+        // 사기에 성공한 사람: 명단 맨 아래에 줄을 그어 남긴다
+        static List<Persona> Done()
+        {
+            var list = new List<Persona>();
+            var db = ProtoGame.I != null ? ProtoGame.I.Db : null;
+            if (db?.personas == null) return list;
+            foreach (var p in db.personas)
+                if (DayRecord.Paid.Contains(p.id) && (p.day <= DayRecord.Day || p.lead)) list.Add(p);
+            return list;
+        }
+
         public override void OnOpened() => Rebuild();
 
         public override void Tick()
         {
             // 송금·신고로 명단이 바뀌면 다시 그린다
-            if (Window != null && Window.Visible && Time.frameCount % 30 == 0 && Campaign.Roster().Count != builtCount) Rebuild();
+            if (Window != null && Window.Visible && Time.frameCount % 30 == 0 && Signature() != builtCount) Rebuild();
         }
 
         // 명단에 적힌 값. 출처가 부정확하면 번호·은행이 틀릴 수 있고, 고급 유출 DB를 사면 정확해진다(메인 6-1, 서브 10장)
@@ -80,17 +94,29 @@ namespace Game.Prototype
             for (int i = content.childCount - 1; i >= 0; i--) Object.Destroy(content.GetChild(i).gameObject);
             rows.Clear();
             var roster = Campaign.Roster();
-            builtCount = roster.Count;
-            foreach (var p in roster)
+            builtCount = Signature();
+            // 순서: 아직 걸 사람 -> 수신 거부한 사람 -> 송금 끝난 사람(줄 그음)
+            var ordered = new List<Persona>();
+            foreach (var p in roster) if (!DayRecord.Refused.Contains(p.id)) ordered.Add(p);
+            foreach (var p in roster) if (DayRecord.Refused.Contains(p.id)) ordered.Add(p);
+            var done = Done();
+            ordered.AddRange(done);
+            foreach (var p in ordered)
             {
                 var person = p;
+                bool paid = done.Contains(p);
+                bool refused = !paid && DayRecord.Refused.Contains(p.id);
+                var ink = paid ? DoneInk : refused ? RefusedInk : Win98.Ink;
                 var row = Win98.Panel(content, "Row_" + p.id, Win98.White, new Color(0, 0, 0, 0));
                 row.Layout(17);
                 var cells = new TextMeshProUGUI[5];
                 string[] values = Values(p);
+                if (paid) values[4] = "송금 완료";
+                else if (refused) values[4] = "[수신 거부] " + values[4];
+                else if (DayRecord.Contacted.Contains(p.id)) values[4] = "[통화함] " + values[4];
                 for (int i = 0; i < 5; i++)
                 {
-                    var t = Win98.Label(row.transform, values[i]);
+                    var t = Win98.Label(row.transform, paid ? "<s>" + values[i] + "</s>" : values[i], Win98.Size, ink);
                     float w = (i + 1 < ColX.Length ? ColX[i + 1] : 420) - ColX[i] - 4;
                     t.rectTransform.TL(ColX[i], 2, w, 14);
                     t.overflowMode = TextOverflowModes.Ellipsis;
@@ -99,13 +125,15 @@ namespace Game.Prototype
                 var click = row.gameObject.AddComponent<Win98ClickCatcher>();
                 click.onDown = () => Select(person);
                 click.onDouble = () => { Select(person); CallSelected(); };
-                rows.Add((p, row, cells));
+                rows.Add((p, row, cells, ink));
             }
-            if (selected != null && !roster.Contains(selected)) selected = null;
+            if (selected != null && !ordered.Contains(selected)) selected = null;
             else if (selected != null) Select(selected);
             int added = 0;
             foreach (var p in roster) if (p.day == DayRecord.Day && DayRecord.Day > 1) added++;
-            status.text = $"오늘 명단 {roster.Count}명" + (added > 0 ? $" (새로 {added}명)" : "") + (DayRecord.PremiumDb ? "  고급 DB" : "");
+            int left = 0;
+            foreach (var p in roster) if (!DayRecord.Refused.Contains(p.id)) left++;
+            status.text = $"남은 {left}명" + (done.Count > 0 ? $"  완료 {done.Count}" : "") + (added > 0 ? $" (새로 {added})" : "") + (DayRecord.PremiumDb ? "  고급 DB" : "");
         }
 
         static void Bottom(RectTransform rt, float x)
@@ -123,13 +151,14 @@ namespace Game.Prototype
             {
                 bool on = r.p == p;
                 r.bg.color = on ? Win98.Selection : new Color(0, 0, 0, 0);
-                foreach (var c in r.cells) c.color = on ? Color.white : Win98.Ink;
+                foreach (var c in r.cells) c.color = on ? Color.white : r.ink;
             }
         }
 
         void CallSelected()
         {
             if (selected == null) return;
+            if (DayRecord.Paid.Contains(selected.id)) { status.text = $"{selected.name}: 이미 송금 끝남. 다시 걸면 들킨다"; ProtoSfx.Play("error", 0.4f); return; }
             var phone = Desktop.Open<PhoneApp>();
             phone.SetNumber(Values(selected)[2]);
         }

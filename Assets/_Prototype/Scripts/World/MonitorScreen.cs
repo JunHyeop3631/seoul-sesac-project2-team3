@@ -35,9 +35,22 @@ namespace Game.Prototype
         bool held;
         Vector2 lastPixel;
 
+        // CRT 영상 둘레의 검은 관 테두리. 두꺼우면 화면과 베젤 사이가 빈 것처럼 보여 얇게 줄임(QA 피드백)
+        public static readonly Vector2 CrtBorder = new Vector2(0.004f, 0.005f);
+
         void Awake()
         {
             I = this;
+            if (border.x > CrtBorder.x)
+            {
+                border = CrtBorder;
+                var r = GetComponent<Renderer>();
+                if (r != null)
+                {
+                    r.material.SetVector("_Border", new Vector4(CrtBorder.x, CrtBorder.y, 0, 0));
+                    r.material.SetFloat("_Corner", 0.02f);
+                }
+            }
             SetupEventSystem();
         }
 

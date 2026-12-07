@@ -1,0 +1,5 @@
+WideMonitor.fbx
+- 원본: "Monitor" by Poly by Google, Poly Pizza (https://poly.pizza/m/ewoxGG2Hb2H)
+- 라이선스: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) — 크레딧에 위 표기를 넣어야 함
+- 수정: Blender 5.2에서 GLB -> FBX. 가로 0.50m로 축소, 화면이 정면을 보게 회전, 패널 젖힘 16도 -> 4도,
+  화면 비율 16:10 -> 16:9로 세로 축소, 뒤판 두께 2.6배, 모서리 베벨.

@@ -27,6 +27,9 @@ namespace Game.Prototype
         {
             var size = app.DefaultSize;
             var pos = app.DefaultPosition;
+            // 와이드 모니터에서는 800 기준 자리를 가로로 펼친다
+            float wide = Win98Desktop.ScreenSize.x;
+            if (wide > 800f) pos.x = Mathf.Min(Mathf.Round(pos.x * wide / 800f), wide - size.x - 4f);
             var root = Win98.Panel(parent, "Window_" + app.Id, Win98.Window);
             root.rectTransform.TL(pos.x, pos.y, size.x, size.y);
             var w = root.gameObject.AddComponent<Win98Window>();

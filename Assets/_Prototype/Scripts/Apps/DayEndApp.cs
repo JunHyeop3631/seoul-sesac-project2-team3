@@ -11,7 +11,7 @@ namespace Game.Prototype
         public override string IconKey => "transfer";
         public override bool Listed => false;
         public override Vector2 DefaultSize => new Vector2(320, 320);
-        public override Vector2 DefaultPosition => new Vector2(200, 90);
+        public override Vector2 DefaultPosition => new Vector2(40, 90);   // 상점 창(440,70)과 겹치지 않게
 
         TextMeshProUGUI head, rows, values, result;
 

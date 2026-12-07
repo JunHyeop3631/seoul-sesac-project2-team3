@@ -65,7 +65,9 @@ namespace Game.Prototype
                     string mark = DayRecord.Trash.Contains(f.id) ? "" : " •";
                     var b = Win98.Button(list, Icon(f.kind) + " " + f.name + mark, () => Show(file));
                     b.Layout(22);
-                    b.GetComponentInChildren<TextMeshProUGUI>().alignment = TextAlignmentOptions.Left;
+                    var bl = b.GetComponentInChildren<TextMeshProUGUI>();
+                    bl.alignment = TextAlignmentOptions.Left;
+                    bl.overflowMode = TextOverflowModes.Ellipsis;
                 }
             if (n == 0) Win98.Label(list, "비어 있음", Win98.Size, Win98.Shadow).Layout(18);
             Watch.Log("휴지통 열람");

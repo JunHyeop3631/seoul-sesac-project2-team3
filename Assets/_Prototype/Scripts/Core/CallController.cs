@@ -227,6 +227,20 @@ namespace Game.Prototype
                 End("받지 않음");
                 yield break;
             }
+            if (DayRecord.Refused.Contains(p.id) && !DayRecord.Reported.Contains(p.id))
+            {
+                // 알아보고 끊은 사람은 이 번호를 수신 거부해 두었다
+                yield return new WaitForSeconds(1.5f);
+                CallEvents.RaiseLine(false, "[상대가 이 번호를 수신 거부함. 연결되지 않음]");
+                ProtoSfx.Play("error", 0.5f);
+                End("수신 거부");
+                yield break;
+            }
+            if (p.answers && !DayRecord.Reported.Contains(p.id) && (DayRecord.Paid.Contains(p.id) || DayRecord.Contacted.Contains(p.id)))
+            {
+                yield return RecognizedRoutine(p);
+                yield break;
+            }
             if (!p.answers || DayRecord.Paid.Contains(p.id) || DayRecord.Reported.Contains(p.id))
             {
                 yield return new WaitForSeconds(9f);
@@ -279,6 +293,43 @@ namespace Game.Prototype
             mic.AllowBargeIn = AiSettings.Bool("bargeIn", true);
             mic.Listening = true;
             if (micEnabled && !mic.Begin()) CallEvents.RaiseLine(false, $"[{mic.Error}. 글자로 말할 수 있음]");
+        }
+
+        // 같은 사람에게 다시 걸었다: 아까 그 목소리를 알아보고 끊는다. 돈을 보낸 사람은 그사이 사기임을 알고 신고한다.
+        static readonly string[] RecognizeLines =
+        {
+            "아까 전화하신 분 맞죠? 목소리 다 기억나요. 다시는 전화하지 마세요.",
+            "또 그쪽이에요? 아까 그 얘기면 됐어요. 끊을게요.",
+            "방금 그 번호네. 우리 애가 이런 전화 오면 그냥 끊으랬어요.",
+        };
+
+        IEnumerator RecognizedRoutine(Persona p)
+        {
+            yield return new WaitForSeconds(Random.Range(ringSeconds.x, ringSeconds.y));
+            bool paid = DayRecord.Paid.Contains(p.id);
+            State = new CallState { Persona = p, Tier = Difficulty.Current, Trust = 0f, Mood = p.startMood };
+            hangingUp = true;
+            SetPhase(CallPhase.InCall);
+            CallEvents.RaiseState(State.Trust, State.Mood);
+            yield return new WaitForSeconds(0.6f);
+            Say(false, paid
+                ? "...아까 그분이죠? 은행 갔더니 사기라더라고요. 경찰에 다 말했어요. 이 번호도요."
+                : RecognizeLines[Mathf.Abs(p.id.GetHashCode()) % RecognizeLines.Length]);
+            yield return new WaitForSeconds(1.6f);
+            DayRecord.Refused.Add(p.id);
+            if (paid)
+            {
+                CallEvents.RaiseLine(false, "[돈을 보낸 사람이 목소리를 알아봄. 신고 접수]");
+                Campaign.Report(p);
+            }
+            else
+            {
+                CallEvents.RaiseLine(false, "[아까 통화한 목소리를 알아봄. 이제 이 번호는 수신 거부]");
+                Campaign.AddRisk(3f, p.name + "에게 다시 걺");
+            }
+            Watch.Log($"{p.name}에게 다시 걸었다가 들킴");
+            yield return new WaitForSeconds(0.8f);
+            End("상대가 알아봄");
         }
 
         // ---------- 실시간 음성 ----------
@@ -574,18 +625,25 @@ namespace Game.Prototype
             return true;
         }
 
-        public void HangUp()
+        public const string CutByBlackout = "정전으로 끊김";
+
+        public void HangUp() => HangUp("내가 끊음");
+
+        public void HangUp(string reason)
         {
             if (Phase == CallPhase.Ringing || Phase == CallPhase.InCall)
             {
                 StopAllCoroutines();
                 Busy = false;
-                End("내가 끊음");
+                End(reason);
             }
         }
 
         void End(string reason)
         {
+            // 수법을 한 마디라도 들은 사람은 기억한다(정전으로 끊긴 통화는 다시 걸 수 있게 뺀다)
+            if (State != null && State.Persona != null && State.PlayerSpoke && reason != CutByBlackout)
+                DayRecord.Contacted.Add(State.Persona.id);
             ClosePipe();
             hangingUp = false;
             Busy = false;
