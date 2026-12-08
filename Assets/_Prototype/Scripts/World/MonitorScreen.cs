@@ -134,6 +134,14 @@ namespace Game.Prototype
                 hit = true;
                 pixel = forcedPixel.Value * uiScale;
             }
+            else if (real != null && FrontEnd.OverlayPointer)
+            {
+                // 타이틀·일시정지·설정은 화면 위 오버레이라 실제 마우스 화면 좌표를 그대로 넘긴다(모니터 좌표로 바꾸면 클릭이 엉뚱한 곳에 감)
+                pixel = real.position.ReadValue();
+                press = real.leftButton.isPressed;
+                held = false;
+                scroll = real.scroll.ReadValue();
+            }
             else if (real != null && inputEnabled && viewCamera != null && screenCollider != null)
             {
                 var ray = viewCamera.ScreenPointToRay(real.position.ReadValue());

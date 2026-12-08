@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Game.Prototype
 {
     // 타이틀, 오프닝, 일시정지, 설정(서브 12장).
-    // - 타이틀: 검은 화면에 Win98 부팅음, 모니터 속 창 모양 메뉴(새로 시작, 이어하기, 설정, 종료)
+    // - 타이틀: 불 꺼진 사무실에서 모니터만 빛나는 장면(픽셀 카메라) + 픽셀 글꼴 메뉴(새로 시작, 이어하기, 설정, 게임 종료)
     // - 오프닝: 첫 출근 아침. 검은 화면 자막 뒤 형광등이 켜진다
     // - 일시정지: Esc. 근무 시계가 멈추고 통화 중이면 상대가 잠깐 기다린다
     // - 저장은 하루가 끝날 때만(DayCycle). 근무 중에는 저장하지 않는다
@@ -16,6 +16,8 @@ namespace Game.Prototype
     {
         public static FrontEnd I { get; private set; }
         public static bool Blocking => I != null && (I.titleOpen || I.openingRunning);
+        // 화면 위 메뉴(타이틀·일시정지·설정)가 떠 있으면 마우스는 모니터가 아니라 실제 화면 좌표로 쓴다
+        public static bool OverlayPointer => I != null && (I.titleOpen || I.paused || (I.settings != null && I.settings.activeSelf));
 
         Canvas canvas;
         RectTransform root;
@@ -27,6 +29,13 @@ namespace Game.Prototype
         // 자동 캡처에서 타이틀·오프닝·일시정지도 찍을 때(-qaFrontEnd)
         public static bool QaFrontEnd => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-qaFrontEnd") >= 0;
         public void QaNewGame() => NewGame();
+        public void QaTitleSelect(int i, bool activate = false)
+        {
+            if (i < 0 || i >= items.Count) return;
+            selected = i;
+            RefreshItems();
+            if (activate) Activate(i);
+        }
 
         IEnumerator Start()
         {
@@ -41,8 +50,15 @@ namespace Game.Prototype
 
         void Update()
         {
+            if (titleView != null && titleTime < 1.8f)
+            {
+                titleTime += Time.unscaledDeltaTime;
+                float v = Mathf.SmoothStep(0f, 1f, titleTime / 1.8f);
+                titleView.color = new Color(v, v, v, 1f);
+            }
             var kb = Keyboard.current;
             if (kb == null || canvas == null) return;
+            if (titleOpen) TitleKeys(kb);
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (settings != null && settings.activeSelf) { CloseSettings(); return; }
@@ -103,6 +119,19 @@ namespace Game.Prototype
         }
 
         // ---------- 타이틀 ----------
+        // 불 꺼진 사무실에서 모니터만 빛나는 장면(픽셀 카메라) 위에 픽셀 글꼴 메뉴 네 줄.
+
+        TitleScene titleScene;
+        RawImage titleView;
+        float titleTime;
+        int selected;
+        struct Item { public TextMeshProUGUI label; public string text; public Action act; public bool enabled; }
+        readonly System.Collections.Generic.List<Item> items = new System.Collections.Generic.List<Item>();
+
+        static readonly Color ItemOn = new Color(0.96f, 0.97f, 0.92f);
+        static readonly Color ItemOff = new Color(0.52f, 0.58f, 0.64f);
+        static readonly Color ItemDead = new Color(0.26f, 0.28f, 0.31f);
+        const float ItemSize = 30f, ItemStep = 54f;
 
         void ShowTitle()
         {
@@ -113,28 +142,119 @@ namespace Game.Prototype
             ((RectTransform)title.transform).Fill();
             Black(title.transform, 1f);
             ProtoSfx.Play("crt_power_on", 0.8f);
+            titleTime = 0f;
 
-            var logo = Win98.Label(title.transform, "콜", 96, Win98.Hex(0xD0D0D0), true, TextAlignmentOptions.Center);
-            var lr = logo.rectTransform;
-            lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 0.5f);
-            lr.sizeDelta = new Vector2(600, 120);
-            lr.anchoredPosition = new Vector2(0, 210);
-            var sub = Win98.Label(title.transform, "보이스피싱 콜센터, 상담원 19번의 5일", 18, Win98.Hex(0x808080), false, TextAlignmentOptions.Center);
-            var sr = sub.rectTransform;
-            sr.anchorMin = sr.anchorMax = new Vector2(0.5f, 0.5f);
-            sr.sizeDelta = new Vector2(600, 30);
-            sr.anchoredPosition = new Vector2(0, 140);
+            titleScene = TitleScene.Create();
+            if (titleScene != null)
+            {
+                var view = new GameObject("PixelView", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+                view.transform.SetParent(title.transform, false);
+                var vr = (RectTransform)view.transform;
+                vr.anchorMin = vr.anchorMax = vr.pivot = new Vector2(0.5f, 0.5f);
+                titleView = view.GetComponent<RawImage>();
+                titleView.texture = titleScene.Texture;
+                titleView.color = Color.black;
+                titleView.raycastTarget = false;
+                var fit = view.GetComponent<AspectRatioFitter>();
+                fit.aspectRatio = TitleScene.Width / (float)TitleScene.Height;
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            }
 
-            var body = Window(title.transform, "C:\\CALL\\START.EXE", new Vector2(300, 220));
-            body.parent.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -40);
-            Big(body, "새로 시작", NewGame, 0);
-            var cont = Big(body, DayRecord.HasSave ? $"이어하기 ({SavedDayText()})" : "이어하기", Continue, 42);
-            cont.interactable = DayRecord.HasSave;
-            Big(body, "설정", OpenSettings, 84);
-            Big(body, "종료", Quit, 126);
+            // 메뉴 뒤 왼쪽을 살짝 어둡게
+            var shade = new GameObject("Shade", typeof(RectTransform), typeof(RawImage));
+            shade.transform.SetParent(title.transform, false);
+            var shr = (RectTransform)shade.transform;
+            shr.anchorMin = Vector2.zero;
+            shr.anchorMax = new Vector2(0f, 1f);
+            shr.pivot = Vector2.zero;
+            shr.sizeDelta = new Vector2(620, 0);
+            var shi = shade.GetComponent<RawImage>();
+            shi.texture = ShadeTexture();
+            shi.raycastTarget = false;
 
-            var note = Win98.Label(title.transform, "이 게임은 보이스피싱 수법과 피해를 다루는 허구의 이야기입니다.", 13, Win98.Hex(0x606060), false, TextAlignmentOptions.Center);
-            note.rectTransform.BottomBand(16, 20);
+            var menu = Win98.Rect(title.transform, "Menu");
+            menu.anchorMin = menu.anchorMax = menu.pivot = Vector2.zero;
+            menu.anchoredPosition = new Vector2(110, 120);
+            menu.sizeDelta = new Vector2(420, ItemStep * 4);
+            items.Clear();
+            AddItem(menu, "새로 시작", NewGame, true);
+            AddItem(menu, DayRecord.HasSave ? $"이어하기 <size=60%><color=#7F8A94>{SavedDayText()}</color></size>" : "이어하기", Continue, DayRecord.HasSave);
+            AddItem(menu, "설정", OpenSettings, true);
+            AddItem(menu, "게임 종료", Quit, true);
+            selected = 0;
+            RefreshItems();
+
+            var note = Win98.Label(title.transform, "이 게임은 보이스피싱 수법과 피해를 다루는 허구의 이야기입니다.", 13, new Color(0.36f, 0.39f, 0.43f), false, TextAlignmentOptions.Right);
+            note.rectTransform.BottomBand(18, 20, 0, 28);
+        }
+
+        void AddItem(RectTransform menu, string text, Action act, bool enabled)
+        {
+            int index = items.Count;
+            var l = Win98.Label(menu, text, ItemSize, ItemOff, false, TextAlignmentOptions.Left);
+            var r = l.rectTransform;
+            r.anchorMin = new Vector2(0f, 1f);
+            r.anchorMax = new Vector2(1f, 1f);
+            r.pivot = new Vector2(0f, 1f);
+            r.anchoredPosition = new Vector2(0f, -index * ItemStep);
+            r.sizeDelta = new Vector2(0f, ItemStep - 8f);
+            l.raycastTarget = true;
+            var hit = l.gameObject.AddComponent<TitleItem>();
+            hit.enter = () => { if (enabled && selected != index) { selected = index; ProtoSfx.Play("click", 0.25f); RefreshItems(); } };
+            hit.click = () => Activate(index);
+            items.Add(new Item { label = l, text = text, act = act, enabled = enabled });
+        }
+
+        void RefreshItems()
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                bool on = i == selected && it.enabled;
+                it.label.text = (on ? "▶ " : "<color=#00000000>▶</color> ") + it.text;
+                it.label.color = !it.enabled ? ItemDead : on ? ItemOn : ItemOff;
+            }
+        }
+
+        void Activate(int i)
+        {
+            if (!titleOpen || (settings != null && settings.activeSelf) || i < 0 || i >= items.Count) return;
+            var it = items[i];
+            if (!it.enabled) return;
+            ProtoSfx.Click();
+            it.act();
+        }
+
+        void TitleKeys(Keyboard kb)
+        {
+            if (settings != null && settings.activeSelf) return;
+            int dir = kb.downArrowKey.wasPressedThisFrame ? 1 : kb.upArrowKey.wasPressedThisFrame ? -1 : 0;
+            if (dir != 0)
+            {
+                int n = items.Count;
+                for (int k = 1; k <= n; k++)
+                {
+                    int j = ((selected + dir * k) % n + n) % n;
+                    if (items[j].enabled) { selected = j; break; }
+                }
+                ProtoSfx.Play("click", 0.25f);
+                RefreshItems();
+            }
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Activate(selected);
+        }
+
+        static Texture2D shadeTex;
+        static Texture2D ShadeTexture()
+        {
+            if (shadeTex) return shadeTex;
+            shadeTex = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "TitleShade" };
+            for (int x = 0; x < 128; x++)
+            {
+                float t = x / 127f;
+                shadeTex.SetPixel(x, 0, new Color(0f, 0f, 0f, 0.72f * (1f - t * t * (3f - 2f * t))));
+            }
+            shadeTex.Apply();
+            return shadeTex;
         }
 
         static string SavedDayText()
@@ -179,6 +299,9 @@ namespace Game.Prototype
         void CloseTitle()
         {
             titleOpen = false;
+            if (titleScene != null) { titleScene.Restore(); titleScene = null; }
+            titleView = null;
+            items.Clear();
             if (title) Destroy(title);
             Block(false);
         }
@@ -358,5 +481,13 @@ namespace Game.Prototype
         {
             if (DeskView.I != null) DeskView.I.lookDegrees = 2.5f * ProtoSettings.MouseSensitivity;
         }
+    }
+
+    // 타이틀 메뉴 한 줄: 마우스를 올리면 고르고, 누르면 실행
+    public class TitleItem : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerClickHandler
+    {
+        public Action enter, click;
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => enter?.Invoke();
+        public void OnPointerClick(UnityEngine.EventSystems.PointerEventData e) { if (e.button == UnityEngine.EventSystems.PointerEventData.InputButton.Left) click?.Invoke(); }
     }
 }

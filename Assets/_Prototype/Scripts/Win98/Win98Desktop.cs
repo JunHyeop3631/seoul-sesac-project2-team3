@@ -131,7 +131,6 @@ namespace Game.Prototype
             Add(new TrashApp());
             Add(new MailApp());
             Add(new NewsApp());
-            Add(new PhotoApp());
             Add(new MineApp());
             Add(new EvidenceApp());
             Add(new WatchLogApp());
