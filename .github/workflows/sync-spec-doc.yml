@@ -1,4 +1,5 @@
-# prototype 브랜치의 기능명세 문서가 바뀌면 main 브랜치의 같은 파일을 같은 내용으로 맞춘다.
+# prototype 브랜치의 기능명세 문서가 바뀌면 main 브랜치의 같은 파일을 맞춘다.
+# main의 문서는 prototype의 문서에서 "- **코드**: ..." 줄만 뺀 것이다.
 # 방향은 prototype -> main 한쪽이다. main에서 이 문서를 직접 고치면 다음 실행 때 덮어쓴다.
 name: 기능명세 문서를 main에 맞춤
 
@@ -31,7 +32,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout: Docs
 
-      - name: prototype의 문서를 가져와 다르면 커밋하고 push
+      - name: prototype의 문서를 가져와 코드 줄을 빼고, 다르면 커밋하고 push
         run: |
           set -euo pipefail
           git config core.quotepath false
@@ -45,12 +46,16 @@ jobs:
 
           git checkout FETCH_HEAD -- "$DOC"
 
+          # main에는 프로토타입 코드 위치를 적은 줄을 두지 않는다.
+          sed -i '/^- \*\*코드\*\*:/d' "$DOC"
+          git add -- "$DOC"
+
           if git diff --cached --quiet; then
-            echo "main의 문서가 이미 prototype($src)과 같다."
+            echo "main의 문서가 이미 prototype($src)에서 코드 줄을 뺀 것과 같다."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "문서: 프로토타입 기능명세를 prototype $src 와 같게 맞춤 (자동)"
+          git commit -m "문서: 프로토타입 기능명세를 prototype $src 에 맞춤, 코드 줄 제외 (자동)"
           git push origin HEAD:main
