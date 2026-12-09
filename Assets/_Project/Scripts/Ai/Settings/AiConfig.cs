@@ -2,55 +2,78 @@ using System;
 
 namespace Game.Ai.Settings
 {
-    /// <summary>C6. 통화 방식. 기본은 A(AI 음성 통화).</summary>
-    public enum CallMode
+    /// <summary>통화 방식. A 방식(AI 음성 통화)과 가짜 대화.</summary>
+    public enum CallMode { Ai, Mock }
+
+    public interface IAiConfigSource
     {
-        A,
-        Mock,
+        AiConfig Load();
+    }
+
+    /// <summary>인물 한 명의 목소리 설정.</summary>
+    [Serializable]
+    public sealed class PersonaVoice
+    {
+        public string id;
+        public string voice;
+        public string sheet;
+        public string[] nameHints;
+
+        public bool HasSheet => !string.IsNullOrEmpty(sheet);
+
+        public string[] NameHints => nameHints ?? Array.Empty<string>();
     }
 
     /// <summary>
-    /// C6. AI 설정값. 필드 이름은 설정 JSON의 키와 같다(JSON 직렬화용).
+    /// AI 설정값. 설정 파일의 이름 그대로 읽는다. 파일에 없는 값은 아래 기본값이다.
     /// </summary>
     [Serializable]
     public sealed class AiConfig
     {
+        /// <summary>통화 방식. "A" 또는 "Mock".</summary>
         public string mode = "A";
+
         public string claudeModel = "";
-        public string claudeEffort = "";
-        public bool claudeNoThinking;
-        public string elevenModel = "";
-        public string sttModel = "";
+        public string ttsModel = "eleven_flash_v2_5";
+        public string sttModel = "scribe_v2";
+
+        /// <summary>끼어들기.</summary>
         public bool bargeIn = true;
+
+        /// <summary>반응음을 낼지.</summary>
         public bool fillerOn = true;
-        public float fillerDelay;
-        public string[] fillers = new string[0];
-        public float ttsSpeed = 1f;
-        public PersonaVoice[] personas = new PersonaVoice[0];
 
-        /// <summary>통화 방식. "Mock"(대소문자 무시)이면 가짜 대화, 그 밖에는 A.</summary>
+        /// <summary>반응음으로 쓸 소리 목록.</summary>
+        public string[] fillers = { "음...", "어...", "아..." };
+
+        /// <summary>대사가 이 시간(초) 안에 오지 않으면 반응음을 낸다.</summary>
+        public float fillerDelay = 0.6f;
+
+        /// <summary>말 속도.</summary>
+        public float ttsSpeed = 1.12f;
+
+        public PersonaVoice[] personas;
+
+        /// <summary>마이크 장치 이름의 일부. 비어 있으면 자동으로 고른다.</summary>
+        public string micDevice = "";
+
+        /// <summary>실장님 전용 목소리.</summary>
+        public string bossVoice = "";
+
+        /// <summary>기본은 A 방식이다. "Mock"이라고 적혀 있을 때만 가짜 대화다.</summary>
         public CallMode Mode =>
-            string.Equals(mode?.Trim(), "Mock", StringComparison.OrdinalIgnoreCase) ? CallMode.Mock : CallMode.A;
+            string.Equals((mode ?? "").Trim(), "Mock", StringComparison.OrdinalIgnoreCase) ? CallMode.Mock : CallMode.Ai;
 
-        /// <summary>인물 id의 항목. 없으면 null.</summary>
+        /// <summary>인물의 목소리 설정. 없으면 null.</summary>
         public PersonaVoice FindPersona(string id)
         {
-            if (personas == null || id == null) return null;
-            foreach (var p in personas)
-                if (p != null && p.id == id) return p;
+            if (personas == null || string.IsNullOrEmpty(id)) return null;
+
+            foreach (PersonaVoice persona in personas)
+            {
+                if (persona != null && persona.id == id) return persona;
+            }
             return null;
         }
-    }
-
-    /// <summary>C6. 인물별 목소리, 시트, 이름 힌트.</summary>
-    [Serializable]
-    public sealed class PersonaVoice
-    {
-        public string id = "";
-        public string voice = "";
-        public string sheet = "";
-        public string[] nameHints = new string[0];
-
-        public bool HasSheet => !string.IsNullOrEmpty(sheet);
     }
 }

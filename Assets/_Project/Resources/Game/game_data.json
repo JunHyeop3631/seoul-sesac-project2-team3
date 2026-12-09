@@ -1,0 +1,138 @@
+{
+  "quota": 50000000,
+  "surnames": [],
+  "givenNames": [],
+  "intro": {
+    "askName": ["이름."],
+    "firstNudge": ["대답 안 해?"],
+    "secondNudge": ["귀 먹었어? 이름."],
+    "dispose": ["쓸모가 없겠구먼.. 처리해."],
+    "naming": ["그런 게 어딨어, 잡혀 온 놈이. 지금부터 넌 {name}(이)다."],
+    "goal": ["여기선 전화로 돈 받아 내는 게 일이야. 하루 {quota}. 여섯 시까지 못 채우면, 꼴찌는 알아서 생각해."]
+  },
+  "personas": [
+    { "id": "youngsook", "name": "박영숙", "age": 67, "day": 1, "scheme": "prosecutor", "trust": 25, "mood": 55, "amount": 32000000 },
+    { "id": "jaehyuk", "name": "최재혁", "age": 34, "day": 1, "scheme": "loan", "trust": 15, "mood": 45, "amount": 18000000 },
+    { "id": "soonja", "name": "김순자", "age": 72, "day": 1, "scheme": "prosecutor", "trust": 20, "mood": 50, "amount": 15000000 },
+    { "id": "dongwook", "name": "이동욱", "age": 45, "day": 1, "scheme": "loan", "trust": 15, "mood": 40, "amount": 25000000 },
+    { "id": "jiwoo", "name": "한지우", "age": 26, "day": 1, "scheme": "loan", "trust": 15, "mood": 50, "amount": 8000000 },
+    { "id": "sangchul", "name": "오상철", "age": 61, "day": 1, "scheme": "prosecutor", "trust": 20, "mood": 45, "amount": 22000000 },
+    { "id": "seoyeon", "name": "박서연", "age": 29, "day": 1, "scheme": "loan", "trust": 10, "mood": 45, "amount": 12000000, "noAnswer": true },
+    { "id": "myungja", "name": "정명자", "age": 69, "day": 2, "scheme": "card", "trust": 24, "mood": 58, "amount": 27000000 },
+    { "id": "gyutae", "name": "남규태", "age": 52, "day": 2, "scheme": "prosecutor", "trust": 20, "mood": 50, "amount": 30000000 },
+    { "id": "hyejin", "name": "윤혜진", "age": 38, "day": 2, "scheme": "loan", "trust": 22, "mood": 52, "amount": 14000000 },
+    { "id": "doyoon", "name": "강도윤", "age": 29, "day": 2, "scheme": "prosecutor", "trust": 30, "mood": 65, "amount": 20000000, "baiter": true },
+    { "id": "okhee", "name": "서옥희", "age": 74, "day": 3, "scheme": "refund", "trust": 30, "mood": 60, "amount": 9000000, "needsSms": true },
+    { "id": "kyungsoo", "name": "문경수", "age": 63, "day": 3, "scheme": "family", "trust": 26, "mood": 60, "amount": 35000000, "familyName": "문지훈", "familyCall": "아버지", "videoQuality": "normal" },
+    { "id": "mira", "name": "백미라", "age": 57, "day": 3, "scheme": "family", "trust": 24, "mood": 55, "amount": 18000000, "familyName": "백하은", "familyCall": "엄마", "videoQuality": "bad" },
+    { "id": "jaeho", "name": "권재호", "age": 41, "day": 3, "scheme": "card", "trust": 18, "mood": 48, "amount": 16000000 },
+    { "id": "sunghee", "name": "임성희", "age": 48, "day": 4, "scheme": "kidnap", "trust": 30, "mood": 55, "amount": 30000000, "familyName": "임도현", "familyCall": "엄마", "videoQuality": "good" },
+    { "id": "jiwon", "name": "한지원", "age": 44, "day": 4, "scheme": "prosecutor", "trust": 35, "mood": 60, "amount": 50000000, "decoy": true },
+    { "id": "bongsoo", "name": "장봉수", "age": 70, "day": 4, "scheme": "prosecutor", "trust": 24, "mood": 58, "amount": 22000000 },
+    { "id": "yuna", "name": "신유나", "age": 31, "day": 4, "scheme": "refund", "trust": 26, "mood": 50, "amount": 6000000, "needsSms": true },
+    { "id": "kwangsik", "name": "조광식", "age": 66, "day": 5, "scheme": "kidnap", "trust": 28, "mood": 55, "amount": 40000000, "familyName": "조민재", "familyCall": "할아버지", "videoQuality": "normal" },
+    { "id": "eunsook", "name": "엄은숙", "age": 59, "day": 5, "scheme": "card", "trust": 24, "mood": 56, "amount": 25000000 },
+    { "id": "taemin", "name": "하태민", "age": 35, "day": 5, "scheme": "loan", "trust": 22, "mood": 48, "amount": 20000000 },
+    { "id": "sia", "name": "류시아", "age": 27, "day": 5, "scheme": "loan", "trust": 30, "mood": 62, "amount": 15000000, "baiter": true },
+    { "id": "jungrye", "name": "유정례", "age": 71, "scheme": "refund", "trust": 40, "mood": 60, "amount": 7000000, "lead": true },
+    { "id": "mincheol", "name": "고민철", "age": 58, "scheme": "loan", "trust": 38, "mood": 55, "amount": 12000000, "lead": true },
+    { "id": "soondeok", "name": "마순덕", "age": 76, "scheme": "refund", "trust": 42, "mood": 62, "amount": 5000000, "lead": true }
+  ],
+  "predecessor": { "name": "윤석진", "age": 31, "phone": "010-4040-1219", "snsNick": "석진이네 화분" },
+  "coworkers": [
+    { "amount": 41000000 },
+    { "amount": 28000000 },
+    { "amount": 22500000 },
+    { "amount": 15000000 },
+    { "amount": 9800000 },
+    { "amount": 6200000 },
+    { "amount": 2000000 }
+  ],
+  "scripts": [
+    { "id": "prosecutor", "title": "수사기관 사칭", "day": 1 },
+    { "id": "loan", "title": "은행 대출 상담 사칭", "day": 1 },
+    {
+      "id": "card", "title": "카드 배송 사칭", "day": 2,
+      "keywords": ["카드", "배송", "택배", "카드사", "발급", "명의도용"],
+      "roleWords": [{ "role": "배송원" }, { "role": "카드사 고객센터" }, { "role": "수사관" }],
+      "note": "역할 순서: 배송원 → 카드사 고객센터 → 수사관\n역할이 바뀔 때마다 목소리 변조기 프리셋도 바꿀 것."
+    },
+    { "id": "refund", "title": "주민센터 환급 사칭", "day": 3, "keywords": ["환급", "주민센터", "지원금", "정부24", "건강보험", "복지"] },
+    { "id": "family", "title": "가족 사칭(딥보이스)", "day": 3, "keywords": ["엄마", "아빠", "나야", "폰이 깨져", "액정", "임시폰", "합의금", "사고 났"] },
+    { "id": "kidnap", "title": "납치·협박형", "day": 4, "keywords": ["납치", "데리고 있", "살리고 싶", "몸값", "잡고 있", "경찰에 알리"] }
+  ],
+  "days": [
+    {
+      "day": 1, "quota": 50000000, "unlocks": ["news", "photo", "mine"],
+      "headlines": [{ "title": "수사기관 사칭 전화 피해 급증", "words": ["피해 급증", "사칭 전화", "뉴스 보셨"], "bonus": 6 }]
+    },
+    {
+      "day": 2, "quota": 70000000, "unlocks": ["account", "voicechanger", "stats", "trash", "mail", "sms"], "event": "escape",
+      "headlines": [
+        { "title": "카드사 고객정보 유출 정황", "words": ["유출", "정보가 새", "카드사 사고"], "bonus": 8 },
+        { "title": "연말 택배 폭증, 배송 지연", "words": ["배송이 늦", "택배가 밀", "연말이라"], "bonus": 5 }
+      ],
+      "unlockNote": ["오늘부터 이 자리 써. 계좌 관리 프로그램 깔아 놨어. 들어온 돈은 바로바로 옮겨.", "카드 배송 대본 새로 나갔다. 목소리 변조기 쓰는 법은 대본에 있어."]
+    },
+    {
+      "day": 3, "quota": 100000000, "unlocks": ["chat", "deepvoice"], "event": "blackout",
+      "headlines": [
+        { "title": "정부 고물가 지원금 연내 지급", "words": ["지원금", "고물가", "연내 지급"], "bonus": 8 },
+        { "title": "퇴근길 눈 예보", "words": ["눈이 온", "눈 온다", "길이 미끄"], "bonus": 4 }
+      ],
+      "unlockNote": ["오늘부터 톡톡 열렸다. 전화 안 받는 것들은 메시지로 잡아.", "딥보이스 깔아 놨어. 그 집 애 목소리는 SNS 영상에 다 있다."]
+    },
+    {
+      "day": 4, "quota": 130000000, "unlocks": ["docgen"], "event": "escape", "crackdown": true,
+      "headlines": [
+        { "title": "경찰, 보이스피싱 일제 단속", "words": ["단속", "일제 단속", "경찰이 요즘"], "bonus": 8 },
+        { "title": "고액 이체 지연 확대", "words": ["이체 지연", "30분", "지연 제도"], "bonus": 6 }
+      ],
+      "unlockNote": ["공문 생성기 줬다. 검찰 공문 한 장이면 반은 넘어온다.", "오늘 뉴스 봤지. 단속 떴다. 이상한 놈 걸리면 바로 끊어."]
+    },
+    {
+      "day": 5, "quota": 160000000, "unlocks": [],
+      "headlines": [{ "title": "보이스피싱 피해자 모임 출범", "words": ["피해자 모임", "피해자들이"], "bonus": 3 }],
+      "unlockNote": ["오늘이 마지막 평가다. 채우면 졸업 얘기 해 주지."]
+    }
+  ],
+  "bossLines": [],
+  "chats": [
+    { "id": "family", "title": "가족", "day": 3, "partner": "문경수(아버지)", "trust": 28, "amount": 8000000 },
+    { "id": "romance", "title": "로맨스", "day": 3, "partner": "하지수", "trust": 15, "amount": 20000000 },
+    { "id": "reading", "title": "리딩방", "day": 3, "partner": "[VIP] 수익 인증방", "trust": 25, "amount": 15000000 },
+    { "id": "used", "title": "중고", "day": 4, "partner": "중고나라 구매자", "trust": 35, "amount": 1800000 }
+  ],
+  "romanceProfiles": [
+    { "id": "james", "name": "제임스 리" },
+    { "id": "daniel", "name": "다니엘 박" },
+    { "id": "seoyun", "name": "김서윤" }
+  ],
+  "trash": [
+    { "id": "memo", "name": "메모.txt", "day": 2 },
+    { "id": "plant", "name": "초록이.bmp", "day": 2 },
+    { "id": "tomom", "name": "엄마에게.eml", "day": 3 },
+    { "id": "archive", "name": "증거.zip", "day": 3, "password": "초록이", "hint": "그 사람이 제일 아끼던 것" },
+    { "id": "logpath", "name": "screen.log 경로.txt", "day": 4 }
+  ],
+  "mails": [
+    { "id": "mom1", "day": 2, "from": "엄마", "subject": "밥은 먹고 다니니" },
+    { "id": "bank", "day": 3, "from": "한결은행", "subject": "[한결은행] 계좌 이용 제한 안내" },
+    { "id": "seokjinmom", "day": 4, "from": "윤석진 어머니", "subject": "우리 석진이 아시는 분 계신가요" },
+    { "id": "mom2", "day": 5, "from": "엄마", "subject": "뉴스 봤니" },
+    { "id": "draft", "day": 2, "from": "윤석진", "draft": true }
+  ],
+  "sms": [
+    { "id": "refund", "title": "[환급] 미지급 환급금 안내", "clickRate": 0.08, "refund": true },
+    { "id": "parcel", "title": "[택배] 주소 불일치", "clickRate": 0.06 },
+    { "id": "wedding", "title": "[청첩장] 모바일 초대", "clickRate": 0.05 },
+    { "id": "fine", "title": "[과태료] 미납 안내", "clickRate": 0.04 }
+  ],
+  "endings": [
+    { "id": "dispose", "title": "처리" },
+    { "id": "arrest", "title": "검거" },
+    { "id": "loyal", "title": "충성" },
+    { "id": "escape", "title": "탈출" },
+    { "id": "whistle", "title": "내부고발" }
+  ]
+}

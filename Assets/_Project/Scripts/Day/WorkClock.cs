@@ -1,11 +1,38 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Day
 {
     /// <summary>
-    /// A1. 근무 시계. 게임 속 시각을 흐르게 하고 퇴근 시각을 알린다.
-    /// 흐른 실제 시간은 밖에서 넣어 준다(Tick). 시작은 밖에서 알린다(Begin):
-    /// 인트로(A0)가 있는 날에는 인트로가 끝났을 때, 없는 날에는 근무가 시작될 때 부른다.
+    /// 실제 1초에 흐르는 게임 분. 시계는 설정을 모른다.
+    /// 게임을 시작할 때 설정(A22)의 근무 시간을 보고 둘 중 하나를 골라 시계에 넣는다.
+    /// </summary>
+    public static class ClockSpeed
+    {
+        /// <summary>시연. 하루(9시간)가 36분.</summary>
+        public const float Demo = 0.25f;
+
+        /// <summary>정식. 하루가 12분.</summary>
+        public const float Full = 0.75f;
+    }
+
+    /// <summary>게임 분을 "오전 9:05" 형식의 글자로 바꾼다. 글자만 필요한 쪽은 시계 없이 이것만 쓴다.</summary>
+    public static class ClockText
+    {
+        public static string Format(float minutes)
+        {
+            int total = Math.Max(0, (int)Math.Floor(minutes));
+            int hour24 = total / 60 % 24;
+            int minute = total % 60;
+            int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+            return (hour24 < 12 ? "오전 " : "오후 ") + hour12 + ":" + minute.ToString("00");
+        }
+    }
+
+    /// <summary>
+    /// A1 근무 시계. 9:00에 시작해 18:00에 멈추고 하루 종료를 한 번만 알린다.
+    /// 멈춤은 멈추는 쪽이 <see cref="Pause"/>로 걸고, 받은 것을 Dispose해서 푼다.
+    /// 여러 곳이 함께 걸 수 있고, 모두 풀려야 다시 흐른다. 시계는 누가 걸었는지 모른다.
     /// </summary>
     public sealed class WorkClock
     {
@@ -13,56 +40,70 @@ namespace Game.Day
         public const float EndMinutes = 18 * 60;
 
         readonly float minutesPerSecond;
+        readonly HashSet<Hold> holds = new HashSet<Hold>();
 
         public WorkClock(float minutesPerSecond)
         {
-            if (minutesPerSecond <= 0f || float.IsNaN(minutesPerSecond) || float.IsInfinity(minutesPerSecond))
-                throw new ArgumentOutOfRangeException(nameof(minutesPerSecond), "실제 1초당 게임 분은 0보다 커야 한다.");
+            if (!(minutesPerSecond > 0f)) throw new ArgumentOutOfRangeException(nameof(minutesPerSecond));
             this.minutesPerSecond = minutesPerSecond;
-            Minutes = StartMinutes;
         }
 
-        /// <summary>하루가 끝났다(18:00에 닿았거나 지금 끝내기를 요청받음). 한 번만 나간다.</summary>
+        /// <summary>하루 종료. 18:00에 닿거나 <see cref="EndNow"/>가 불리면 하루에 한 번만 나간다.</summary>
         public event Action DayEnded;
 
-        /// <summary>지금 게임 시각(자정부터 센 분).</summary>
-        public float Minutes { get; private set; }
+        /// <summary>자정부터 센 게임 분. 9:00은 540, 18:00은 1080.</summary>
+        public float Minutes { get; private set; } = StartMinutes;
 
-        public bool Started { get; private set; }
         public bool DayOver { get; private set; }
 
-        /// <summary>켜져 있으면 시간을 넣어도 흐르지 않는다.</summary>
-        public bool Paused { get; set; }
+        public bool Paused => holds.Count > 0;
 
-        /// <summary>"오전 9:05" 형식의 지금 시각.</summary>
-        public string Text => ClockText.Format(Minutes);
+        public string ClockText => global::Game.Day.ClockText.Format(Minutes);
 
-        /// <summary>시계가 흐르기 시작한다.</summary>
-        public void Begin()
+        /// <summary>멈춤을 건다. 돌려받은 것을 Dispose하면 그 멈춤만 풀린다.</summary>
+        public IDisposable Pause()
         {
-            Started = true;
+            var hold = new Hold(this);
+            holds.Add(hold);
+            return hold;
         }
 
-        /// <summary>실제로 지난 초를 넣는다.</summary>
+        /// <summary>실제로 흐른 초를 넣는다. 멈춰 있거나 하루가 끝났으면 흐르지 않는다.</summary>
         public void Tick(float realSeconds)
         {
-            if (!Started || Paused || DayOver) return;
-            if (realSeconds <= 0f || float.IsNaN(realSeconds)) return;
+            if (DayOver || Paused || !(realSeconds > 0f)) return;
 
             Minutes += realSeconds * minutesPerSecond;
-            if (Minutes >= EndMinutes)
-            {
-                Minutes = EndMinutes;
-                EndNow();
-            }
+            if (Minutes < EndMinutes) return;
+
+            Minutes = EndMinutes;
+            End();
         }
 
-        /// <summary>외부에서 하루를 바로 끝낸다(조기 퇴근 등). 이미 끝났으면 아무 일도 없다.</summary>
+        /// <summary>지금 하루를 끝낸다. 시각은 그대로 두고 알림만 낸다. 이미 끝났으면 아무 일도 없다.</summary>
         public void EndNow()
         {
-            if (DayOver) return;
+            if (!DayOver) End();
+        }
+
+        void End()
+        {
             DayOver = true;
             DayEnded?.Invoke();
+        }
+
+        sealed class Hold : IDisposable
+        {
+            WorkClock clock;
+
+            public Hold(WorkClock clock) => this.clock = clock;
+
+            public void Dispose()
+            {
+                if (clock == null) return;
+                clock.holds.Remove(this);
+                clock = null;
+            }
         }
     }
 }
