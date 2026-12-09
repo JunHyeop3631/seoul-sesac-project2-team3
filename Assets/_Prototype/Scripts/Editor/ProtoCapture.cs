@@ -183,6 +183,19 @@ namespace Game.Prototype.Editor
             {
                 yield return 2.5f;
                 Shot("00_title");
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-captureTitleOnly") >= 0)
+                {
+                    // 타이틀만 빨리 볼 때: 정면, 다른 줄 고른 상태, 새로 시작 뒤 첫 시점
+                    FrontEnd.I.QaTitleSelect(3);
+                    yield return 0.3f;
+                    Shot("00_title_quit");
+                    FrontEnd.I.QaNewGame();
+                    for (int i = 0; i < 80 && FrontEnd.Blocking; i++) yield return 0.25f;
+                    yield return 2.5f;
+                    Shot("00c_start_view");
+                    Log("시작 시점: " + DeskView.I.pose);
+                    yield break;
+                }
                 FrontEnd.I.QaNewGame();
                 yield return 1.4f;
                 Shot("00b_opening");
@@ -430,7 +443,7 @@ namespace Game.Prototype.Editor
             view.Set(DeskView.Pose.Monitor, true);
             yield return 0.6f;
             Shot("10_desktop_day4");
-            string[] subApps = { "account", "stats", "voicechanger", "chat", "sms", "deepvoice", "docgen", "trash", "mail", "news", "watch", "photo", "mine", "script", "list" };
+            string[] subApps = { "account", "stats", "voicechanger", "chat", "sms", "deepvoice", "docgen", "trash", "mail", "news", "watch", "mine", "script", "list" };
             foreach (var id in subApps)
             {
                 var app = desk.Open(id);
@@ -514,8 +527,10 @@ namespace Game.Prototype.Editor
             foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
                 if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay && c.gameObject.activeInHierarchy) overlays.Add(c);
             cam.targetTexture = rt;
+            int mask = cam.cullingMask;   // 타이틀 동안 메인 카메라가 아무것도 안 그려도 오버레이는 찍히게
             foreach (var c in overlays)
             {
+                cam.cullingMask |= 1 << c.gameObject.layer;
                 c.renderMode = RenderMode.ScreenSpaceCamera;
                 c.worldCamera = cam;
                 c.planeDistance = cam.nearClipPlane + 0.005f + (2000 - c.sortingOrder) * 0.00001f;
@@ -529,6 +544,7 @@ namespace Game.Prototype.Editor
                 RenderPipeline.SubmitRenderRequest(cam, req);
             else cam.Render();
             cam.targetTexture = null;
+            cam.cullingMask = mask;
             foreach (var c in overlays) { c.renderMode = RenderMode.ScreenSpaceOverlay; c.worldCamera = null; }
             var prev = RenderTexture.active;
             RenderTexture.active = rt;

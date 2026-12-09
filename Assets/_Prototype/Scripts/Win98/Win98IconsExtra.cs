@@ -197,25 +197,6 @@ namespace Game.Prototype
                 "................",
                 "................",
             },
-            ["photo"] = new[]
-            {
-                "................",
-                "kkkkkkkkkkkkkkkk",
-                "kccccccccccccyyk",
-                "kccccccccccccyyk",
-                "kcccccccccccccck",
-                "kcccccGcccccccck",
-                "kccccGGGcccccGck",
-                "kcccGGGGGcccGGGk",
-                "kccGGGGGGGcGGGGk",
-                "kcGGGGGGGGGGGGGk",
-                "kGGGGGGGGGGGGGGk",
-                "kooooooooooooook",
-                "kkkkkkkkkkkkkkkk",
-                "................",
-                "................",
-                "................",
-            },
             ["mine"] = new[]
             {
                 "................",

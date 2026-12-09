@@ -1,10 +1,13 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 
 namespace Game.Prototype
 {
-    // 자리에 앉은 시점. W 로 고개를 들고 S 로 내린다(모니터 -> 책상 -> 천장 TV). Tab 은 모니터와 TV 사이를 바로 오간다.
+    // 자리에 앉은 시점. 하루는 책상 전체가 보이는 시점에서 시작한다.
+    // W 확대(모니터 가까이), S 축소(책상 전체). Tab 은 천장 TV 를 보고 다시 누르면 모니터로 돌아온다.
     // 글자를 치는 중에는 키를 무시한다.
     public class DeskView : MonoBehaviour
     {
@@ -15,7 +18,7 @@ namespace Game.Prototype
         public Camera cam;
         public Transform monitorPose, deskPose, tvPose;
         public float monitorFov = 50f, deskFov = 58f, tvFov = 30f;
-        public Pose pose = Pose.Monitor;
+        public Pose pose = Pose.Desk;
         public float speed = 5f;
 
         [Header("흔들림")]
@@ -38,6 +41,7 @@ namespace Game.Prototype
             // 법선이 0인 정점 등에서 생긴 NaN 픽셀을 블룸이 화면 크기 하얀 얼룩으로 번지게 하던 문제 방지
             var data = cam != null ? cam.GetComponent<UniversalAdditionalCameraData>() : null;
             if (data != null) data.stopNaN = true;
+            pose = Pose.Desk;   // 씬에 저장된 값과 상관없이 책상 시점에서 시작
             Snap();
         }
 
@@ -69,12 +73,15 @@ namespace Game.Prototype
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && !Win98Desktop.Typing)
+            if (kb != null && !Win98Desktop.Typing && !FrontEnd.Blocking)
             {
-                if (kb.wKey.wasPressedThisFrame && pose < Pose.Tv) Change(pose + 1);
-                if (kb.sKey.wasPressedThisFrame && pose > Pose.Monitor) Change(pose - 1);
+                bool w = kb.wKey.wasPressedThisFrame, s = kb.sKey.wasPressedThisFrame;
+                if (w && pose != Pose.Monitor) Change(Pose.Monitor);
+                if (s && pose != Pose.Desk) Change(Pose.Desk);
+                if (w || s) zoomLearned = true;
                 if (kb.tabKey.wasPressedThisFrame) Change(pose == Pose.Tv ? Pose.Monitor : Pose.Tv);
             }
+            UpdateHint();
 
             var t = Target(out var f);
             float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime * speed);
@@ -83,6 +90,47 @@ namespace Game.Prototype
             fov = Mathf.Lerp(fov, f, k);
 
             if (MonitorScreen.I != null) MonitorScreen.I.inputEnabled = pose != Pose.Tv;
+        }
+
+        // ---------- 조작 안내 ----------
+        // 처음 W/S 를 누를 때까지 화면 아래에 띄운다(게임을 켤 때마다 한 번)
+        static bool zoomLearned;
+        CanvasGroup hint;
+
+        void UpdateHint()
+        {
+            if (hint == null)
+            {
+                if (zoomLearned || Win98.Font == null) return;
+                BuildHint();
+            }
+            bool busy = CallController.I != null && CallController.I.Busy;
+            bool show = !zoomLearned && !FrontEnd.Blocking && !Endings.Running && !busy;
+            hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * (show ? 1.5f : 3f));
+            if (zoomLearned && hint.alpha <= 0f) { Destroy(hint.transform.root.gameObject); hint = null; }
+        }
+
+        void BuildHint()
+        {
+            var go = new GameObject("ZoomHint", typeof(Canvas), typeof(CanvasScaler));
+            var c = go.GetComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 900;
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 1f;
+            var box = Win98.Panel(go.transform, "Box", null, new Color(0f, 0f, 0f, 0.55f));
+            box.raycastTarget = false;
+            var r = box.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0f);
+            r.anchoredPosition = new Vector2(0f, 26f);
+            r.sizeDelta = new Vector2(250f, 34f);
+            var t = Win98.Label(box.transform, "W / S   화면 확대 / 축소", 16, new Color(0.92f, 0.94f, 0.9f), false, TextAlignmentOptions.Center);
+            t.rectTransform.Fill();
+            hint = box.gameObject.AddComponent<CanvasGroup>();
+            hint.alpha = 0f;
+            hint.blocksRaycasts = false;
         }
 
         void Change(Pose p)
