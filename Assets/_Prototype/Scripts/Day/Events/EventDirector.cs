@@ -47,8 +47,8 @@ namespace Game.Prototype
         void Start()
         {
             patrolTimer = Random.Range(patrolEvery.x, patrolEvery.y);
-            var g = ProtoGame.I;
-            g.Success += OnSuccess;
+            var g = ProtoGame.I.Context;
+            g.Scores.Success += OnSuccess;
             Campaign.RiskChanged += OnRisk;
             // 하루 이벤트 시각(게임 분)
             if (Campaign.HasEvent("blackout")) blackoutAt = Random.Range(11 * 60f, 14 * 60f);
@@ -61,24 +61,24 @@ namespace Game.Prototype
 
         void OnDestroy()
         {
-            if (ProtoGame.I != null) ProtoGame.I.Success -= OnSuccess;
+            if (ProtoGame.I != null) ProtoGame.I.Context.Scores.Success -= OnSuccess;
             Campaign.RiskChanged -= OnRisk;
             RestoreLights();
         }
 
         void Update()
         {
-            var g = ProtoGame.I;
+            var g = ProtoGame.I != null ? ProtoGame.I.Context : null;
             if (subTimer > 0f)
             {
                 subTimer -= Time.unscaledDeltaTime;
                 if (subTimer <= 0f && subCanvas != null) subCanvas.gameObject.SetActive(false);
             }
-            if (g == null || g.DayOver || Endings.Running || Pause.Paused || !DayRecord.Booted) return;
+            if (g == null || g.Clock.DayOver || Endings.Running || Pause.Paused || !DayRecord.Booted) return;
 
-            if (blackoutAt > 0f && g.Minutes >= blackoutAt) { blackoutAt = -1f; StartCoroutine(BlackoutRoutine()); }
-            if (escapeAt > 0f && g.Minutes >= escapeAt) { escapeAt = -1f; CoworkerEscape(); }
-            if (mailAt > 0f && g.Minutes >= mailAt) { mailAt = -1f; MailApp.Arrive(); }
+            if (blackoutAt > 0f && g.Clock.Minutes >= blackoutAt) { blackoutAt = -1f; StartCoroutine(BlackoutRoutine()); }
+            if (escapeAt > 0f && g.Clock.Minutes >= escapeAt) { escapeAt = -1f; CoworkerEscape(); }
+            if (mailAt > 0f && g.Clock.Minutes >= mailAt) { mailAt = -1f; MailApp.Arrive(); }
 
             if (DayRecord.Day >= 2 && !Blackout)
             {
@@ -163,8 +163,8 @@ namespace Game.Prototype
         IEnumerator BlackoutRoutine()
         {
             Blackout = true;
-            var g = ProtoGame.I;
-            g.Paused = true;
+            var g = ProtoGame.I.Context;
+            g.Clock.Paused = true;
             CallController.I?.HangUp(CallController.CutByBlackout);
             lights.Clear();
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -188,7 +188,7 @@ namespace Game.Prototype
             }
             RestoreLights();
             ProtoAudio.I?.DuckAmbient(1f);
-            g.Paused = false;
+            g.Clock.Paused = false;
             Blackout = false;
             Broadcast("전력 복구. 끊긴 통화는 다시 걸 것.");
         }
@@ -204,14 +204,14 @@ namespace Game.Prototype
 
         void CoworkerEscape()
         {
-            var g = ProtoGame.I;
-            var pool = g.Agents.FindAll(a => !a.isPlayer);
+            var g = ProtoGame.I.Context;
+            var pool = g.Scores.Coworkers();
             if (pool.Count < 3) return;
-            var ranked = g.Ranked();
+            var ranked = g.Scores.Ranked();
             ranked.RemoveAll(a => a.isPlayer);
             var gone = ranked[Random.Range(0, ranked.Count - 1)];   // 꼴찌는 남겨 둔다(정리 대상)
             DayCycle.HideSeat(gone.name);
-            g.RemoveAgent(gone);
+            g.Scores.RemoveAgent(gone);
             DayRecord.QuotaBonusTomorrow += Campaign.BaseQuota / 10;
             Broadcast($"{gone.name} 자리 비었음. 찾는 중. 다들 자리 지킬 것.");
             ProtoSfx.Play("door_heavy", 0.6f);
@@ -220,7 +220,7 @@ namespace Game.Prototype
 
         // ---------- 대형 성공과 위험도 ----------
 
-        void OnSuccess(ProtoGame.Agent a, long amount)
+        void OnSuccess(Agent a, long amount)
         {
             if (a.isPlayer || amount < 30_000_000 || DayRecord.Day < 2 || quotaRaisedToday) return;
             quotaRaisedToday = true;
@@ -230,7 +230,7 @@ namespace Game.Prototype
         IEnumerator RaiseLater()
         {
             yield return new WaitForSeconds(4f);
-            ProtoGame.I.RaiseQuota(5_000_000);
+            ProtoGame.I.Context.Scores.RaiseQuota(5_000_000);
             BossScript.I?.PostLine(b => b.quotaUp);
             LeaderboardTv.I?.Notice("공지", "금일 할당량 500만 원 인상");
         }

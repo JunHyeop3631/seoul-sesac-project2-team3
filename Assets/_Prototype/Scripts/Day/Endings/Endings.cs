@@ -51,9 +51,9 @@ namespace Game.Prototype
 
         IEnumerator Play(string id)
         {
-            var g = ProtoGame.I;
-            g.Paused = true;
-            g.coworkersActive = false;
+            var g = ProtoGame.I.Context;
+            g.Clock.Paused = true;
+            g.Coworkers.Active = false;
             CallController.I?.HangUp();
             Pause.Set(false);
 
@@ -61,7 +61,7 @@ namespace Game.Prototype
             switch (id)
             {
                 case Arrest:
-                    LeaderboardTv.I?.Breaking($"[속보] 보이스피싱 콜센터 급습... 상담원 '{g.Player.name}' 등 현장 검거");
+                    LeaderboardTv.I?.Breaking($"[속보] 보이스피싱 콜센터 급습... 상담원 '{g.Scores.Player.name}' 등 현장 검거");
                     DeskView.I?.Set(DeskView.Pose.Tv);
                     ProtoSfx.Play("door_heavy", 1f);
                     yield return new WaitForSeconds(1.2f);
@@ -96,7 +96,7 @@ namespace Game.Prototype
             float t = 0f;
             while (t < 2f) { t += Time.unscaledDeltaTime; group.alpha = Mathf.SmoothStep(0, 1, t / 2f); AudioListener.volume = Mathf.Lerp(ProtoSettings.Master, ProtoSettings.Master * 0.25f, t / 2f); yield return null; }
             group.alpha = 1f;
-            g.coworkersActive = false;
+            g.Coworkers.Active = false;
 
             var text = Find(id);
             yield return Line(text.title, 40, new Color(0.85f, 0.85f, 0.85f), 1.2f);
@@ -115,16 +115,16 @@ namespace Game.Prototype
             {
                 if (shown >= 3 || !seen.Add(v.id)) continue;
                 shown++;
-                string body = string.IsNullOrEmpty(v.aftermath) ? $"{v.name} 씨는 {ProtoGame.Won(v.amount)}을 잃었다. 대출로 메웠다." : v.aftermath;
+                string body = string.IsNullOrEmpty(v.aftermath) ? $"{v.name} 씨는 {Money.Won(v.amount)}을 잃었다. 대출로 메웠다." : v.aftermath;
                 if (v.frozen) body += " 지급정지 덕분에 일부는 돌려받았지만, 나머지는 끝내 찾지 못했다.";
                 yield return Line(body, 19, new Color(0.62f, 0.62f, 0.62f), 4.5f, true);
             }
             yield return Wait(2.5f);
             Clear();
 
-            long total = DayRecord.Total + g.Player.amount;
+            long total = DayRecord.Total + g.Scores.Player.amount;
             yield return Line("근무 기록 종료", 44, new Color(0.78f, 0.78f, 0.78f), 0.8f);
-            yield return Line($"{DayRecord.Day}일 근무   누적 실적 {ProtoGame.Won(total)}", 24, new Color(0.5f, 0.5f, 0.5f), 1.2f);
+            yield return Line($"{DayRecord.Day}일 근무   누적 실적 {Money.Won(total)}", 24, new Color(0.5f, 0.5f, 0.5f), 1.2f);
             bool restartDay1 = id == Disposal;
             yield return Line(restartDay1 ? "아무 키나 누르면 1일차부터" : "아무 키나 누르면 처음 화면으로", 20, new Color(0.35f, 0.35f, 0.35f), 0.5f);
 
@@ -140,7 +140,7 @@ namespace Game.Prototype
 
         static EndingText Find(string id)
         {
-            var db = ProtoGame.I.Db;
+            var db = ProtoGame.I.Context.Db;
             if (db.endings != null) foreach (var e in db.endings) if (e.id == id) return e;
             return new EndingText { id = id, title = "끝", lines = new string[0] };
         }

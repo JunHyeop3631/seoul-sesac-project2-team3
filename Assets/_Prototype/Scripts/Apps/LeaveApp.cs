@@ -37,8 +37,8 @@ namespace Game.Prototype
 
         public override void OnOpened()
         {
-            var g = ProtoGame.I;
-            body.text = $"오늘 할당량을 채웠음. (실적 {ProtoGame.Won(g.Player.amount)} / {ProtoGame.Won(g.Quota)})\n" +
+            var g = ProtoGame.I.Context;
+            body.text = $"오늘 할당량을 채웠음. (실적 {Money.Won(g.Scores.Player.amount)} / {Money.Won(g.Scores.Quota)})\n" +
                         "지금 퇴근하면 바로 오늘 평가로 넘어감. 더 일하면 송금이 들어올 때마다 이 창이 다시 뜸.";
         }
 
@@ -46,7 +46,7 @@ namespace Game.Prototype
         {
             ProtoSfx.Click();
             Window.Close();
-            ProtoGame.I.EndDayNow();
+            ProtoGame.I.Context.Clock.EndDayNow();
         }
     }
 }

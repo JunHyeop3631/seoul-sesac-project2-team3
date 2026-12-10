@@ -7,7 +7,7 @@ namespace Game.Prototype
     // 날짜별로 열리는 것, 오늘의 명단, 위험도, 내 몫과 졸업 금액(서브 1·7·10장).
     public static class Campaign
     {
-        static ProtoDatabase Db => ProtoGame.I != null ? ProtoGame.I.Db : null;
+        static ProtoDatabase Db => ProtoGame.I != null ? ProtoGame.I.Context.Db : null;
         public static int Day => DayRecord.Day;
 
         // 1일차 기본 앱. 나머지는 날짜 표(days[].unlocks)를 따라 열린다.

@@ -48,7 +48,7 @@ namespace Game.Prototype
         void ShowCurrent()
         {
             if (string.IsNullOrEmpty(CallController.DeepVoiceFor)) { status.text = "학습된 목소리 없음."; return; }
-            var p = ProtoGame.I.Db.FindById(CallController.DeepVoiceFor);
+            var p = ProtoGame.I.Context.Db.FindById(CallController.DeepVoiceFor);
             status.text = $"적용 중: {(p != null ? p.familyName ?? p.name : "?")} 목소리 (원본 품질 {QualityName(CallController.DeepVoiceQuality)})\n<color=#808080>{p?.name} 님에게 걸 때만 효과가 있다.</color>";
         }
 
@@ -60,7 +60,7 @@ namespace Game.Prototype
             string q = query.text.Trim();
             if (q.Length < 2) return;
             int found = 0;
-            foreach (var p in ProtoGame.I.Db.personas)
+            foreach (var p in ProtoGame.I.Context.Db.personas)
             {
                 if (p.day > DayRecord.Day || p.posts == null) continue;
                 bool match = (p.snsName != null && p.snsName.Contains(q)) || p.name.Contains(q) || (p.familyName != null && p.familyName.Contains(q));

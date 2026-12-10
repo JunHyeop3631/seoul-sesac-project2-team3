@@ -54,7 +54,7 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            wallet.text = $"내 몫 잔액  {ProtoGame.Won(DayRecord.Cut)}";
+            wallet.text = $"내 몫 잔액  {Money.Won(DayRecord.Cut)}";
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
             float y = 0;
             foreach (var it in items)
@@ -62,7 +62,7 @@ namespace Game.Prototype
                 var item = it;
                 var row = Win98.Panel(list, "Row", Win98.Thin);
                 row.rectTransform.TopBand(y, 54);
-                var t = Win98.Label(row.transform, $"<b>{it.name}</b>  {ProtoGame.Won(it.price)}\n<color=#505050>{it.desc}</color>", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
+                var t = Win98.Label(row.transform, $"<b>{it.name}</b>  {Money.Won(it.price)}\n<color=#505050>{it.desc}</color>", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
                 t.rectTransform.Fill(6, 5, 70, 2);
                 bool ok = it.can() && DayRecord.Cut >= it.price;
                 var b = Win98.Button(row.transform, ok ? "주문" : "불가", () => Buy(item));
@@ -85,8 +85,8 @@ namespace Game.Prototype
             msg.text = $"'{it.name}' 주문 완료. 실장님: 잘 생각했어.";
             Watch.Log($"장비 주문: {it.name}");
             // 퇴근 때 이미 저장했으므로 다시 저장
-            var g = ProtoGame.I;
-            if (DayRecord.Day < DayRecord.LastDay) DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Player.amount);
+            var g = ProtoGame.I.Context;
+            if (DayRecord.Day < DayRecord.LastDay) DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Scores.Player.amount);
             Refresh();
         }
     }

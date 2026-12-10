@@ -26,21 +26,21 @@ namespace Game.Prototype
             }
             field = Win98.Input(body, "", true);
             field.GetComponent<RectTransform>().Fill(0, 20, 0, 0);
-            field.text = ProtoGame.I.NoteText;
-            field.onValueChanged.AddListener(v => ProtoGame.I.SetNote(v));
-            ProtoGame.I.NoteChanged += OnNote;
+            field.text = ProtoGame.I.Context.Clues.NoteText;
+            field.onValueChanged.AddListener(v => ProtoGame.I.Context.Clues.SetNote(v));
+            ProtoGame.I.Context.Clues.NoteChanged += OnNote;
         }
 
         void OnNote()
         {
-            field.SetTextWithoutNotify(ProtoGame.I.NoteText);
+            field.SetTextWithoutNotify(ProtoGame.I.Context.Clues.NoteText);
             field.MoveTextEnd(false);
             RequestAttention();
         }
 
         public override void Dispose()
         {
-            if (ProtoGame.I != null) ProtoGame.I.NoteChanged -= OnNote;
+            if (ProtoGame.I != null) ProtoGame.I.Context.Clues.NoteChanged -= OnNote;
         }
     }
 }

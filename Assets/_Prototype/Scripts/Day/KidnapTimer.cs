@@ -36,7 +36,7 @@ namespace Game.Prototype
             if (!Running) return;
             var cc = CallController.I;
             if (cc == null || cc.State != state || cc.Phase != CallPhase.InCall) { Running = false; return; }
-            if (ProtoGame.I.Pending != null && ProtoGame.I.Pending.victim == state.Persona) { Running = false; return; }
+            if (ProtoGame.I.Context.Transfers.Pending != null && ProtoGame.I.Context.Transfers.Pending.victim == state.Persona) { Running = false; return; }
             if (state.OnHold) return;
             Left -= Time.deltaTime;
             if (Left <= 0f)

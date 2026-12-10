@@ -59,14 +59,14 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            var g = ProtoGame.I;
-            long total = DayRecord.Total + g.Player.amount;
-            var ranked = g.Ranked();
+            var g = ProtoGame.I.Context;
+            long total = DayRecord.Total + g.Scores.Player.amount;
+            var ranked = g.Scores.Ranked();
             keys.text = "날짜\n오늘 실적\n할당량\n순위\n누적 실적\n내 몫(10%)\n졸업 금액\n대포통장 대기\n발신 번호";
-            values.text = $"{DayRecord.Day}일차 / {DayRecord.LastDay}일\n{ProtoGame.Won(g.Player.amount)}\n{ProtoGame.Won(g.Quota)}\n{ranked.IndexOf(g.Player) + 1}위 / {ranked.Count}명\n" +
-                          $"{ProtoGame.Won(total)}\n{ProtoGame.Won(DayRecord.Cut)}\n{ProtoGame.Won(DayRecord.Graduation)}\n" +
-                          $"{ProtoGame.Won(MuleAccount.I != null ? MuleAccount.I.Waiting : 0)}\n{(DayRecord.NumberBlocked ? "차단됨" : Campaign.MyNumber)}";
-            Win98.SetGauge(quotaFill, g.Quota > 0 ? (float)g.Player.amount / g.Quota : 0f);
+            values.text = $"{DayRecord.Day}일차 / {DayRecord.LastDay}일\n{Money.Won(g.Scores.Player.amount)}\n{Money.Won(g.Scores.Quota)}\n{ranked.IndexOf(g.Scores.Player) + 1}위 / {ranked.Count}명\n" +
+                          $"{Money.Won(total)}\n{Money.Won(DayRecord.Cut)}\n{Money.Won(DayRecord.Graduation)}\n" +
+                          $"{Money.Won(MuleAccount.I != null ? MuleAccount.I.Waiting : 0)}\n{(DayRecord.NumberBlocked ? "차단됨" : Campaign.MyNumber)}";
+            Win98.SetGauge(quotaFill, g.Scores.Quota > 0 ? (float)g.Scores.Player.amount / g.Scores.Quota : 0f);
             Win98.SetGauge(gradFill, DayRecord.Graduation > 0 ? (float)total / DayRecord.Graduation : 0f);
             Win98.SetGauge(riskFill, DayRecord.Risk / 100f);
             note.text = $"위험도 {DayRecord.RiskWord}. 경고 {DayRecord.Warnings}/{DayRecord.MaxWarnings}. 이 번호 신고 {DayRecord.NumberReports}/{Campaign.BlockAfterReports}." +

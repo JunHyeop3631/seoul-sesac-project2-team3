@@ -115,7 +115,7 @@ namespace Game.Prototype
         void Block(bool on)
         {
             var g = ProtoGame.I;
-            if (g != null) g.Paused = on || paused;
+            if (g != null) g.Context.Clock.Paused = on || paused;
         }
 
         // ---------- 타이틀 ----------
@@ -277,7 +277,7 @@ namespace Game.Prototype
         void NewGame()
         {
             DayRecord.DeleteSave();
-            bool fresh = DayRecord.Day == 1 && ProtoGame.I != null && ProtoGame.I.Minutes <= ProtoGame.I.startMinutes + 1f;
+            bool fresh = DayRecord.Day == 1 && ProtoGame.I != null && ProtoGame.I.Context.Clock.Minutes <= ProtoGame.I.Context.Clock.StartMinutes + 1f;
             DayRecord.Reset();
             Watch.Entries.Clear();
             DayRecord.Booted = true;

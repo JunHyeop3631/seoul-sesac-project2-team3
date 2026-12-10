@@ -104,7 +104,7 @@ namespace Game.Prototype
         // 검색에 걸리는 사람: 오늘까지 명단에 오른 사람, 2일차부터는 전임자(서브 5장)
         static IEnumerable<Persona> Searchable()
         {
-            var db = ProtoGame.I.Db;
+            var db = ProtoGame.I.Context.Db;
             foreach (var p in db.personas) if (p.day <= DayRecord.Day) yield return p;
             if (db.predecessor != null && DayRecord.Day >= 2) yield return db.predecessor;
         }
@@ -147,8 +147,8 @@ namespace Game.Prototype
 
         public void OpenProfile(string personaId)
         {
-            var p = ProtoGame.I.Db.FindById(personaId);
-            if (p == null && ProtoGame.I.Db.predecessor != null && ProtoGame.I.Db.predecessor.id == personaId) p = ProtoGame.I.Db.predecessor;
+            var p = ProtoGame.I.Context.Db.FindById(personaId);
+            if (p == null && ProtoGame.I.Context.Db.predecessor != null && ProtoGame.I.Context.Db.predecessor.id == personaId) p = ProtoGame.I.Context.Db.predecessor;
             if (p != null) Profile(p);
         }
 
@@ -170,7 +170,7 @@ namespace Game.Prototype
                 if (!string.IsNullOrEmpty(p.snsPhone)) Text("연락처  " + p.snsPhone, Win98.Size, Win98.Ink);
                 Line();
                 foreach (var post in p.posts) Post(p, post);
-                if (p == ProtoGame.I.Db.predecessor) Watch.Log("전임자 마실넷 열람");
+                if (p == ProtoGame.I.Context.Db.predecessor) Watch.Log("전임자 마실넷 열람");
             });
         }
 
@@ -200,13 +200,13 @@ namespace Game.Prototype
             var like = Win98.Label(row, "공감  댓글", Win98.Size, Win98.Shadow);
             like.rectTransform.TL(0, 4, 100, 14);
 
-            bool done = !string.IsNullOrEmpty(post.clue) && ProtoGame.I.Clues.Contains(post.clue);
+            bool done = !string.IsNullOrEmpty(post.clue) && ProtoGame.I.Context.Clues.Knows(post.clue);
             Button memo = null;
             memo = Win98.Button(row, done ? "메모함" : "메모", () =>
             {
                 var clue = string.IsNullOrEmpty(post.clue) ? null : p.FindClue(post.clue);
-                if (clue != null) ProtoGame.I.AddClue(p, clue);
-                else ProtoGame.I.AddNote($"- [{p.name}] {Short(post.text)}");
+                if (clue != null) ProtoGame.I.Context.Clues.AddClue(p, clue);
+                else ProtoGame.I.Context.Clues.AddNote($"- [{p.name}] {Short(post.text)}");
                 memo.interactable = false;
                 memo.GetComponentInChildren<TextMeshProUGUI>().text = "메모함";
                 memo.GetComponentInChildren<TextMeshProUGUI>().color = Win98.Shadow;

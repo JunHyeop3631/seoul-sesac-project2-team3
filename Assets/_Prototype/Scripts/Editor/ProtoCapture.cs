@@ -298,7 +298,7 @@ namespace Game.Prototype.Editor
             yield return 0.6f;
             Shot("04_transfer");
             transfer.Confirm();
-            Log("플레이어 실적: " + ProtoGame.Won(ProtoGame.I.Player.amount));
+            Log("플레이어 실적: " + Money.Won(ProtoGame.I.Player.amount));
 
             // 5. 천장 TV
             view.Set(DeskView.Pose.Tv, true);

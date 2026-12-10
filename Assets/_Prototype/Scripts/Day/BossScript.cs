@@ -42,7 +42,7 @@ namespace Game.Prototype
         {
             CallEvents.HungUp -= OnHungUp;
             CallEvents.PhaseChanged -= OnPhase;
-            if (ProtoGame.I != null) { ProtoGame.I.Success -= OnSuccess; ProtoGame.I.ClueAdded -= OnClue; }
+            if (ProtoGame.I != null) { ProtoGame.I.Context.Scores.Success -= OnSuccess; ProtoGame.I.Context.Clues.ClueAdded -= OnClue; }
             if (guideHooked)
             {
                 if (Win98Desktop.I != null) Win98Desktop.I.AppOpened -= OnAppOpened;
@@ -53,7 +53,7 @@ namespace Game.Prototype
 
         void Start()
         {
-            ProtoGame.I.Success += OnSuccess;
+            ProtoGame.I.Context.Scores.Success += OnSuccess;
         }
 
         void Update()
@@ -64,26 +64,26 @@ namespace Game.Prototype
                 if (startTimer >= firstMessageDelay)
                 {
                     started = true;
-                    var b = ProtoGame.I.Db.boss;
+                    var b = ProtoGame.I.Context.Db.boss;
                     if (DayRecord.Day == 2 && b?.seat != null) Post(Pick(b.seat));
                     var lines = b?.start;
                     if (lines != null)
                         for (int i = 0; i < lines.Length; i++) Post(lines[i]);
                     // 그날 새로 열린 수법과 앱 안내(메인 6-3, 서브 1장)
-                    var today = ProtoGame.I.Db.DayExact(DayRecord.Day);
+                    var today = ProtoGame.I.Context.Db.DayExact(DayRecord.Day);
                     if (today?.unlockNote != null) foreach (var n in today.unlockNote) Post(n);
                     if (DayRecord.Warnings > 0) Post(Pick(b?.warned));
-                    if (ProtoGame.I.QuotaBonus > 0) Post(Pick(b?.escape));
+                    if (ProtoGame.I.Context.Scores.QuotaBonus > 0) Post(Pick(b?.escape));
                     if (Campaign.Crackdown) Post(Pick(b?.crackdown));
                     StartGuide();
                 }
                 return;
             }
-            var g = ProtoGame.I;
-            if (g.DayOver || g.Paused || Endings.Running) return;
+            var g = ProtoGame.I.Context;
+            if (g.Clock.DayOver || g.Clock.Paused || Endings.Running) return;
 
             Watch();
-            if (!threatened && g.Minutes >= threatMinutes && g.Player.amount < g.Quota / 2)
+            if (!threatened && g.Clock.Minutes >= threatMinutes && g.Scores.Player.amount < g.Scores.Quota / 2)
             {
                 threatened = true;
                 Post(Pick(g.Db.boss?.threat));
@@ -93,7 +93,7 @@ namespace Game.Prototype
             if (idleTimer >= idleSeconds)
             {
                 idleTimer = 0f;
-                Post(Pick(ProtoGame.I.Db.boss?.idle));
+                Post(Pick(ProtoGame.I.Context.Db.boss?.idle));
             }
         }
 
@@ -114,17 +114,17 @@ namespace Game.Prototype
             {
                 awayTimer = 0f;
                 watchWait = watchCooldown;
-                Post(Pick(ProtoGame.I.Db.boss?.watch));
+                Post(Pick(ProtoGame.I.Context.Db.boss?.watch));
             }
         }
 
         // 최하위 처분 직전(DayCycle 이 부름)
-        public void Cull() => Post(Pick(ProtoGame.I.Db.boss?.cull));
+        public void Cull() => Post(Pick(ProtoGame.I.Context.Db.boss?.cull));
 
         // 퇴근 평가(DayCycle 이 부름)
         public void DayEnd(bool met, int warnings)
         {
-            var b = ProtoGame.I.Db.boss;
+            var b = ProtoGame.I.Context.Db.boss;
             if (met)
             {
                 Post(Pick(b?.evalPass));
@@ -151,8 +151,8 @@ namespace Game.Prototype
 
         void StartGuide()
         {
-            var g = ProtoGame.I;
-            if (g.Db.boss?.guide == null || g.Player.count > 0 || DayRecord.Total > 0 || DayRecord.Day > 1) return;
+            var g = ProtoGame.I.Context;
+            if (g.Db.boss?.guide == null || g.Scores.Player.count > 0 || DayRecord.Total > 0 || DayRecord.Day > 1) return;
             guideStep = 0;
             Post(g.Db.boss.guide[0]);
             if (!guideHooked)
@@ -160,7 +160,7 @@ namespace Game.Prototype
                 guideHooked = true;
                 if (Win98Desktop.I != null) Win98Desktop.I.AppOpened += OnAppOpened;
                 BrowserApp.Searched += OnSearched;
-                g.ClueAdded += OnClue;
+                g.Clues.ClueAdded += OnClue;
                 CallEvents.TransferPromised += OnPromised;
             }
             var list = Win98Desktop.I != null ? Win98Desktop.I.Get<ListApp>() : null;
@@ -179,16 +179,16 @@ namespace Game.Prototype
         // step 번째 안내를 보낸다(이미 지나간 단계면 무시). 앞 단계를 건너뛰어도 다음 할 일만 알려 준다.
         void Guide(int step)
         {
-            var lines = ProtoGame.I != null ? ProtoGame.I.Db.boss?.guide : null;
+            var lines = ProtoGame.I != null ? ProtoGame.I.Context.Db.boss?.guide : null;
             if (guideStep < 0 || lines == null || step <= guideStep || step >= lines.Length) return;
-            if (ProtoGame.I.Player.count > 0) { guideStep = -1; return; }
+            if (ProtoGame.I.Context.Scores.Player.count > 0) { guideStep = -1; return; }
             guideStep = step;
             Post(lines[step]);
         }
 
         public void PostLine(Func<BossLines, string[]> pick)
         {
-            var b = ProtoGame.I != null ? ProtoGame.I.Db.boss : null;
+            var b = ProtoGame.I != null ? ProtoGame.I.Context.Db.boss : null;
             if (b != null) Post(Pick(pick(b)));
         }
 
@@ -196,27 +196,27 @@ namespace Game.Prototype
         {
             if (reason != "상대가 끊음") return;
             hangups++;
-            if (hangups == 1 || hangups % 2 == 0) Post(Pick(ProtoGame.I.Db.boss?.hangup));
+            if (hangups == 1 || hangups % 2 == 0) Post(Pick(ProtoGame.I.Context.Db.boss?.hangup));
         }
 
-        void OnSuccess(ProtoGame.Agent a, long amount)
+        void OnSuccess(Agent a, long amount)
         {
             if (a.isPlayer)
             {
                 idleTimer = 0f;
                 guideStep = -1;
-                Post(Pick(ProtoGame.I.Db.boss?.success));
+                Post(Pick(ProtoGame.I.Context.Db.boss?.success));
             }
             else if (amount >= 30_000_000)
             {
-                Post(Pick(ProtoGame.I.Db.boss?.coworkerBig));
+                Post(Pick(ProtoGame.I.Context.Db.boss?.coworkerBig));
             }
         }
 
         public void Post(string text, bool fromBoss = true)
         {
             if (string.IsNullOrEmpty(text)) return;
-            var m = new Message { fromBoss = fromBoss, time = ProtoGame.I.ClockText, text = text };
+            var m = new Message { fromBoss = fromBoss, time = ProtoGame.I.Context.Clock.ClockText, text = text };
             Log.Add(m);
             Posted?.Invoke(m);
         }

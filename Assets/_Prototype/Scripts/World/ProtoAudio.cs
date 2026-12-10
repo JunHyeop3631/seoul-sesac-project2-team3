@@ -170,14 +170,14 @@ namespace Game.Prototype
             CallEvents.TransferPromised -= OnTransfer;
             CallEvents.HungUp -= OnHungUp;
             if (BossScript.I != null) BossScript.I.Posted -= OnBoss;
-            if (ProtoGame.I != null) ProtoGame.I.Success -= OnSuccess;
+            if (ProtoGame.I != null) ProtoGame.I.Context.Scores.Success -= OnSuccess;
             if (typingHooked && Keyboard.current != null) Keyboard.current.onTextInput -= OnText;
         }
 
         void Start()
         {
             if (BossScript.I != null) BossScript.I.Posted += OnBoss;
-            if (ProtoGame.I != null) ProtoGame.I.Success += OnSuccess;
+            if (ProtoGame.I != null) ProtoGame.I.Context.Scores.Success += OnSuccess;
             if (Keyboard.current != null) { Keyboard.current.onTextInput += OnText; typingHooked = true; }
             PlayOn(computer, "crt_power_on", 0.35f);
         }
@@ -250,7 +250,7 @@ namespace Game.Prototype
             if (m.fromBoss) Play("notify", 0.6f);
         }
 
-        void OnSuccess(ProtoGame.Agent a, long amount)
+        void OnSuccess(Agent a, long amount)
         {
             PlayOn(tv, "tv_alert", a.isPlayer ? 1f : 0.8f);
         }

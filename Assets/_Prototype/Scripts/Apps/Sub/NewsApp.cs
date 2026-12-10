@@ -36,7 +36,7 @@ namespace Game.Prototype
             foreach (var v in DayRecord.Victims)
             {
                 if (v.day >= DayRecord.Day) continue;
-                string title = $"\"{Mask(v.name)} 씨\", 전화 한 통에 {ProtoGame.Won(v.amount)} 잃어";
+                string title = $"\"{Mask(v.name)} 씨\", 전화 한 통에 {Money.Won(v.amount)} 잃어";
                 string body = string.IsNullOrEmpty(v.aftermath) ? "경찰은 보이스피싱 조직을 쫓고 있다." : v.aftermath;
                 if (v.frozen) body += " 은행의 지급정지로 일부는 돌려받을 수 있게 됐다.";
                 Article(title, body, true);

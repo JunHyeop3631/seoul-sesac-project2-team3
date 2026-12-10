@@ -54,7 +54,7 @@ namespace Game.Prototype
                     started = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                     persona = cc.State.Persona.id,
                     day = DayRecord.Day,
-                    clock = ProtoGame.I != null ? ProtoGame.I.ClockText : "",
+                    clock = ProtoGame.I != null ? ProtoGame.I.Context.Clock.ClockText : "",
                     live = cc.Live,
                 };
             }

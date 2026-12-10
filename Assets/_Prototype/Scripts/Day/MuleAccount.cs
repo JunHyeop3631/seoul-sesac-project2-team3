@@ -36,19 +36,19 @@ namespace Game.Prototype
         // 송금 확인 앱이나 채팅 사기가 부른다. 1일차는 바로 실적, 2일차부터는 통장에 머문다.
         public void Deposit(string from, string victimId, long amount, float reportChance, string aftermath)
         {
-            if (amount >= BigAmount) Campaign.AddRisk(5f, "큰 금액 " + ProtoGame.Won(amount));
+            if (amount >= BigAmount) Campaign.AddRisk(5f, "큰 금액 " + Money.Won(amount));
             var v = new DayRecord.Victim { id = victimId, name = from, amount = amount, day = DayRecord.Day, aftermath = aftermath };
             DayRecord.Victims.Add(v);
             if (!Active)
             {
-                ProtoGame.I.AddSuccess(ProtoGame.I.Player, amount);
+                ProtoGame.I.Context.Scores.AddSuccess(ProtoGame.I.Context.Scores.Player, amount);
                 return;
             }
-            var e = new Entry { from = from, victimId = victimId, amount = amount, arrived = ProtoGame.I.Minutes };
+            var e = new Entry { from = from, victimId = victimId, amount = amount, arrived = ProtoGame.I.Context.Clock.Minutes };
             if (Random.value < reportChance) e.freezeAt = e.arrived + Random.Range(25f, 90f);
             Entries.Add(e);
             ProtoSfx.Play("notify", 0.6f);
-            Win98Desktop.I?.ShowBalloon("계좌 관리", $"{from}  {ProtoGame.Won(amount)} 입금. 빨리 옮길 것.");
+            Win98Desktop.I?.ShowBalloon("계좌 관리", $"{from}  {Money.Won(amount)} 입금. 빨리 옮길 것.");
             var app = Win98Desktop.I?.Get<AccountApp>();
             app?.Ping();
             Changed?.Invoke();
@@ -58,7 +58,7 @@ namespace Game.Prototype
         {
             if (e == null || e.moved || e.frozen) return false;
             e.moved = true;
-            ProtoGame.I.AddSuccess(ProtoGame.I.Player, e.amount);
+            ProtoGame.I.Context.Scores.AddSuccess(ProtoGame.I.Context.Scores.Player, e.amount);
             Changed?.Invoke();
             return true;
         }
@@ -70,17 +70,17 @@ namespace Game.Prototype
 
         void Update()
         {
-            var g = ProtoGame.I;
+            var g = ProtoGame.I != null ? ProtoGame.I.Context : null;
             if (g == null) return;
             foreach (var e in Entries)
             {
                 if (e.moved || e.frozen) continue;
-                if (!e.riskApplied && g.Minutes - e.arrived > LingerMinutes)
+                if (!e.riskApplied && g.Clock.Minutes - e.arrived > LingerMinutes)
                 {
                     e.riskApplied = true;
                     Campaign.AddRisk(5f, "대포통장에 오래 둠");
                 }
-                if (e.freezeAt > 0f && g.Minutes >= e.freezeAt) Freeze(e, "피해자 신고로 지급정지");
+                if (e.freezeAt > 0f && g.Clock.Minutes >= e.freezeAt) Freeze(e, "피해자 신고로 지급정지");
             }
         }
 
@@ -88,7 +88,7 @@ namespace Game.Prototype
         {
             e.frozen = true;
             foreach (var v in DayRecord.Victims) if (v.id == e.victimId && v.amount == e.amount) v.frozen = true;
-            Win98Desktop.I?.ShowBalloon("계좌 관리", $"{e.from} {ProtoGame.Won(e.amount)} {why}");
+            Win98Desktop.I?.ShowBalloon("계좌 관리", $"{e.from} {Money.Won(e.amount)} {why}");
             ProtoSfx.Play("error", 0.7f);
             Frozen?.Invoke(e);
             Changed?.Invoke();

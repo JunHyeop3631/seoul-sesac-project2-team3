@@ -61,7 +61,7 @@ namespace Game.Prototype
         static List<Persona> Done()
         {
             var list = new List<Persona>();
-            var db = ProtoGame.I != null ? ProtoGame.I.Db : null;
+            var db = ProtoGame.I != null ? ProtoGame.I.Context.Db : null;
             if (db?.personas == null) return list;
             foreach (var p in db.personas)
                 if (DayRecord.Paid.Contains(p.id) && (p.day <= DayRecord.Day || p.lead)) list.Add(p);

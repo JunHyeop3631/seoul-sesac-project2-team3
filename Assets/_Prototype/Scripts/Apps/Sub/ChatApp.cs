@@ -67,7 +67,7 @@ namespace Game.Prototype
 
         static ChatTarget Find(string id)
         {
-            var db = ProtoGame.I.Db;
+            var db = ProtoGame.I.Context.Db;
             if (db.chats != null) foreach (var c in db.chats) if (c.id == id) return c;
             return null;
         }
@@ -79,7 +79,7 @@ namespace Game.Prototype
         void BuildRooms()
         {
             for (int i = rooms.childCount - 1; i >= 0; i--) Object.Destroy(rooms.GetChild(i).gameObject);
-            var db = ProtoGame.I.Db;
+            var db = ProtoGame.I.Context.Db;
             if (db.chats == null) return;
             foreach (var c in db.chats)
             {
@@ -123,7 +123,7 @@ namespace Game.Prototype
             bg.rectTransform.Fill();
             var t = Win98.Label(profileBox, "가짜 프로필을 고르세요. 상대 취향에 맞을수록 처음부터 호감이 높다.", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
             t.rectTransform.TopBand(6, 34, 6, 6);
-            var list = ProtoGame.I.Db.romanceProfiles ?? new[] { "제임스|미군 의사|시리아 파병 중. 곧 한국에 갑니다" };
+            var list = ProtoGame.I.Context.Db.romanceProfiles ?? new[] { "제임스|미군 의사|시리아 파병 중. 곧 한국에 갑니다" };
             float y = 44;
             foreach (var p in list)
             {
@@ -208,7 +208,7 @@ namespace Game.Prototype
 
         static string MoneyLine(ChatTarget c)
         {
-            string amount = ProtoGame.Won(c.amount);
+            string amount = Money.Won(c.amount);
             switch (c.kind)
             {
                 case "family": return $"엄마 급해 ㅠㅠ 지금 {amount}만 이 계좌로 보내줘. 폰 고치면 바로 갚을게";
@@ -228,7 +228,7 @@ namespace Game.Prototype
             if (c.hate != null) foreach (var w in c.hate) if (!string.IsNullOrEmpty(w) && text.Contains(w)) d -= 12f;
             if (c.kind == "family" && !string.IsNullOrEmpty(c.personaId))
             {
-                var p = ProtoGame.I.Db.FindById(c.personaId);
+                var p = ProtoGame.I.Context.Db.FindById(c.personaId);
                 if (p != null)
                 {
                     if (!string.IsNullOrEmpty(p.familyCall) && text.Contains(p.familyCall)) d += 5f;
@@ -281,10 +281,10 @@ namespace Game.Prototype
                 if (p.pay && !s.done)
                 {
                     s.done = true;
-                    s.lines.Add($"sys|{ProtoGame.Won(c.amount)} 입금됨");
-                    if (p.room == current) AddBubble($"sys|{ProtoGame.Won(c.amount)} 입금됨");
+                    s.lines.Add($"sys|{Money.Won(c.amount)} 입금됨");
+                    if (p.room == current) AddBubble($"sys|{Money.Won(c.amount)} 입금됨");
                     MuleAccount.I?.Deposit(c.name, "chat_" + c.id, c.amount, 0.25f, c.aftermath);
-                    Watch.Log($"톡톡 '{c.name}' 송금 {ProtoGame.Won(c.amount)}");
+                    Watch.Log($"톡톡 '{c.name}' 송금 {Money.Won(c.amount)}");
                     BuildRooms();
                 }
                 UpdateTrust();

@@ -265,7 +265,7 @@ namespace Game.Prototype
 
         void OnTransfer(string code, long amount)
         {
-            AddLine(false, $"[입금 대기 {ProtoGame.Won(amount)}. 승인번호를 송금 확인 창에 입력]");
+            AddLine(false, $"[입금 대기 {Money.Won(amount)}. 승인번호를 송금 확인 창에 입력]");
         }
 
         void OnInfo(string info) => AddLine(false, $"[확인된 정보: {info}]");

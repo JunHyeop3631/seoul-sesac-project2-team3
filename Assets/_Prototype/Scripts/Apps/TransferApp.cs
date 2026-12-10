@@ -60,7 +60,7 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            var p = ProtoGame.I.Pending;
+            var p = ProtoGame.I.Context.Transfers.Pending;
             if (p == null)
             {
                 pending.text = "입금 대기 없음";
@@ -70,7 +70,7 @@ namespace Game.Prototype
             }
             else
             {
-                pending.text = $"입금 대기 1건\n<b>{p.victim.name}</b>  {p.victim.bank}  <b>{ProtoGame.Won(p.amount)}</b>";
+                pending.text = $"입금 대기 1건\n<b>{p.victim.name}</b>  {p.victim.bank}  <b>{Money.Won(p.amount)}</b>";
                 pending.color = Win98.Ink;
                 code.interactable = true;
                 confirm.interactable = true;
@@ -79,20 +79,20 @@ namespace Game.Prototype
 
         public void Confirm()
         {
-            var p = ProtoGame.I.Pending;
+            var p = ProtoGame.I.Context.Transfers.Pending;
             if (p == null) return;
             if (code.text.Trim() == p.code)
             {
-                ProtoGame.I.Pending = null;
+                ProtoGame.I.Context.Transfers.Pending = null;
                 if (p.victim != null) DayRecord.Paid.Add(p.victim.id);   // 송금한 사람은 다음 날 다시 받지 않음
                 // 2일차부터는 대포통장에 머문다(서브 4장). 계좌 관리 앱에서 옮겨야 실적
                 var v = p.victim;
                 float report = Campaign.Crackdown ? 0.5f : 0.3f;
                 if (MuleAccount.I != null) MuleAccount.I.Deposit(v != null ? v.name : "?", v != null ? v.id : "", p.amount, report, v?.aftermath);
-                else ProtoGame.I.AddSuccess(ProtoGame.I.Player, p.amount);
-                Watch.Log($"입금 확인 {v?.name} {ProtoGame.Won(p.amount)}");
-                result.text = MuleAccount.Active ? $"입금 확인. {ProtoGame.Won(p.amount)}이 대포통장에 들어옴. 계좌 관리에서 옮길 것"
-                                                 : $"입금 확인 완료. {ProtoGame.Won(p.amount)}이 실적에 반영됨";
+                else ProtoGame.I.Context.Scores.AddSuccess(ProtoGame.I.Context.Scores.Player, p.amount);
+                Watch.Log($"입금 확인 {v?.name} {Money.Won(p.amount)}");
+                result.text = MuleAccount.Active ? $"입금 확인. {Money.Won(p.amount)}이 대포통장에 들어옴. 계좌 관리에서 옮길 것"
+                                                 : $"입금 확인 완료. {Money.Won(p.amount)}이 실적에 반영됨";
                 result.color = Win98.Hex(0x006400);
                 code.text = "";
                 fails = 0;
@@ -111,7 +111,7 @@ namespace Game.Prototype
         // 캡처 스크립트용: 대기 중인 번호를 그대로 넣는다.
         public void DebugFill()
         {
-            if (ProtoGame.I.Pending != null) code.text = ProtoGame.I.Pending.code;
+            if (ProtoGame.I.Context.Transfers.Pending != null) code.text = ProtoGame.I.Context.Transfers.Pending.code;
         }
     }
 }

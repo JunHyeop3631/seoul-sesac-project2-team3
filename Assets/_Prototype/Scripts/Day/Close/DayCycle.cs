@@ -22,22 +22,22 @@ namespace Game.Prototype
         void Start()
         {
             AudioListener.volume = ProtoSettings.Master;
-            ProtoGame.I.DayEnded += OnDayEnded;
-            ProtoGame.I.Success += OnSuccess;
+            ProtoGame.I.Context.Clock.DayEnded += OnDayEnded;
+            ProtoGame.I.Context.Scores.Success += OnSuccess;
             // 전날 처분된 자리는 비워 둔다(의자만 남음)
             foreach (var name in DayRecord.Removed) HideSeat(name);
         }
 
         void OnDestroy()
         {
-            if (ProtoGame.I != null) { ProtoGame.I.DayEnded -= OnDayEnded; ProtoGame.I.Success -= OnSuccess; }
+            if (ProtoGame.I != null) { ProtoGame.I.Context.Clock.DayEnded -= OnDayEnded; ProtoGame.I.Context.Scores.Success -= OnSuccess; }
         }
 
         void Update()
         {
             var kb = Keyboard.current;
             // 개발용: 17:58 로 건너뛰기
-            if (kb != null && kb.f9Key.wasPressedThisFrame && !ended) ProtoGame.I.SkipTo(17 * 60 + 58);
+            if (kb != null && kb.f9Key.wasPressedThisFrame && !ended) ProtoGame.I.Context.Clock.SkipTo(17 * 60 + 58);
             // 개발용: F10 다음 날로 바로(평가 없이), F11 위험도 +20
             if (kb != null && kb.f10Key.wasPressedThisFrame && !leaving && DayRecord.Day < DayRecord.LastDay) { DayRecord.Day++; ReloadScene(); }
             if (kb != null && kb.f11Key.wasPressedThisFrame) Campaign.AddRisk(20f, "개발용");
@@ -62,10 +62,10 @@ namespace Game.Prototype
         }
 
         // 할당량을 넘긴 송금이 들어오면 퇴근 창을 띄운다(통화가 끝난 뒤)
-        void OnSuccess(ProtoGame.Agent a, long amount)
+        void OnSuccess(Agent a, long amount)
         {
-            var g = ProtoGame.I;
-            if (!a.isPlayer || ended || g.DayOver || g.Player.amount < g.Quota) return;
+            var g = ProtoGame.I.Context;
+            if (!a.isPlayer || ended || g.Clock.DayOver || g.Scores.Player.amount < g.Scores.Quota) return;
             StartCoroutine(OfferLeave());
         }
 
@@ -74,7 +74,7 @@ namespace Game.Prototype
             yield return new WaitForSeconds(1.5f);
             var call = CallController.I;
             while (call != null && (call.Phase == CallPhase.Ringing || call.Phase == CallPhase.InCall)) yield return null;
-            if (ended || ProtoGame.I.DayOver) yield break;
+            if (ended || ProtoGame.I.Context.Clock.DayOver) yield break;
             Win98Desktop.I?.Open<LeaveApp>();
         }
 
@@ -101,18 +101,18 @@ namespace Game.Prototype
                 if (playerKilled) yield break;
             }
 
-            var g = ProtoGame.I;
+            var g = ProtoGame.I.Context;
             // 대포통장에 남은 돈은 밤사이 지급정지로 묶임(서브 7장)
             LostTonight = MuleAccount.I != null ? MuleAccount.I.FreezeLeftovers() : 0;
-            bool met = g.Player.amount >= g.Quota;
+            bool met = g.Scores.Player.amount >= g.Scores.Quota;
             DayRecord.LastMet = met;
             if (!met) DayRecord.Warnings++;
-            if (g.Player.amount >= g.Quota * 12 / 10) DayRecord.OverDays++;   // 충성 엔딩 조건(서브 6장)
+            if (g.Scores.Player.amount >= g.Scores.Quota * 12 / 10) DayRecord.OverDays++;   // 충성 엔딩 조건(서브 6장)
             BossScript.I?.DayEnd(met, DayRecord.Warnings);
-            if (met && g.Ranked().IndexOf(g.Player) < 3) BossScript.I?.PostLine(b => b.perk);   // 상위권 특권(서브 8장)
+            if (met && g.Scores.Ranked().IndexOf(g.Scores.Player) < 3) BossScript.I?.PostLine(b => b.perk);   // 상위권 특권(서브 8장)
             Campaign.AddRisk(-10f, "하루 끝");
-            if (Campaign.CheckGraduation(DayRecord.Total + g.Player.amount)) BossScript.I?.PostLine(b => b.gradRaise);
-            Watch.Log($"퇴근. 실적 {ProtoGame.Won(g.Player.amount)} / {ProtoGame.Won(g.Quota)}");
+            if (Campaign.CheckGraduation(DayRecord.Total + g.Scores.Player.amount)) BossScript.I?.PostLine(b => b.gradRaise);
+            Watch.Log($"퇴근. 실적 {Money.Won(g.Scores.Player.amount)} / {Money.Won(g.Scores.Quota)}");
 
             yield return new WaitForSeconds(resultDelay);
             if (DayRecord.Warnings >= DayRecord.MaxWarnings)
@@ -129,7 +129,7 @@ namespace Game.Prototype
                 yield break;
             }
             awaitingNext = true;
-            DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Player.amount);
+            DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Scores.Player.amount);
             Win98Desktop.I?.Open<DayEndApp>();
             // 장비 주문은 퇴근 뒤 실장님 메신저로만(서브 10장)
             if (DayRecord.Day >= 1)
@@ -145,7 +145,7 @@ namespace Game.Prototype
         {
             if (leaving) return;
             DayRecord.Day++;
-            DayRecord.Total += ProtoGame.I.Player.amount;
+            DayRecord.Total += ProtoGame.I.Context.Scores.Player.amount;
             Reload();
         }
 
@@ -173,8 +173,8 @@ namespace Game.Prototype
 
         IEnumerator CullRoutine()
         {
-            var g = ProtoGame.I;
-            var ranked = g.Ranked();
+            var g = ProtoGame.I.Context;
+            var ranked = g.Scores.Ranked();
             if (ranked.Count == 0) yield break;
             var last = ranked[ranked.Count - 1];
 
@@ -201,7 +201,7 @@ namespace Game.Prototype
             StartCoroutine(Deafen(0.22f, 5f));
 
             yield return new WaitForSeconds(1.8f);
-            g.RemoveAgent(last);
+            g.Scores.RemoveAgent(last);
             yield return new WaitForSeconds(3f);
         }
 
@@ -330,7 +330,7 @@ namespace Game.Prototype
         // 데이터의 동료 순서와 씬의 동료 자리 순서를 맞춰 머리 위치를 찾는다
         static Transform CoworkerHead(string name)
         {
-            var db = ProtoGame.I != null ? ProtoGame.I.Db : null;
+            var db = ProtoGame.I != null ? ProtoGame.I.Context.Db : null;
             var spots = ProtoAudio.I != null ? ProtoAudio.I.coworkerSpots : null;
             if (db?.coworkers == null || spots == null) return null;
             for (int i = 0; i < db.coworkers.Length && i < spots.Length; i++)
@@ -359,10 +359,10 @@ namespace Game.Prototype
             bg.GetComponent<Image>().color = Color.black;
             ((RectTransform)bg.transform).Fill();
 
-            var g = ProtoGame.I;
-            long total = DayRecord.Total + g.Player.amount;
+            var g = ProtoGame.I.Context;
+            long total = DayRecord.Total + g.Scores.Player.amount;
             Text(go.transform, "근무 기록 종료", 44, new Color(0.78f, 0.78f, 0.78f), 40);
-            Text(go.transform, $"{DayRecord.Day}일 근무   누적 실적 {ProtoGame.Won(total)}", 24, new Color(0.5f, 0.5f, 0.5f), -30);
+            Text(go.transform, $"{DayRecord.Day}일 근무   누적 실적 {Money.Won(total)}", 24, new Color(0.5f, 0.5f, 0.5f), -30);
             var hint = Text(go.transform, "아무 키나 누르면 처음부터", 20, new Color(0.35f, 0.35f, 0.35f), -160);
 
             CallController.I?.HangUp();

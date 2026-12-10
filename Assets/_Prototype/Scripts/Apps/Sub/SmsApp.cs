@@ -54,7 +54,7 @@ namespace Game.Prototype
         public override void OnOpened()
         {
             for (int i = templates.childCount - 1; i >= 0; i--) Object.Destroy(templates.GetChild(i).gameObject);
-            var db = ProtoGame.I.Db;
+            var db = ProtoGame.I.Context.Db;
             if (db.sms != null)
                 foreach (var t in db.sms)
                 {

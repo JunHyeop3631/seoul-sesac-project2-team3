@@ -54,7 +54,7 @@ namespace Game.Prototype
         public override void OnOpened()
         {
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
-            var db = ProtoGame.I.Db;
+            var db = ProtoGame.I.Context.Db;
             int n = 0;
             if (db.trash != null && DayRecord.Day >= 2)
                 foreach (var f in db.trash)

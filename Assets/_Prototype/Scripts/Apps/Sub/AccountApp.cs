@@ -69,7 +69,7 @@ namespace Game.Prototype
         {
             dirty = false;
             var m = MuleAccount.I;
-            head.text = $"농협 {NumberToday}  명의 {HolderToday}\n대기 {ProtoGame.Won(m != null ? m.Waiting : 0)}   위험도 {DayRecord.RiskWord}";
+            head.text = $"농협 {NumberToday}  명의 {HolderToday}\n대기 {Money.Won(m != null ? m.Waiting : 0)}   위험도 {DayRecord.RiskWord}";
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
             if (m == null || m.Entries.Count == 0)
             {
@@ -86,10 +86,10 @@ namespace Game.Prototype
         {
             var row = Win98.Rect(list, "Row");
             row.Layout(24);
-            float mins = ProtoGame.I.Minutes - e.arrived;
+            float mins = ProtoGame.I.Context.Clock.Minutes - e.arrived;
             string state = e.moved ? "<color=#008000>옮김</color>" : e.frozen ? "<color=#B00000>지급정지</color>"
                 : mins > MuleAccount.LingerMinutes ? $"<color=#B00000>{Mathf.FloorToInt(mins)}분 경과</color>" : $"{Mathf.FloorToInt(mins)}분 경과";
-            var t = Win98.Label(row, $"{e.from}   {ProtoGame.Won(e.amount)}   {state}", Win98.Size, Win98.Ink);
+            var t = Win98.Label(row, $"{e.from}   {Money.Won(e.amount)}   {state}", Win98.Size, Win98.Ink);
             t.rectTransform.Fill(2, 4, 80, 0);
             t.richText = true;
             if (!e.moved && !e.frozen)
@@ -109,7 +109,7 @@ namespace Game.Prototype
             if (MuleAccount.I != null && MuleAccount.I.Move(e))
             {
                 ProtoSfx.Play("transfer_ok", 0.7f);
-                Watch.Log($"대포통장 {ProtoGame.Won(e.amount)} 이체");
+                Watch.Log($"대포통장 {Money.Won(e.amount)} 이체");
             }
             dirty = true;
         }

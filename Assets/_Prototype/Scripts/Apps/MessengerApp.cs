@@ -32,7 +32,7 @@ namespace Game.Prototype
             log = Win98.ScrollList(body, out scroll, Win98.Field, 4, 6);
             ((RectTransform)log.parent.parent).Fill(0, 26, 0, 30);
 
-            var replies = ProtoGame.I.Db.boss?.replies ?? new[] { "네" };
+            var replies = ProtoGame.I.Context.Db.boss?.replies ?? new[] { "네" };
             float x = 0;
             foreach (var r in replies)
             {

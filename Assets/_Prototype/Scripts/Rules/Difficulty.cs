@@ -16,7 +16,7 @@ namespace Game.Prototype
         {
             get
             {
-                int n = ProtoGame.I != null && ProtoGame.I.Player != null ? ProtoGame.I.Player.count : 0;
+                int n = ProtoGame.I != null && ProtoGame.I.Context.Scores.Player != null ? ProtoGame.I.Context.Scores.Player.count : 0;
                 return n <= 0 ? Easy : n <= 2 ? Normal : Hard;
             }
         }

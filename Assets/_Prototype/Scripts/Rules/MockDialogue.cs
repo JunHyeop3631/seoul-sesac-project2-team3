@@ -60,7 +60,7 @@ namespace Game.Prototype
             foreach (var c in LineClassifier.CluesIn(line, p))
             {
                 if (s.UsedClues.Contains(c.id) || used.Contains(c.id)) continue;
-                if (ProtoGame.I != null && !ProtoGame.I.Clues.Contains(c.id)) continue; // 플레이어가 아직 모르는 정보
+                if (ProtoGame.I != null && !ProtoGame.I.Context.Clues.Knows(c.id)) continue; // 플레이어가 아직 모르는 정보
                 used.Add(c.id);
                 r.ClueBonus += 12f;
                 dM += loanScheme ? 3f : -4f;

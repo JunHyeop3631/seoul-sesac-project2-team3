@@ -441,7 +441,7 @@ namespace Game.Prototype
 
         void Update()
         {
-            if (ProtoGame.I != null && clock != null) clock.text = ProtoGame.I.ClockText;
+            if (ProtoGame.I != null && clock != null) clock.text = ProtoGame.I.Context.Clock.ClockText;
 
             blink += Time.unscaledDeltaTime;
             bool on = Mathf.Repeat(blink, 1f) < 0.5f;

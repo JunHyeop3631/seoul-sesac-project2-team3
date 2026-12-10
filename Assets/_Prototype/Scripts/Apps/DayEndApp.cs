@@ -46,12 +46,12 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            var g = ProtoGame.I;
-            var ranked = g.Ranked();
-            int rank = ranked.IndexOf(g.Player) + 1;
+            var g = ProtoGame.I.Context;
+            var ranked = g.Scores.Ranked();
+            int rank = ranked.IndexOf(g.Scores.Player) + 1;
             head.text = $"{DayRecord.Day}일차 근무 종료";
-            values.text = $"{ProtoGame.Won(g.Player.amount)}\n{ProtoGame.Won(g.Quota)}\n{g.Player.count}건\n{rank}위 / {ranked.Count}명\n" +
-                          $"{(DayCycle.LostTonight > 0 ? "-" + ProtoGame.Won(DayCycle.LostTonight) : "없음")}\n{ProtoGame.Won(DayRecord.Cut)}\n{DayRecord.RiskWord}";
+            values.text = $"{Money.Won(g.Scores.Player.amount)}\n{Money.Won(g.Scores.Quota)}\n{g.Scores.Player.count}건\n{rank}위 / {ranked.Count}명\n" +
+                          $"{(DayCycle.LostTonight > 0 ? "-" + Money.Won(DayCycle.LostTonight) : "없음")}\n{Money.Won(DayRecord.Cut)}\n{DayRecord.RiskWord}";
             if (DayRecord.LastMet)
             {
                 result.text = "할당량 달성";

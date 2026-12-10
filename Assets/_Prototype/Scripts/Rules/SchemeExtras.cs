@@ -98,7 +98,7 @@ namespace Game.Prototype
 
         static void CardRelay(CallState s, string line, ref Result res, StringBuilder said, bool mock)
         {
-            var doc = ProtoGame.I.Db.FindScript(SchemeRules.Card);
+            var doc = ProtoGame.I.Context.Db.FindScript(SchemeRules.Card);
             int role = LineClassifier.DetectRole(line, doc);
             if (role < 0 || role == s.RoleIndex) return;
             string[] names = doc.roles ?? new[] { "배송원", "카드사 고객센터", "수사관" };

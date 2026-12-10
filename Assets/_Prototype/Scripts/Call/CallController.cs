@@ -125,7 +125,7 @@ namespace Game.Prototype
         public void Dial(string number)
         {
             if (Phase == CallPhase.Ringing || Phase == CallPhase.InCall) return;
-            if (ProtoGame.I != null && ProtoGame.I.DayOver)
+            if (ProtoGame.I != null && ProtoGame.I.Context.Clock.DayOver)
             {
                 CallEvents.RaiseLine(false, "[퇴근 시간이 지나 전화를 걸 수 없음]");
                 return;
@@ -143,7 +143,7 @@ namespace Game.Prototype
             }
             StopAllCoroutines();
             var digits = ProtoDatabase.Digits(number);
-            var p = ProtoGame.I.Db.FindByPhone(digits);
+            var p = ProtoGame.I.Context.Db.FindByPhone(digits);
             // 서브 7장: 같은 번호로 하루 10통을 넘기면 통마다 위험도 +2
             dialCounts.TryGetValue(digits, out int n);
             dialCounts[digits] = ++n;
@@ -163,7 +163,7 @@ namespace Game.Prototype
                 End("없는 번호");
                 yield break;
             }
-            if (p == ProtoGame.I.Db.predecessor)
+            if (p == ProtoGame.I.Context.Db.predecessor)
             {
                 // 전임자 번호(서브 5장): 아무도 받지 않는다
                 yield return new WaitForSeconds(6f);
@@ -438,7 +438,7 @@ namespace Game.Prototype
                 int found = 0;
                 foreach (var id in r.UsedClues)
                 {
-                    if (ProtoGame.I.Clues.Contains(id)) { s.UsedClues.Add(id); found++; }
+                    if (ProtoGame.I.Context.Clues.Knows(id)) { s.UsedClues.Add(id); found++; }
                 }
                 if (found < r.UsedClues.Length)
                     dT -= r.ClueBonus * (r.UsedClues.Length - found) / r.UsedClues.Length;
@@ -474,9 +474,9 @@ namespace Game.Prototype
             {
                 // 송금은 모듈이 응했다고 하고, 게임 규칙도 통과해야 인정한다.
                 bool gate = s.Trust >= StageRules.Transfer(s.Tier) || (s.Panic && s.Trust >= StageRules.PanicTransfer(s.Tier));
-                if (r.Action == VictimAction.Comply && gate && !string.IsNullOrEmpty(s.PendingCode) && ProtoGame.I.Pending == null)
+                if (r.Action == VictimAction.Comply && gate && !string.IsNullOrEmpty(s.PendingCode) && ProtoGame.I.Context.Transfers.Pending == null)
                 {
-                    ProtoGame.I.Pending = new ProtoGame.PendingTransfer { code = s.PendingCode, amount = s.Persona.amount, victim = s.Persona };
+                    ProtoGame.I.Context.Transfers.Pending = new PendingTransfer { code = s.PendingCode, amount = s.Persona.amount, victim = s.Persona };
                     CallEvents.RaiseTransfer(s.PendingCode, s.Persona.amount);
                 }
             }

@@ -12,7 +12,7 @@ namespace Game.Prototype
         public static void Log(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            string time = ProtoGame.I != null ? ProtoGame.I.ClockText : "";
+            string time = ProtoGame.I != null ? ProtoGame.I.Context.Clock.ClockText : "";
             Entries.Add($"{DayRecord.Day}일차 {time}  상담원 19번  {text}");
             if (Entries.Count > 400) Entries.RemoveAt(0);
             Changed?.Invoke();
