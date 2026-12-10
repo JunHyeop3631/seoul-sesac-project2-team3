@@ -54,7 +54,7 @@ namespace Game.Prototype
             var endings = Attach<Endings>(go);
             var callLog = Attach<CallLogWriter>(go);
             var kidnap = Attach<KidnapTimer>(go);
-            Attach<FrontEnd>(go);
+            Attach<FrontEnd>(go).Init(clock, pause, endings, context.Reloader, context.Settings, desktop);
 
             // 붙인 것들과 씬 객체를 서로 이어 준다
             context.Endings = endings;
