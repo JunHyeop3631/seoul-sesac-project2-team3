@@ -7,6 +7,17 @@ namespace Game.Prototype
     // 업무 메신저: 실장님과의 대화창. 플레이어는 정해진 답만 고를 수 있다.
     public class MessengerApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+        readonly IBossFeed boss;
+        readonly INotifier notifier;
+
+        public MessengerApp(ProtoDatabase db, IBossFeed boss, INotifier notifier)
+        {
+            this.db = db;
+            this.boss = boss;
+            this.notifier = notifier;
+        }
+
         public override string Id => "messenger";
         public override string Title => "메신저";
         public override string IconKey => "messenger";
@@ -32,7 +43,7 @@ namespace Game.Prototype
             log = Win98.ScrollList(body, out scroll, Win98.Field, 4, 6);
             ((RectTransform)log.parent.parent).Fill(0, 26, 0, 30);
 
-            var replies = ProtoGame.I.Context.Db.boss?.replies ?? new[] { "네" };
+            var replies = db.boss?.replies ?? new[] { "네" };
             float x = 0;
             foreach (var r in replies)
             {
@@ -52,23 +63,23 @@ namespace Game.Prototype
         // 실장님이 새로 말을 걸었을 때만 한 번 대답할 수 있다
         bool CanReply()
         {
-            var log = BossScript.I != null ? BossScript.I.Log : null;
+            var log = boss != null ? boss.Log : null;
             return log != null && log.Count > 0 && log[log.Count - 1].fromBoss;
         }
 
         void Reply(string text)
         {
             if (!CanReply()) return;
-            BossScript.I.Post(text, false);
+            boss.Post(text, false);
         }
 
         public override void Tick()
         {
-            if (!hooked && BossScript.I != null)
+            if (!hooked && boss != null)
             {
                 hooked = true;
-                foreach (var m in BossScript.I.Log) Add(m);
-                BossScript.I.Posted += OnPosted;
+                foreach (var m in boss.Log) Add(m);
+                boss.Posted += OnPosted;
             }
             if (scrollPending)
             {
@@ -82,20 +93,20 @@ namespace Game.Prototype
 
         public override void Dispose()
         {
-            if (hooked && BossScript.I != null) BossScript.I.Posted -= OnPosted;
+            if (hooked && boss != null) boss.Posted -= OnPosted;
         }
 
-        void OnPosted(BossScript.Message m)
+        void OnPosted(BossMessage m)
         {
             Add(m);
             if (m.fromBoss)
             {
                 RequestAttention();
-                if (!Window.Visible || Desktop.Focused != Window) Desktop.ShowBalloon("실장님", m.text);
+                if (!Window.Visible || Desktop.Focused != Window) notifier.ShowBalloon("실장님", m.text);
             }
         }
 
-        void Add(BossScript.Message m)
+        void Add(BossMessage m)
         {
             shownCount++;
             string who = m.fromBoss ? "실장님" : "나";

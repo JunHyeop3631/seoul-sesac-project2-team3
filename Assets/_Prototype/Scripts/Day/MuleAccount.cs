@@ -8,28 +8,21 @@ namespace Game.Prototype
     // 대포통장(서브 4장 계좌 관리, 7장 지급정지).
     // 2일차부터 받은 돈은 바로 실적이 되지 않고 이 통장에 머문다. 계좌 관리 앱에서 옮겨야 실적으로 인정된다.
     // 오래 두면 위험도가 오르고, 피해자가 신고하면 그 돈이 묶인다.
-    public class MuleAccount : MonoBehaviour
+    public class MuleAccount : MonoBehaviour, IMuleAccount
     {
         public static MuleAccount I { get; private set; }
 
-        public class Entry
-        {
-            public string from;
-            public string victimId;
-            public long amount;
-            public float arrived;     // 게임 분
-            public float freezeAt;    // 게임 분. 0 이하면 신고 안 함
-            public bool riskApplied, frozen, moved;
-        }
-
-        public readonly List<Entry> Entries = new List<Entry>();
+        public readonly List<MuleEntry> Entries = new List<MuleEntry>();
+        IReadOnlyList<MuleEntry> IMuleAccount.Entries => Entries;
         public event Action Changed;
-        public event Action<Entry> Frozen;
+        public event Action<MuleEntry> Frozen;
 
         public const float LingerMinutes = 60f;   // 게임 시간 1시간 넘게 두면 위험도 +5
         public const long BigAmount = 30_000_000; // 한 번에 3,000만 원 넘게 받으면 위험도 +5
 
         public static bool Active => Campaign.AppUnlocked("account");
+        bool IMuleAccount.Active => Active;
+        float IMuleAccount.LingerMinutes => LingerMinutes;
 
         void Awake() => I = this;
 
@@ -44,7 +37,7 @@ namespace Game.Prototype
                 ProtoGame.I.Context.Scores.AddSuccess(ProtoGame.I.Context.Scores.Player, amount);
                 return;
             }
-            var e = new Entry { from = from, victimId = victimId, amount = amount, arrived = ProtoGame.I.Context.Clock.Minutes };
+            var e = new MuleEntry { from = from, victimId = victimId, amount = amount, arrived = ProtoGame.I.Context.Clock.Minutes };
             if (Random.value < reportChance) e.freezeAt = e.arrived + Random.Range(25f, 90f);
             Entries.Add(e);
             ProtoSfx.Play("notify", 0.6f);
@@ -54,7 +47,7 @@ namespace Game.Prototype
             Changed?.Invoke();
         }
 
-        public bool Move(Entry e)
+        public bool Move(MuleEntry e)
         {
             if (e == null || e.moved || e.frozen) return false;
             e.moved = true;
@@ -84,7 +77,7 @@ namespace Game.Prototype
             }
         }
 
-        void Freeze(Entry e, string why)
+        void Freeze(MuleEntry e, string why)
         {
             e.frozen = true;
             foreach (var v in DayRecord.Victims) if (v.id == e.victimId && v.amount == e.amount) v.frozen = true;

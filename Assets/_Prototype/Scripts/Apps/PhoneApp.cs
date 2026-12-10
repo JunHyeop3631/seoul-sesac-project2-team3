@@ -7,6 +7,21 @@ namespace Game.Prototype
     // 상담 전화 프로그램: 번호 입력, 다이얼, 통화 기록, 말하기, 상대 반응 분석(신뢰도, 기분, 단계).
     public class PhoneApp : ProtoApp
     {
+        readonly ICallLine calls;
+        readonly IVoiceLinkStatus voice;
+        readonly IKidnapClock kidnap;
+        readonly IEvidenceCollector evidence;
+        readonly INotifier notifier;
+
+        public PhoneApp(ICallLine calls, IVoiceLinkStatus voice, IKidnapClock kidnap, IEvidenceCollector evidence, INotifier notifier)
+        {
+            this.calls = calls;
+            this.voice = voice;
+            this.kidnap = kidnap;
+            this.evidence = evidence;
+            this.notifier = notifier;
+        }
+
         public override string Id => "phone";
         public override string Title => "상담 전화";
         public override string IconKey => "phone";
@@ -57,7 +72,7 @@ namespace Game.Prototype
             callButton = Win98.Button(body, "통화", Dial, Win98.Size, true);
             callButton.GetComponent<RectTransform>().TL(0, 154, 62, 26);
             callButton.GetComponentInChildren<TextMeshProUGUI>().color = Win98.Hex(0x006400);
-            hangButton = Win98.Button(body, "끊기", () => CallController.I.HangUp(), Win98.Size, true);
+            hangButton = Win98.Button(body, "끊기", () => calls.HangUp(), Win98.Size, true);
             hangButton.GetComponent<RectTransform>().TL(70, 154, 62, 26);
             hangButton.GetComponentInChildren<TextMeshProUGUI>().color = Win98.Hex(0xA00000);
 
@@ -113,7 +128,7 @@ namespace Game.Prototype
             CallEvents.InfoRevealed += OnInfo;
             CallEvents.SchemeChanged += OnScheme;
             CallEvents.HoldChanged += OnHold;
-            say.onValueChanged.AddListener(v => CallController.PlayerComposing = !string.IsNullOrWhiteSpace(v));
+            say.onValueChanged.AddListener(v => calls.PlayerComposing = !string.IsNullOrWhiteSpace(v));
         }
 
         public override void Dispose()
@@ -156,7 +171,7 @@ namespace Game.Prototype
         void Press(char k)
         {
             CallEvents.RaiseKey(k);
-            if (CallController.I.Phase == CallPhase.InCall) return;
+            if (calls.Phase == CallPhase.InCall) return;
             if (k == '*' || k == '#') return;
             var d = ProtoDatabase.Digits(number.text) + k;
             if (d.Length > 11) return;
@@ -166,7 +181,7 @@ namespace Game.Prototype
         void Dial()
         {
             if (string.IsNullOrWhiteSpace(number.text)) return;
-            CallController.I.Dial(number.text);
+            calls.Dial(number.text);
         }
 
         // 자동 캡처용: 입력칸에 글을 넣고 커서를 맨 끝에 둔다
@@ -180,10 +195,10 @@ namespace Game.Prototype
         void Speak()
         {
             var text = say.text;
-            if (CallController.I.Speak(text))
+            if (calls.Speak(text))
             {
                 say.text = "";
-                CallController.PlayerComposing = false;
+                calls.PlayerComposing = false;
             }
             say.ActivateInputField();
         }
@@ -192,7 +207,7 @@ namespace Game.Prototype
 
         void Refresh(CallPhase p)
         {
-            var cc = CallController.I;
+            var cc = calls;
             bool live = p == CallPhase.Ringing || p == CallPhase.InCall;
             callButton.interactable = !live;
             hangButton.interactable = live;
@@ -234,7 +249,7 @@ namespace Game.Prototype
 
         void ShowStage()
         {
-            var st = CallController.I != null ? CallController.I.State : null;
+            var st = calls != null ? calls.State : null;
             if (st == null || !SchemeRules.HasScript(st.Scheme)) { stage.text = ""; return; }
             int s = st.Stage;
             if (s >= 1 && s < StageRules.Names.Length) stage.text = $"{s}단계  {StageRules.Names[s]}";
@@ -242,7 +257,7 @@ namespace Game.Prototype
 
         void OnHold(bool on)
         {
-            say.interactable = !on && CallController.I.Phase == CallPhase.InCall;
+            say.interactable = !on && calls.Phase == CallPhase.InCall;
             sayButton.interactable = say.interactable;
         }
 
@@ -259,8 +274,8 @@ namespace Game.Prototype
         {
             copyButton.gameObject.SetActive(false);
             if (lastPersona == null) return;
-            if (EvidenceApp.Collect("call_" + lastPersona.id, $"{DayRecord.Day}일차 {lastPersona.name} 통화 기록 사본"))
-                Desktop.ShowBalloon("전화", "통화 기록 사본을 몰래 저장했다.");
+            if (evidence.Collect("call_" + lastPersona.id, $"{DayRecord.Day}일차 {lastPersona.name} 통화 기록 사본"))
+                notifier.ShowBalloon("전화", "통화 기록 사본을 몰래 저장했다.");
         }
 
         void OnTransfer(string code, long amount)
@@ -292,7 +307,7 @@ namespace Game.Prototype
         {
             if (string.IsNullOrEmpty(text)) return;
             bool system = !player && text.StartsWith("[");
-            string who = player ? "나" : (CallController.I != null && CallController.I.State != null ? CallController.I.State.Persona.name : "상대");
+            string who = player ? "나" : (calls != null && calls.State != null ? calls.State.Persona.name : "상대");
             string body = system ? text : $"<b>{who}</b>  {text}";
             var color = system ? Win98.Shadow : player ? Win98.Navy : Win98.Ink;
             var t = Win98.Label(log, body, Win98.Size, color, false, TextAlignmentOptions.TopLeft, true);
@@ -323,7 +338,7 @@ namespace Game.Prototype
                 Canvas.ForceUpdateCanvases();
                 logScroll.verticalNormalizedPosition = 0f;
             }
-            var cc = CallController.I;
+            var cc = calls;
             if (cc == null) return;
             cap.text = DayRecord.NumberBlocked ? "통화 상태   <color=#B00000>발신 번호 차단됨</color>" : $"통화 상태   발신 {Campaign.MyNumber}";
             if (cc.Phase == CallPhase.InCall)
@@ -331,13 +346,13 @@ namespace Game.Prototype
                 int sec = Mathf.FloorToInt(cc.CallSeconds);
                 status.text = $"통화 중 {sec / 60:00}:{sec % 60:00}";
                 // 납치·협박형 제한 시간(서브 2장)
-                if (KidnapTimer.I != null && KidnapTimer.I.Running)
-                    status.text += $"   <color=#B00000>남은 시간 {Mathf.CeilToInt(KidnapTimer.I.Left)}초</color>";
-                var vs = cc.VoiceStatus;
+                if (kidnap != null && kidnap.Running)
+                    status.text += $"   <color=#B00000>남은 시간 {Mathf.CeilToInt(kidnap.Left)}초</color>";
+                var vs = voice.VoiceStatus;
                 if (cc.State != null && cc.State.OnHold) waiting.text = "상대가 자리를 비움";
                 else if (vs != null)
                 {
-                    waiting.text = cc.LastLatency > 0f ? $"{vs}   응답 {cc.LastLatency:0.0}초" : vs;
+                    waiting.text = voice.LastLatency > 0f ? $"{vs}   응답 {voice.LastLatency:0.0}초" : vs;
                 }
                 else if (cc.Busy)
                 {

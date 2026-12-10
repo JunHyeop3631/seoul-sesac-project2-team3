@@ -11,6 +11,7 @@ namespace Game.Prototype
         public string NoteText { get; private set; }
         public event Action<string, string> ClueAdded; // personaId, clueId
         public event Action NoteChanged;
+        public event Action<string> Searched;   // 첫 안내(메인 6-11)가 듣는다
 
         public ClueBook(string noteText)
         {
@@ -33,6 +34,8 @@ namespace Game.Prototype
             NoteText += line;
             NoteChanged?.Invoke();
         }
+
+        public void ReportSearch(string query) => Searched?.Invoke(query);
 
         // 메모장에서 직접 고친 내용
         public void SetNote(string text)

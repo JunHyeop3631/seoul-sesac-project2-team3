@@ -6,6 +6,15 @@ namespace Game.Prototype
     // 18시 평가가 끝나면 게임이 여는 창. 오늘 실적과 할당량, 경고 수를 보여 주고 다음 날로 넘긴다.
     public class DayEndApp : ProtoApp
     {
+        readonly IScoreboard scores;
+        readonly IDayClose dayClose;
+
+        public DayEndApp(IScoreboard scores, IDayClose dayClose)
+        {
+            this.scores = scores;
+            this.dayClose = dayClose;
+        }
+
         public override string Id => "dayend";
         public override string Title => "근무 종료";
         public override string IconKey => "transfer";
@@ -46,12 +55,11 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            var g = ProtoGame.I.Context;
-            var ranked = g.Scores.Ranked();
-            int rank = ranked.IndexOf(g.Scores.Player) + 1;
+            var ranked = scores.Ranked();
+            int rank = ranked.IndexOf(scores.Player) + 1;
             head.text = $"{DayRecord.Day}일차 근무 종료";
-            values.text = $"{Money.Won(g.Scores.Player.amount)}\n{Money.Won(g.Scores.Quota)}\n{g.Scores.Player.count}건\n{rank}위 / {ranked.Count}명\n" +
-                          $"{(DayCycle.LostTonight > 0 ? "-" + Money.Won(DayCycle.LostTonight) : "없음")}\n{Money.Won(DayRecord.Cut)}\n{DayRecord.RiskWord}";
+            values.text = $"{Money.Won(scores.Player.amount)}\n{Money.Won(scores.Quota)}\n{scores.Player.count}건\n{rank}위 / {ranked.Count}명\n" +
+                          $"{(dayClose.LostTonight > 0 ? "-" + Money.Won(dayClose.LostTonight) : "없음")}\n{Money.Won(DayRecord.Cut)}\n{DayRecord.RiskWord}";
             if (DayRecord.LastMet)
             {
                 result.text = "할당량 달성";
@@ -67,8 +75,7 @@ namespace Game.Prototype
         void NextDay()
         {
             ProtoSfx.Click();
-            var cycle = ProtoGame.I.GetComponent<DayCycle>();
-            if (cycle != null) cycle.NextDay();
+            if (dayClose != null) dayClose.NextDay();
         }
     }
 }

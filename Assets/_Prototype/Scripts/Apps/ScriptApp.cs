@@ -9,6 +9,13 @@ namespace Game.Prototype
     // 통화 중에는 플레이어 말에서 판정한 수법의 대본을 띄우고 지금 단계를 강조한다. 판정 전에는 강조하지 않음.
     public class ScriptApp : ProtoApp
     {
+        readonly ICallStatus calls;
+
+        public ScriptApp(ICallStatus calls)
+        {
+            this.calls = calls;
+        }
+
         public override string Id => "script";
         public override string Title => "대본";
         public override string IconKey => "script";
@@ -77,7 +84,7 @@ namespace Game.Prototype
             if (p == CallPhase.InCall)
             {
                 callScheme = null;
-                currentStage = CallController.I.State != null ? CallController.I.State.Stage : 0;
+                currentStage = calls.State != null ? calls.State.Stage : 0;
                 Redraw();
             }
             else if (p == CallPhase.Ended)

@@ -6,6 +6,13 @@ namespace Game.Prototype
     // 메모장: SNS에서 옮긴 단서가 쌓이고, 직접 적을 수도 있다.
     public class NotepadApp : ProtoApp
     {
+        readonly IClueBook clues;
+
+        public NotepadApp(IClueBook clues)
+        {
+            this.clues = clues;
+        }
+
         public override string Id => "notepad";
         public override string Title => "메모장";
         public override string IconKey => "notepad";
@@ -26,21 +33,21 @@ namespace Game.Prototype
             }
             field = Win98.Input(body, "", true);
             field.GetComponent<RectTransform>().Fill(0, 20, 0, 0);
-            field.text = ProtoGame.I.Context.Clues.NoteText;
-            field.onValueChanged.AddListener(v => ProtoGame.I.Context.Clues.SetNote(v));
-            ProtoGame.I.Context.Clues.NoteChanged += OnNote;
+            field.text = clues.NoteText;
+            field.onValueChanged.AddListener(v => clues.SetNote(v));
+            clues.NoteChanged += OnNote;
         }
 
         void OnNote()
         {
-            field.SetTextWithoutNotify(ProtoGame.I.Context.Clues.NoteText);
+            field.SetTextWithoutNotify(clues.NoteText);
             field.MoveTextEnd(false);
             RequestAttention();
         }
 
         public override void Dispose()
         {
-            if (ProtoGame.I != null) ProtoGame.I.Context.Clues.NoteChanged -= OnNote;
+            clues.NoteChanged -= OnNote;
         }
     }
 }

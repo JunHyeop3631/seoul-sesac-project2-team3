@@ -7,19 +7,13 @@ namespace Game.Prototype
 {
     // 실장님 업무 메신저. 이벤트마다 proto_data.json 의 boss 문장 중 하나를 보낸다.
     // 대사는 기획이 나중에 전부 다시 쓴다(반말 예정). 여기서는 흐름만 맞춘다.
-    public class BossScript : MonoBehaviour
+    public class BossScript : MonoBehaviour, IBossFeed
     {
         public static BossScript I { get; private set; }
 
-        public struct Message
-        {
-            public bool fromBoss;
-            public string time;
-            public string text;
-        }
-
-        public readonly List<Message> Log = new List<Message>();
-        public event Action<Message> Posted;
+        public readonly List<BossMessage> Log = new List<BossMessage>();
+        IReadOnlyList<BossMessage> IBossFeed.Log => Log;
+        public event Action<BossMessage> Posted;
 
         public float firstMessageDelay = 2.5f;
         public float idleSeconds = 150f;
@@ -46,7 +40,7 @@ namespace Game.Prototype
             if (guideHooked)
             {
                 if (Win98Desktop.I != null) Win98Desktop.I.AppOpened -= OnAppOpened;
-                BrowserApp.Searched -= OnSearched;
+                if (ProtoGame.I != null) ProtoGame.I.Context.Clues.Searched -= OnSearched;
                 CallEvents.TransferPromised -= OnPromised;
             }
         }
@@ -159,7 +153,7 @@ namespace Game.Prototype
             {
                 guideHooked = true;
                 if (Win98Desktop.I != null) Win98Desktop.I.AppOpened += OnAppOpened;
-                BrowserApp.Searched += OnSearched;
+                g.Clues.Searched += OnSearched;
                 g.Clues.ClueAdded += OnClue;
                 CallEvents.TransferPromised += OnPromised;
             }
@@ -216,7 +210,7 @@ namespace Game.Prototype
         public void Post(string text, bool fromBoss = true)
         {
             if (string.IsNullOrEmpty(text)) return;
-            var m = new Message { fromBoss = fromBoss, time = ProtoGame.I.Context.Clock.ClockText, text = text };
+            var m = new BossMessage { fromBoss = fromBoss, time = ProtoGame.I.Context.Clock.ClockText, text = text };
             Log.Add(m);
             Posted?.Invoke(m);
         }

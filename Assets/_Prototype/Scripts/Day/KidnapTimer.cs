@@ -4,7 +4,7 @@ namespace Game.Prototype
 {
     // 납치·협박형(서브 2장): 겁을 주는 순간부터 상대가 다른 폰으로 가족에게 연락을 시도한다.
     // 연락이 닿기 전에 송금을 받아 내지 못하면 상대가 끊고 신고한다.
-    public class KidnapTimer : MonoBehaviour
+    public class KidnapTimer : MonoBehaviour, IKidnapClock
     {
         public static KidnapTimer I { get; private set; }
         public float seconds = 80f;

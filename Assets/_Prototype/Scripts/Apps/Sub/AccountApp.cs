@@ -82,7 +82,7 @@ namespace Game.Prototype
             foot.text = "1시간 넘게 두면 위험. 퇴근 때 남은 돈은 묶임.";
         }
 
-        void Row(MuleAccount.Entry e)
+        void Row(MuleEntry e)
         {
             var row = Win98.Rect(list, "Row");
             row.Layout(24);
@@ -104,7 +104,7 @@ namespace Game.Prototype
             }
         }
 
-        void Move(MuleAccount.Entry e)
+        void Move(MuleEntry e)
         {
             if (MuleAccount.I != null && MuleAccount.I.Move(e))
             {
@@ -119,7 +119,7 @@ namespace Game.Prototype
             var m = MuleAccount.I;
             if (m == null) return;
             bool any = false;
-            foreach (var e in new List<MuleAccount.Entry>(m.Entries)) any |= m.Move(e);
+            foreach (var e in new List<MuleEntry>(m.Entries)) any |= m.Move(e);
             if (any) ProtoSfx.Play("transfer_ok", 0.7f);
             dirty = true;
         }

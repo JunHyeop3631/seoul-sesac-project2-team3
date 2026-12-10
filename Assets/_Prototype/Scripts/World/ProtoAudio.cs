@@ -245,7 +245,7 @@ namespace Game.Prototype
 
         void OnTransfer(string code, long amount) => Play("notify", 0.6f);
 
-        void OnBoss(BossScript.Message m)
+        void OnBoss(BossMessage m)
         {
             if (m.fromBoss) Play("notify", 0.6f);
         }

@@ -6,6 +6,15 @@ namespace Game.Prototype
     // 할당량을 채우면 게임이 여는 창. 바로 퇴근해 평가로 넘어가거나 더 일할 수 있다.
     public class LeaveApp : ProtoApp
     {
+        readonly IScoreboard scores;
+        readonly IWorkClock clock;
+
+        public LeaveApp(IScoreboard scores, IWorkClock clock)
+        {
+            this.scores = scores;
+            this.clock = clock;
+        }
+
         public override string Id => "leave";
         public override string Title => "퇴근";
         public override string IconKey => "transfer";
@@ -37,8 +46,7 @@ namespace Game.Prototype
 
         public override void OnOpened()
         {
-            var g = ProtoGame.I.Context;
-            body.text = $"오늘 할당량을 채웠음. (실적 {Money.Won(g.Scores.Player.amount)} / {Money.Won(g.Scores.Quota)})\n" +
+            body.text = $"오늘 할당량을 채웠음. (실적 {Money.Won(scores.Player.amount)} / {Money.Won(scores.Quota)})\n" +
                         "지금 퇴근하면 바로 오늘 평가로 넘어감. 더 일하면 송금이 들어올 때마다 이 창이 다시 뜸.";
         }
 
@@ -46,7 +54,7 @@ namespace Game.Prototype
         {
             ProtoSfx.Click();
             Window.Close();
-            ProtoGame.I.Context.Clock.EndDayNow();
+            clock.EndDayNow();
         }
     }
 }

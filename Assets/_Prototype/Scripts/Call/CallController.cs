@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.Prototype
 {
-    public class CallController : MonoBehaviour, IVoiceEvents
+    public class CallController : MonoBehaviour, IVoiceEvents, ICallLine, IVoiceLinkStatus, IVoiceDevices
     {
         public static CallController I { get; private set; }
 
@@ -20,6 +20,7 @@ namespace Game.Prototype
 
         // 플레이어가 입력칸에 글을 적고 있는지. 적는 동안은 첫마디 침묵으로 치지 않는다.
         public static bool PlayerComposing;
+        bool ICallLine.PlayerComposing { get => PlayerComposing; set => PlayerComposing = value; }
         float silent;
         bool nudged;
 

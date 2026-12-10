@@ -8,6 +8,15 @@ namespace Game.Prototype
     // 명단: 오늘 걸 번호 목록. 줄을 고르고 [전화 걸기] 또는 [SNS 검색].
     public class ListApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+        readonly IAppLauncher launcher;
+
+        public ListApp(ProtoDatabase db, IAppLauncher launcher)
+        {
+            this.db = db;
+            this.launcher = launcher;
+        }
+
         public override string Id => "list";
         public override string Title => "명단";
         public override string IconKey => "list";
@@ -58,10 +67,9 @@ namespace Game.Prototype
         static int Signature() => Campaign.Roster().Count + DayRecord.Paid.Count * 1000 + DayRecord.Refused.Count * 100000;
 
         // 사기에 성공한 사람: 명단 맨 아래에 줄을 그어 남긴다
-        static List<Persona> Done()
+        List<Persona> Done()
         {
             var list = new List<Persona>();
-            var db = ProtoGame.I != null ? ProtoGame.I.Context.Db : null;
             if (db?.personas == null) return list;
             foreach (var p in db.personas)
                 if (DayRecord.Paid.Contains(p.id) && (p.day <= DayRecord.Day || p.lead)) list.Add(p);
@@ -159,14 +167,14 @@ namespace Game.Prototype
         {
             if (selected == null) return;
             if (DayRecord.Paid.Contains(selected.id)) { status.text = $"{selected.name}: 이미 송금 끝남. 다시 걸면 들킨다"; ProtoSfx.Play("error", 0.4f); return; }
-            var phone = Desktop.Open<PhoneApp>();
+            var phone = launcher.Open<PhoneApp>();
             phone.SetNumber(Values(selected)[2]);
         }
 
         void SearchSelected()
         {
             if (selected == null) return;
-            var web = Desktop.Open<BrowserApp>();
+            var web = launcher.Open<BrowserApp>();
             web.Search(selected.name);
         }
     }

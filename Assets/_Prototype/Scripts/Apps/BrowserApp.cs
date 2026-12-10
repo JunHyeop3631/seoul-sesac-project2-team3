@@ -8,6 +8,15 @@ namespace Game.Prototype
     // 인터넷: 가상의 SNS '마실넷'. 이름으로 찾아 게시글을 읽고 [메모]로 메모장에 옮긴다.
     public class BrowserApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+        readonly IClueBook clues;
+
+        public BrowserApp(ProtoDatabase db, IClueBook clues)
+        {
+            this.db = db;
+            this.clues = clues;
+        }
+
         public override string Id => "browser";
         public override string Title => "인터넷";
         public override string IconKey => "browser";
@@ -96,15 +105,9 @@ namespace Game.Prototype
             }, current != null);
         }
 
-        public static event System.Action<string> Searched;   // 첫 안내(메인 6-11)가 듣는다
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatic() => Searched = null;
-
         // 검색에 걸리는 사람: 오늘까지 명단에 오른 사람, 2일차부터는 전임자(서브 5장)
-        static IEnumerable<Persona> Searchable()
+        IEnumerable<Persona> Searchable()
         {
-            var db = ProtoGame.I.Context.Db;
             foreach (var p in db.personas) if (p.day <= DayRecord.Day) yield return p;
             if (db.predecessor != null && DayRecord.Day >= 2) yield return db.predecessor;
         }
@@ -113,7 +116,7 @@ namespace Game.Prototype
         {
             q = q?.Trim();
             if (string.IsNullOrEmpty(q)) return;
-            Searched?.Invoke(q);
+            clues.ReportSearch(q);
             Navigate(() =>
             {
                 address.text = "http://www.masilnet.co.kr/search?q=" + q;
@@ -147,8 +150,8 @@ namespace Game.Prototype
 
         public void OpenProfile(string personaId)
         {
-            var p = ProtoGame.I.Context.Db.FindById(personaId);
-            if (p == null && ProtoGame.I.Context.Db.predecessor != null && ProtoGame.I.Context.Db.predecessor.id == personaId) p = ProtoGame.I.Context.Db.predecessor;
+            var p = db.FindById(personaId);
+            if (p == null && db.predecessor != null && db.predecessor.id == personaId) p = db.predecessor;
             if (p != null) Profile(p);
         }
 
@@ -170,7 +173,7 @@ namespace Game.Prototype
                 if (!string.IsNullOrEmpty(p.snsPhone)) Text("연락처  " + p.snsPhone, Win98.Size, Win98.Ink);
                 Line();
                 foreach (var post in p.posts) Post(p, post);
-                if (p == ProtoGame.I.Context.Db.predecessor) Watch.Log("전임자 마실넷 열람");
+                if (p == db.predecessor) Watch.Log("전임자 마실넷 열람");
             });
         }
 
@@ -200,13 +203,13 @@ namespace Game.Prototype
             var like = Win98.Label(row, "공감  댓글", Win98.Size, Win98.Shadow);
             like.rectTransform.TL(0, 4, 100, 14);
 
-            bool done = !string.IsNullOrEmpty(post.clue) && ProtoGame.I.Context.Clues.Knows(post.clue);
+            bool done = !string.IsNullOrEmpty(post.clue) && clues.Knows(post.clue);
             Button memo = null;
             memo = Win98.Button(row, done ? "메모함" : "메모", () =>
             {
                 var clue = string.IsNullOrEmpty(post.clue) ? null : p.FindClue(post.clue);
-                if (clue != null) ProtoGame.I.Context.Clues.AddClue(p, clue);
-                else ProtoGame.I.Context.Clues.AddNote($"- [{p.name}] {Short(post.text)}");
+                if (clue != null) clues.AddClue(p, clue);
+                else clues.AddNote($"- [{p.name}] {Short(post.text)}");
                 memo.interactable = false;
                 memo.GetComponentInChildren<TextMeshProUGUI>().text = "메모함";
                 memo.GetComponentInChildren<TextMeshProUGUI>().color = Win98.Shadow;

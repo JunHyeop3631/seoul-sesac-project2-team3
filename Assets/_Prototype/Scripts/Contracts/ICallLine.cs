@@ -1,0 +1,12 @@
+namespace Game.Prototype
+{
+    // 전화를 걸고, 말하고, 끊는 쪽.
+    public interface ICallLine : ICallStatus
+    {
+        // 플레이어가 입력칸에 글을 적는 중인지. 적는 동안에는 침묵으로 치지 않는다
+        bool PlayerComposing { get; set; }
+        void Dial(string number);
+        bool Speak(string line);
+        void HangUp();
+    }
+}

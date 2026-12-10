@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Game.Prototype
 {
     // 18시가 되면 진행 중인 통화를 마저 끝내게 두고, 평가 후 근무 종료 창이나 해고 화면을 띄운다.
-    public class DayCycle : MonoBehaviour
+    public class DayCycle : MonoBehaviour, IDayClose
     {
         public float evalDelay = 1.5f;
         public float resultDelay = 2.5f;
@@ -140,6 +140,7 @@ namespace Game.Prototype
         }
 
         public static long LostTonight;
+        long IDayClose.LostTonight => LostTonight;
 
         public void NextDay()
         {

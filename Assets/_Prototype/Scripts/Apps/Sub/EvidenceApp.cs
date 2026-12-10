@@ -5,7 +5,7 @@ namespace Game.Prototype
 {
     // 숨긴 증거 폴더(서브 6장 내부고발 엔딩). 통화 기록 사본(call_), 대포통장 정보(acct_), 감시 로그(watch_)가 모인다.
     // 처음 하나를 모으면 바탕화면에 나타난다. 업무용이 아니어서 열어 두면 순찰에 걸린다.
-    public class EvidenceApp : ProtoApp
+    public class EvidenceApp : ProtoApp, IEvidenceCollector
     {
         public override string Id => "evidence";
         public override string Title => "새 폴더";
@@ -19,6 +19,8 @@ namespace Game.Prototype
 
         RectTransform list;
         TextMeshProUGUI head;
+
+        bool IEvidenceCollector.Collect(string id, string label) => Collect(id, label);
 
         // 증거 하나 저장. 이미 있으면 false. 몰래 복사하는 일이라 위험도가 조금 오른다.
         public static bool Collect(string id, string label)

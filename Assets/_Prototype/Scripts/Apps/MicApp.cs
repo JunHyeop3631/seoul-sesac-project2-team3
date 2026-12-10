@@ -9,6 +9,13 @@ namespace Game.Prototype
     // 마이크 설정: 입력 장치, 증폭, 감도. 창이 열려 있는 동안 마이크를 켜서 입력 크기를 보여 준다.
     public class MicApp : ProtoApp
     {
+        readonly IVoiceDevices devices;
+
+        public MicApp(IVoiceDevices devices)
+        {
+            this.devices = devices;
+        }
+
         public override string Id => "mic";
         public override string Title => "마이크 설정";
         public override string IconKey => "mic";
@@ -23,7 +30,7 @@ namespace Game.Prototype
         readonly List<(string device, Image bg, TextMeshProUGUI label)> rows = new List<(string, Image, TextMeshProUGUI)>();
         int deviceCount = -1;
 
-        MicVad Mic => CallController.I != null ? CallController.I.Mic : null;
+        MicVad Mic => devices != null ? devices.Mic : null;
 
         public override void Build(RectTransform body)
         {
@@ -79,7 +86,7 @@ namespace Game.Prototype
 
         public override void OnClosed()
         {
-            var cc = CallController.I;
+            var cc = devices;
             if (cc != null && !cc.MicInUse && cc.Mic != null) cc.Mic.Stop();
         }
 

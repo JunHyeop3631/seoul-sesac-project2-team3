@@ -24,18 +24,33 @@ namespace Game.Prototype
             host.Bind(context, clock, coworkers);
 
             var go = host.gameObject;
-            if (go.GetComponent<DayCycle>() == null) go.AddComponent<DayCycle>();
+            context.DayClose = Attach<DayCycle>(go);
             // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다
-            if (go.GetComponent<MuleAccount>() == null) go.AddComponent<MuleAccount>();
-            if (go.GetComponent<EventDirector>() == null) go.AddComponent<EventDirector>();
-            if (go.GetComponent<Endings>() == null) go.AddComponent<Endings>();
-            if (go.GetComponent<CallLogWriter>() == null) go.AddComponent<CallLogWriter>();
-            if (go.GetComponent<KidnapTimer>() == null) go.AddComponent<KidnapTimer>();
-            if (go.GetComponent<FrontEnd>() == null) go.AddComponent<FrontEnd>();
+            context.Mule = Attach<MuleAccount>(go);
+            Attach<EventDirector>(go);
+            Attach<Endings>(go);
+            Attach<CallLogWriter>(go);
+            context.Kidnap = Attach<KidnapTimer>(go);
+            Attach<FrontEnd>(go);
 
             // 씬에 놓인 객체. 이 시점은 그 객체들의 Awake 전이다
+            var calls = Object.FindAnyObjectByType<CallController>();
+            context.Calls = calls;
+            context.VoiceStatus = calls;
+            context.VoiceDevices = calls;
+            context.Boss = Object.FindAnyObjectByType<BossScript>();
             var desktop = Object.FindAnyObjectByType<Win98Desktop>();
-            if (desktop != null) desktop.Bind(new AppCatalog(), clock);
+            context.Launcher = desktop;
+            context.Desktop = desktop;
+            context.Notifier = desktop;
+            if (desktop != null) desktop.Bind(new AppCatalog(context), clock);
+        }
+
+        // 씬을 고치지 않고 진입점 객체에 붙인다. 이미 있으면 그것을 쓴다
+        static T Attach<T>(GameObject go) where T : Component
+        {
+            var c = go.GetComponent<T>();
+            return c != null ? c : go.AddComponent<T>();
         }
     }
 }
