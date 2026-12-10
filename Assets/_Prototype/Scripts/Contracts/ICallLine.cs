@@ -8,6 +8,8 @@ namespace Game.Prototype
         void Dial(string number);
         bool Speak(string line);
         void HangUp();
+        // 정전으로 끊긴다. 이렇게 끊긴 상대에게는 다시 걸 수 있다
+        void HangUpByBlackout();
         // 통화 중에 공문 사진을 보낸다. 상대가 믿으면 true
         bool SendDocument();
         // 게임이 상대를 끊게 한다(납치 시간 초과 등). report 면 신고까지

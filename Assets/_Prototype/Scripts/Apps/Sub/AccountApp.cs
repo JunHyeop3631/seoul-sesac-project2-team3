@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Game.Prototype
 {
@@ -21,6 +20,7 @@ namespace Game.Prototype
             this.workClock = workClock;
             this.evidence = evidence;
             this.notifier = notifier;
+            if (mule != null) mule.Deposited += Ping;
         }
 
         public override string Id => "account";
@@ -58,7 +58,8 @@ namespace Game.Prototype
         public static string HolderToday => Holders[(DayRecord.Day + DayRecord.NumberIndex) % Holders.Length];
         public static string NumberToday => $"352-{(1180 + DayRecord.Day * 47) % 10000:0000}-{(4400 + DayRecord.Day * 311) % 10000:0000}-1{DayRecord.Day}";
 
-        public void Ping()
+        // 통장에 새 돈이 들어오면 창을 고치고 작업 표시줄에서 알린다
+        void Ping()
         {
             dirty = true;
             RequestAttention();

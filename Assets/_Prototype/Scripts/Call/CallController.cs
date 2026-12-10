@@ -278,6 +278,8 @@ namespace Game.Prototype
 
         public void HangUp() => HangUp("내가 끊음");
 
+        public void HangUpByBlackout() => HangUp(CutByBlackout);
+
         public void HangUp(string reason)
         {
             if (Phase == CallPhase.Ringing || Phase == CallPhase.InCall)

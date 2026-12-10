@@ -46,13 +46,16 @@ namespace Game.Prototype
                 Seats = new CoworkerSeats(db, audio),
             };
             host.Bind(context, clock, coworkers);
+            if (boss != null) boss.Bind(db, scores, context.Clues, clock, plan, calls, desktop, desktop);
 
             var go = host.gameObject;
             var dayCycle = Attach<DayCycle>(go);
             context.DayClose = dayCycle;
             // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다
-            context.Mule = Attach<MuleAccount>(go);
-            context.Blackout = Attach<EventDirector>(go);
+            var mule = Attach<MuleAccount>(go);
+            mule.Init(context.Risk, scores, clock, plan, desktop);
+            context.Mule = mule;
+            EventAssembly.Compose(Attach<EventDirector>(go), context);
             Attach<Endings>(go);
             Attach<CallLogWriter>(go).Init(calls, calls, clock);
             var kidnap = Attach<KidnapTimer>(go);
