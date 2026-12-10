@@ -6,18 +6,22 @@ namespace Game.Tests
 {
     public class WorkClockTests
     {
+        // 계산하기 쉬운 속도. 4초에 게임 1분.
+        const float Speed = 0.25f;
+
         [Test]
         public void StartsAtNine()
         {
-            var clock = new WorkClock(ClockSpeed.Demo);
+            var clock = new WorkClock(Speed);
             Assert.AreEqual(540f, clock.Minutes);
             Assert.AreEqual("오전 9:00", clock.ClockText);
             Assert.IsFalse(clock.DayOver);
             Assert.IsFalse(clock.Paused);
         }
 
-        [TestCase(ClockSpeed.Demo, 4f, 1f)]
-        [TestCase(ClockSpeed.Full, 4f, 3f)]
+        [TestCase(0.25f, 4f, 1f)]
+        [TestCase(ClockSpeed.Default, 4f, 3f)]
+        [TestCase(1.5f, 4f, 6f)]
         public void FlowsBySpeed(float speed, float seconds, float expectedMinutes)
         {
             var clock = new WorkClock(speed);
@@ -30,12 +34,21 @@ namespace Game.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new WorkClock(0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new WorkClock(-1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ClockSpeed.RealMinutesPerDay(0f));
+        }
+
+        [Test]
+        public void DefaultSpeedMakesTheDayTwelveRealMinutes()
+        {
+            Assert.AreEqual(0.75f, ClockSpeed.Default);
+            Assert.AreEqual(12f, ClockSpeed.RealMinutesPerDay(ClockSpeed.Default), 1e-4f);
+            Assert.AreEqual(36f, ClockSpeed.RealMinutesPerDay(0.25f), 1e-4f);
         }
 
         [Test]
         public void PausedDoesNotFlowAndResumesInPlace()
         {
-            var clock = new WorkClock(ClockSpeed.Demo);
+            var clock = new WorkClock(Speed);
             clock.Tick(4f);
             IDisposable hold = clock.Pause();
             clock.Tick(400f);
@@ -51,7 +64,7 @@ namespace Game.Tests
         [Test]
         public void StaysPausedUntilEveryHoldIsReleased()
         {
-            var clock = new WorkClock(ClockSpeed.Demo);
+            var clock = new WorkClock(Speed);
             IDisposable menu = clock.Pause();
             IDisposable blackout = clock.Pause();
 
@@ -69,7 +82,7 @@ namespace Game.Tests
         [Test]
         public void StopsAtSixAndNotifiesOnce()
         {
-            var clock = new WorkClock(ClockSpeed.Demo);
+            var clock = new WorkClock(Speed);
             int ended = 0;
             clock.DayEnded += () => ended++;
 
@@ -88,7 +101,7 @@ namespace Game.Tests
         [Test]
         public void EndNowNotifiesOnceAndStopsTime()
         {
-            var clock = new WorkClock(ClockSpeed.Demo);
+            var clock = new WorkClock(Speed);
             int ended = 0;
             clock.DayEnded += () => ended++;
 

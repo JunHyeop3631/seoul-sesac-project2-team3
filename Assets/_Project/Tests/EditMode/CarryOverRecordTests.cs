@@ -1,4 +1,3 @@
-using System;
 using Game.Records;
 using NUnit.Framework;
 
@@ -8,8 +7,8 @@ namespace Game.Tests
     {
         [TestCase(0, "주의")]
         [TestCase(39, "주의")]
-        [TestCase(40, "경고")]
-        [TestCase(69, "경고")]
+        [TestCase(40, "경계")]
+        [TestCase(69, "경계")]
         [TestCase(70, "위험")]
         [TestCase(100, "위험")]
         public void RiskWord(int risk, string expected)
@@ -25,7 +24,6 @@ namespace Game.Tests
             Assert.AreEqual(0, r.Progress.Warnings);
             Assert.AreEqual(0, r.Risk.Risk);
             Assert.AreEqual(1_000_000_000, r.Wallet.GraduationGoal);
-            Assert.IsTrue(r.IsNewGame);
         }
 
         [Test]
@@ -50,21 +48,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void NewGameUntilNamesAreAssigned()
-        {
-            var r = new CarryOverRecord();
-            r.Names.Assign("김민수", new[] { "a", "b", "c", "d", "e", "f", "g" });
-
-            Assert.IsFalse(r.IsNewGame);
-            Assert.AreEqual("김민수", r.Names.Player);
-            Assert.AreEqual("c", r.Names.Coworker(2));
-            Assert.Throws<ArgumentOutOfRangeException>(() => r.Names.Coworker(7));
-            Assert.Throws<ArgumentException>(() => r.Names.Assign("", new[] { "a" }));
-            Assert.Throws<ArgumentException>(() => r.Names.Assign("x", new[] { "a", " " }));
-            Assert.AreEqual("김민수", r.Names.Player);
-        }
-
-        [Test]
         public void ChatRoomIsCreatedOnFirstUseAndKept()
         {
             var r = new CarryOverRecord();
@@ -83,7 +66,7 @@ namespace Game.Tests
         {
             var r = new CarryOverRecord();
             r.Progress.Day = 3;
-            r.Progress.RemovedSeats.Add(4);
+            r.Progress.RemovedSeats.Add("31번");
             r.Progress.PaidVictims.Add("youngsook");
             r.Risk.Reporters.Add("p1");
             r.Risk.NumberBlocked = true;
@@ -96,7 +79,6 @@ namespace Game.Tests
             r.Screen.TitlePassed = true;
             r.Screen.OpeningSeen = true;
             r.Screen.SeatMoved = true;
-            r.Names.Assign("김민수", new[] { "a", "b", "c", "d", "e", "f", "g" });
 
             r.Reset();
 
@@ -114,7 +96,6 @@ namespace Game.Tests
             Assert.IsFalse(r.Screen.SeatMoved);
             Assert.IsTrue(r.Screen.TitlePassed);
             Assert.IsTrue(r.Screen.OpeningSeen);
-            Assert.IsTrue(r.IsNewGame);
         }
 
         [Test]

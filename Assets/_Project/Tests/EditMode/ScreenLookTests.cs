@@ -1,14 +1,14 @@
-using Game.Display.Crt;
+using Game.Display.Surface;
 using NUnit.Framework;
 
 namespace Game.Tests
 {
-    public class CrtSettingsTests
+    public class ScreenLookTests
     {
         [Test]
-        public void MonitorTurnsEverythingOn()
+        public void CrtTurnsEverythingOn()
         {
-            CrtSettings s = CrtSettings.Monitor;
+            ScreenLook s = ScreenLook.Crt;
             Assert.Greater(s.curvature, 0f);
             Assert.Greater(s.scanline, 0f);
             Assert.Greater(s.mask, 0f);
@@ -24,7 +24,7 @@ namespace Game.Tests
         [Test]
         public void TvTurnsOffBulgeFlickerBezelAndCorners()
         {
-            CrtSettings s = CrtSettings.Tv;
+            ScreenLook s = ScreenLook.Tv;
             Assert.AreEqual(0f, s.curvature);
             Assert.AreEqual(0f, s.flicker);
             Assert.AreEqual(0f, s.bezel.x);
@@ -34,13 +34,13 @@ namespace Game.Tests
             Assert.Greater(s.mask, 0f);
             Assert.Greater(s.bleed, 0f);
             Assert.Greater(s.glare, 0f);
-            Assert.Less(s.vignette, CrtSettings.Monitor.vignette);
+            Assert.Less(s.vignette, ScreenLook.Crt.vignette);
         }
 
         [Test]
         public void LcdUsesTheDocumentedValues()
         {
-            CrtSettings s = CrtSettings.Lcd;
+            ScreenLook s = ScreenLook.Lcd;
             Assert.AreEqual(0f, s.curvature);
             Assert.AreEqual(0f, s.flicker);
             Assert.AreEqual(0f, s.bezel.x);

@@ -17,11 +17,12 @@ namespace Game.Data
         /// <summary>1일차 기본 할당량(원).</summary>
         public long quota;
 
-        /// <summary>이름 만들기(A10)에 쓰는 성 목록과 이름 목록.</summary>
-        public string[] surnames;
-        public string[] givenNames;
+        /// <summary>근무 시간 선택지. 설정(A22)의 근무 시간 줄에 이 순서로 나온다. 첫째가 기본값이다.</summary>
+        public WorkHoursData[] workHours;
 
-        public IntroData intro;
+        /// <summary>플레이어의 자리 번호. "19번". 사람은 이름 없이 자리 번호로 불린다.</summary>
+        public string playerName;
+
         public PersonaData[] personas;
         public PredecessorData predecessor;
         public CoworkerData[] coworkers;
@@ -34,6 +35,17 @@ namespace Game.Data
         public MailData[] mails;
         public SmsData[] sms;
         public EndingData[] endings;
+
+        /// <summary>
+        /// 순번(0부터)의 근무 시간 선택지. 순번이 목록을 벗어나면 첫째(기본값)를 준다.
+        /// 목록이 비었으면 null이다.
+        /// </summary>
+        public WorkHoursData WorkHoursAt(int index)
+        {
+            WorkHoursData[] options = Lists.Of(workHours);
+            if (options.Length == 0) return null;
+            return index >= 0 && index < options.Length ? options[index] : options[0];
+        }
 
         public PersonaData FindPersona(string id)
         {
@@ -84,16 +96,15 @@ namespace Game.Data
         }
     }
 
-    /// <summary>시작 인트로(A0)의 실장님 대사 묶음.</summary>
+    /// <summary>근무 시간 선택지 하나. 기획자가 줄을 더하거나 값을 고친다.</summary>
     [Serializable]
-    public sealed class IntroData
+    public sealed class WorkHoursData
     {
-        public string[] askName;
-        public string[] firstNudge;
-        public string[] secondNudge;
-        public string[] dispose;
-        public string[] naming;
-        public string[] goal;
+        /// <summary>설정 화면에 보이는 이름. "정식", "시연".</summary>
+        public string name;
+
+        /// <summary>실제 1초에 흐르는 게임 분. 근무 시계(A1)에 넣는 값이다.</summary>
+        public float minutesPerSecond;
     }
 
     [Serializable]
@@ -205,10 +216,13 @@ namespace Game.Data
         public PostData[] posts;
     }
 
-    /// <summary>동료 한 명. 자리 번호는 배열의 순서다.</summary>
+    /// <summary>동료 한 명.</summary>
     [Serializable]
     public sealed class CoworkerData
     {
+        /// <summary>자리 번호. "03번". 이 글자로 부르고, 처분되거나 탈주하면 이 글자로 기록한다(A8).</summary>
+        public string name;
+
         /// <summary>시작 실적(원).</summary>
         public long amount;
     }

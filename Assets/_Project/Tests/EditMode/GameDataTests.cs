@@ -11,6 +11,13 @@ namespace Game.Tests
             return new GameData
             {
                 quota = 50_000_000,
+                playerName = "19번",
+                coworkers = new[] { new CoworkerData { name = "03번", amount = 41_000_000 }, new CoworkerData { name = "07번", amount = 28_000_000 } },
+                workHours = new[]
+                {
+                    new WorkHoursData { name = "정식", minutesPerSecond = 0.75f },
+                    new WorkHoursData { name = "시연", minutesPerSecond = 0.25f },
+                },
                 scripts = new[] { new ScriptData { id = "prosecutor", day = 1 }, new ScriptData { id = "loan", day = 1 } },
                 personas = new[]
                 {
@@ -41,6 +48,57 @@ namespace Game.Tests
             Assert.AreEqual("번호 막혔다.", data.BossLines("blocked")[0]);
             Assert.AreEqual(0, data.BossLines("none").Length);
             Assert.AreEqual("검거", data.FindEnding("arrest").title);
+        }
+
+        [Test]
+        public void WorkHoursAtFallsBackToTheFirstOption()
+        {
+            GameData data = Sample();
+            Assert.AreEqual(0.75f, data.WorkHoursAt(0).minutesPerSecond);
+            Assert.AreEqual("시연", data.WorkHoursAt(1).name);
+            Assert.AreEqual("정식", data.WorkHoursAt(2).name);
+            Assert.AreEqual("정식", data.WorkHoursAt(-1).name);
+            Assert.IsNull(new GameData().WorkHoursAt(0));
+        }
+
+        [Test]
+        public void CheckReportsBadWorkHours()
+        {
+            GameData data = Sample();
+            data.workHours = new[]
+            {
+                new WorkHoursData { name = "", minutesPerSecond = 0.75f },
+                new WorkHoursData { name = "멈춤", minutesPerSecond = 0f },
+            };
+            List<string> problems = GameDataCheck.Problems(data);
+            Assert.AreEqual(2, problems.Count);
+            StringAssert.Contains("1번째", problems[0]);
+            StringAssert.Contains("멈춤", problems[1]);
+
+            data.workHours = null;
+            problems = GameDataCheck.Problems(data);
+            Assert.AreEqual(1, problems.Count);
+            StringAssert.Contains("workHours", problems[0]);
+        }
+
+        [Test]
+        public void CheckReportsBadSeatNumbers()
+        {
+            GameData data = Sample();
+            data.playerName = "";
+            data.coworkers[1].name = "03번";
+            List<string> problems = GameDataCheck.Problems(data);
+            Assert.AreEqual(2, problems.Count);
+            StringAssert.Contains("playerName", problems[0]);
+            StringAssert.Contains("03번", problems[1]);
+
+            data = Sample();
+            data.coworkers[0].name = "19번";
+            data.coworkers[1].name = null;
+            problems = GameDataCheck.Problems(data);
+            Assert.AreEqual(2, problems.Count);
+            StringAssert.Contains("19번", problems[0]);
+            StringAssert.Contains("2번째", problems[1]);
         }
 
         [Test]
@@ -88,13 +146,16 @@ namespace Game.Tests
         [Category("Unity")]
         public void ParsesJson()
         {
-            const string json = "{\"quota\":50000000,\"personas\":[{\"id\":\"mira\",\"name\":\"백미라\",\"scheme\":\"family\"," +
+            const string json = "{\"quota\":50000000,\"playerName\":\"19번\",\"coworkers\":[{\"name\":\"03번\",\"amount\":41000000}],\"workHours\":[{\"name\":\"정식\",\"minutesPerSecond\":0.75}],\"personas\":[{\"id\":\"mira\",\"name\":\"백미라\",\"scheme\":\"family\"," +
                                 "\"trust\":24,\"mood\":55,\"amount\":18000000,\"day\":3,\"familyName\":\"백하은\",\"videoQuality\":\"bad\"}]," +
                                 "\"scripts\":[{\"id\":\"family\",\"day\":3,\"keywords\":[\"엄마\",\"아빠\"]}]," +
                                 "\"days\":[{\"day\":1,\"quota\":50000000,\"unlocks\":[\"news\"],\"event\":\"\"}]}";
             GameData data = GameDataJson.Parse(json);
 
             Assert.AreEqual(50_000_000, data.quota);
+            Assert.AreEqual("19번", data.playerName);
+            Assert.AreEqual("03번", data.coworkers[0].name);
+            Assert.AreEqual(0.75f, data.WorkHoursAt(0).minutesPerSecond);
             Assert.AreEqual("백하은", data.FindPersona("mira").familyName);
             Assert.AreEqual("bad", data.FindPersona("mira").videoQuality);
             Assert.AreEqual(2, data.FindScript("family").keywords.Length);
@@ -110,8 +171,13 @@ namespace Game.Tests
 
             CollectionAssert.IsEmpty(GameDataCheck.Problems(data));
             Assert.AreEqual(50_000_000, data.quota);
+            Assert.AreEqual("정식", data.WorkHoursAt(0).name);
+            Assert.AreEqual(0.75f, data.WorkHoursAt(0).minutesPerSecond);
             Assert.AreEqual(26, data.personas.Length);
             Assert.AreEqual(7, data.coworkers.Length);
+            Assert.AreEqual("19번", data.playerName);
+            Assert.AreEqual("03번", data.coworkers[0].name);
+            Assert.AreEqual("31번", data.coworkers[6].name);
             Assert.AreEqual(6, data.scripts.Length);
             Assert.AreEqual(5, data.days.Length);
             Assert.IsTrue(data.FindDay(4).crackdown);

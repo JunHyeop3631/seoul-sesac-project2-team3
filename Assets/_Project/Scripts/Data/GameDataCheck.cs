@@ -17,6 +17,41 @@ namespace Game.Data
 
             if (data.quota <= 0) problems.Add("할당량(quota)이 0 이하다.");
 
+            WorkHoursData[] workHours = Lists.Of(data.workHours);
+            if (workHours.Length == 0) problems.Add("근무 시간 선택지(workHours)가 없다.");
+            for (int i = 0; i < workHours.Length; i++)
+            {
+                if (workHours[i] == null || string.IsNullOrEmpty(workHours[i].name))
+                {
+                    problems.Add("근무 시간 선택지의 " + (i + 1) + "번째에 이름이 없다.");
+                }
+                else if (!(workHours[i].minutesPerSecond > 0f))
+                {
+                    problems.Add("근무 시간 선택지 " + workHours[i].name + "의 1초당 분(minutesPerSecond)이 0 이하다.");
+                }
+            }
+
+            var seats = new HashSet<string>();
+            if (string.IsNullOrEmpty(data.playerName)) problems.Add("플레이어 자리 번호(playerName)가 없다.");
+            else seats.Add(data.playerName);
+
+            CoworkerData[] coworkers = Lists.Of(data.coworkers);
+            for (int i = 0; i < coworkers.Length; i++)
+            {
+                if (coworkers[i] == null || string.IsNullOrEmpty(coworkers[i].name))
+                {
+                    problems.Add("동료의 " + (i + 1) + "번째에 자리 번호(name)가 없다.");
+                }
+                else if (!seats.Add(coworkers[i].name))
+                {
+                    problems.Add("자리 번호가 겹친다: " + coworkers[i].name);
+                }
+                else if (coworkers[i].amount < 0)
+                {
+                    problems.Add("동료 " + coworkers[i].name + "의 시작 금액이 음수다.");
+                }
+            }
+
             var schemes = new HashSet<string>();
             foreach (ScriptData script in Lists.Of(data.scripts))
             {

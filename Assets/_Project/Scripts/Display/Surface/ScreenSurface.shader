@@ -1,6 +1,6 @@
-// G3 브라운관 화면. 화면 그림(렌더 텍스처)에 브라운관 느낌을 입힌다.
-// 값이 0인 효과는 꺼진다. 값은 CrtScreen 컴포넌트가 CrtSettings에서 넣는다.
-Shader "Game/CrtScreen"
+// G3 화면 겉면. 화면 그림(렌더 텍스처)에 브라운관이나 LCD 느낌을 입힌다.
+// 값이 0인 효과는 꺼진다. 값은 ScreenSurface 컴포넌트가 ScreenLook에서 넣는다.
+Shader "Game/ScreenSurface"
 {
     Properties
     {
@@ -25,7 +25,7 @@ Shader "Game/CrtScreen"
 
         Pass
         {
-            Name "CrtScreen"
+            Name "ScreenSurface"
 
             HLSLPROGRAM
             #pragma vertex Vert

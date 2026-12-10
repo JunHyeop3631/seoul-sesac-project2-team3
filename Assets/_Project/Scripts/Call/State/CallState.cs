@@ -130,25 +130,26 @@ namespace Game.Call.State
     public static class CallStartValues
     {
         public const int CrackdownPenalty = 5;
-        public const int StingBonus = 15;
+        /// <summary>역함정 인물(데이터의 decoy)이 받는 보너스.</summary>
+        public const int DecoyBonus = 15;
 
         /// <summary>
         /// 시작 신뢰도. 인물의 시작값에 난이도 보너스를 더하고,
         /// 단속이 뜬 날이면 5를 빼고, 역함정 인물이면 15를 더한 뒤 0~100으로 자른다.
         /// </summary>
-        public static int Trust(int personaTrust, int difficultyBonus, bool crackdown, bool sting)
+        public static int Trust(int personaTrust, int difficultyBonus, bool crackdown, bool decoy)
         {
             int value = personaTrust + difficultyBonus;
             if (crackdown) value -= CrackdownPenalty;
-            if (sting) value += StingBonus;
+            if (decoy) value += DecoyBonus;
             return Math.Clamp(value, 0, 100);
         }
 
         /// <summary>새 통화 상태를 만든다. 시작 기분은 인물의 시작값 그대로다.</summary>
         public static CallState Create(string personaId, Difficulty difficulty, int personaTrust, int personaMood,
-            int difficultyBonus, bool crackdown, bool sting)
+            int difficultyBonus, bool crackdown, bool decoy)
         {
-            return new CallState(personaId, difficulty, Trust(personaTrust, difficultyBonus, crackdown, sting), personaMood);
+            return new CallState(personaId, difficulty, Trust(personaTrust, difficultyBonus, crackdown, decoy), personaMood);
         }
     }
 }

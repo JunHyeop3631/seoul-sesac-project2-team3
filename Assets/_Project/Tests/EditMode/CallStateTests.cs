@@ -14,9 +14,9 @@ namespace Game.Tests
         [TestCase(40, 0, false, true, 55)]
         [TestCase(90, 20, false, true, 100)]
         [TestCase(2, 0, true, false, 0)]
-        public void StartTrust(int persona, int bonus, bool crackdown, bool sting, int expected)
+        public void StartTrust(int persona, int bonus, bool crackdown, bool decoy, int expected)
         {
-            Assert.AreEqual(expected, CallStartValues.Trust(persona, bonus, crackdown, sting));
+            Assert.AreEqual(expected, CallStartValues.Trust(persona, bonus, crackdown, decoy));
         }
 
         [Test]

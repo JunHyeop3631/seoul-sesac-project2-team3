@@ -1,15 +1,10 @@
 {
   "quota": 50000000,
-  "surnames": [],
-  "givenNames": [],
-  "intro": {
-    "askName": ["이름."],
-    "firstNudge": ["대답 안 해?"],
-    "secondNudge": ["귀 먹었어? 이름."],
-    "dispose": ["쓸모가 없겠구먼.. 처리해."],
-    "naming": ["그런 게 어딨어, 잡혀 온 놈이. 지금부터 넌 {name}(이)다."],
-    "goal": ["여기선 전화로 돈 받아 내는 게 일이야. 하루 {quota}. 여섯 시까지 못 채우면, 꼴찌는 알아서 생각해."]
-  },
+  "workHours": [
+    { "name": "정식", "minutesPerSecond": 0.75 },
+    { "name": "시연", "minutesPerSecond": 0.25 }
+  ],
+  "playerName": "19번",
   "personas": [
     { "id": "youngsook", "name": "박영숙", "age": 67, "day": 1, "scheme": "prosecutor", "trust": 25, "mood": 55, "amount": 32000000 },
     { "id": "jaehyuk", "name": "최재혁", "age": 34, "day": 1, "scheme": "loan", "trust": 15, "mood": 45, "amount": 18000000 },
@@ -40,13 +35,13 @@
   ],
   "predecessor": { "name": "윤석진", "age": 31, "phone": "010-4040-1219", "snsNick": "석진이네 화분" },
   "coworkers": [
-    { "amount": 41000000 },
-    { "amount": 28000000 },
-    { "amount": 22500000 },
-    { "amount": 15000000 },
-    { "amount": 9800000 },
-    { "amount": 6200000 },
-    { "amount": 2000000 }
+    { "name": "03번", "amount": 41000000 },
+    { "name": "07번", "amount": 28000000 },
+    { "name": "11번", "amount": 22500000 },
+    { "name": "14번", "amount": 15000000 },
+    { "name": "22번", "amount": 9800000 },
+    { "name": "26번", "amount": 6200000 },
+    { "name": "31번", "amount": 2000000 }
   ],
   "scripts": [
     { "id": "prosecutor", "title": "수사기관 사칭", "day": 1 },

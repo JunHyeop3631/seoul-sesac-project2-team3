@@ -27,7 +27,7 @@ namespace Game.Tests
             Assert.AreEqual(SubtitleSize.Normal, s.SubtitleSize);
             Assert.AreEqual(InputMode.Voice, s.InputMode);
             Assert.AreEqual(100, s.MouseSensitivity);
-            Assert.AreEqual(WorkHours.Demo, s.WorkHours);
+            Assert.AreEqual(0, s.WorkHoursIndex);
             Assert.IsTrue(s.Fullscreen);
             Assert.IsFalse(new GameSettings(fullscreenNow: false).Fullscreen);
         }
@@ -60,14 +60,20 @@ namespace Game.Tests
         {
             var s = new GameSettings();
             Assert.AreEqual(34, s.SubtitlePixels);
-            Assert.AreEqual(36, s.WorkDayRealMinutes);
 
             s.SubtitleSize = SubtitleSize.Small;
             Assert.AreEqual(26, s.SubtitlePixels);
             s.SubtitleSize = SubtitleSize.Large;
             Assert.AreEqual(44, s.SubtitlePixels);
-            s.WorkHours = WorkHours.Full;
-            Assert.AreEqual(12, s.WorkDayRealMinutes);
+        }
+
+        [Test]
+        public void WorkHoursIndexIsNeverNegative()
+        {
+            var s = new GameSettings { WorkHoursIndex = 3 };
+            Assert.AreEqual(3, s.WorkHoursIndex);
+            s.WorkHoursIndex = -2;
+            Assert.AreEqual(0, s.WorkHoursIndex);
         }
 
         [Test]
@@ -84,7 +90,7 @@ namespace Game.Tests
                 InputMode = InputMode.Typing,
                 MouseSensitivity = 150,
                 Fullscreen = false,
-                WorkHours = WorkHours.Full,
+                WorkHoursIndex = 1,
             };
             saved.Save(store);
             Assert.AreEqual(1, store.Flushes);
@@ -100,7 +106,7 @@ namespace Game.Tests
             Assert.AreEqual(InputMode.Typing, loaded.InputMode);
             Assert.AreEqual(150, loaded.MouseSensitivity);
             Assert.IsFalse(loaded.Fullscreen);
-            Assert.AreEqual(WorkHours.Full, loaded.WorkHours);
+            Assert.AreEqual(1, loaded.WorkHoursIndex);
         }
 
         [Test]
@@ -111,7 +117,7 @@ namespace Game.Tests
 
             Assert.AreEqual(30, s.MasterVolume);
             Assert.IsFalse(s.Fullscreen);
-            Assert.AreEqual(WorkHours.Demo, s.WorkHours);
+            Assert.AreEqual(0, s.WorkHoursIndex);
         }
 
         [Test]
@@ -121,10 +127,12 @@ namespace Game.Tests
             new GameSettings().Save(store);
             store.Values["settings.subtitleSize"] = 9;
             store.Values["settings.masterVolume"] = 999;
+            store.Values["settings.workHours"] = -1;
 
-            var s = new GameSettings();
+            var s = new GameSettings { WorkHoursIndex = 1 };
             s.Load(store);
 
+            Assert.AreEqual(1, s.WorkHoursIndex);
             Assert.AreEqual(SubtitleSize.Normal, s.SubtitleSize);
             Assert.AreEqual(100, s.MasterVolume);
         }

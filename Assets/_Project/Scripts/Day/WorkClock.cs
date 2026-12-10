@@ -4,16 +4,21 @@ using System.Collections.Generic;
 namespace Game.Day
 {
     /// <summary>
-    /// 실제 1초에 흐르는 게임 분. 시계는 설정을 모른다.
-    /// 게임을 시작할 때 설정(A22)의 근무 시간을 보고 둘 중 하나를 골라 시계에 넣는다.
+    /// 실제 1초에 흐르는 게임 분. 시계는 설정도 게임 데이터도 모른다.
+    /// 값은 기획자가 게임 데이터(H1)의 근무 시간 선택지에 적는다.
+    /// 게임을 시작할 때 설정(A22)에서 고른 선택지의 값을 시계에 넣는다.
     /// </summary>
     public static class ClockSpeed
     {
-        /// <summary>시연. 하루(9시간)가 36분.</summary>
-        public const float Demo = 0.25f;
+        /// <summary>기본값. 하루(9시간)가 12분. 게임 데이터에 근무 시간 선택지가 없을 때 쓴다.</summary>
+        public const float Default = 0.75f;
 
-        /// <summary>정식. 하루가 12분.</summary>
-        public const float Full = 0.75f;
+        /// <summary>이 속도로 하루(9:00~18:00)가 실제로 몇 분 걸리는지. 0.75면 12, 0.25면 36.</summary>
+        public static float RealMinutesPerDay(float minutesPerSecond)
+        {
+            if (!(minutesPerSecond > 0f)) throw new ArgumentOutOfRangeException(nameof(minutesPerSecond));
+            return (WorkClock.EndMinutes - WorkClock.StartMinutes) / minutesPerSecond / 60f;
+        }
     }
 
     /// <summary>게임 분을 "오전 9:05" 형식의 글자로 바꾼다. 글자만 필요한 쪽은 시계 없이 이것만 쓴다.</summary>

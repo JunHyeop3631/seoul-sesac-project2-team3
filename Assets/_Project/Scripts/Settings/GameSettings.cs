@@ -6,8 +6,6 @@ namespace Game.Settings
 
     public enum InputMode { Voice, Typing }
 
-    public enum WorkHours { Demo, Full }
-
     /// <summary>설정값을 컴퓨터에 남기는 곳. 값은 정수 하나씩 이름으로 넣고 꺼낸다.</summary>
     public interface ISettingsStore
     {
@@ -30,6 +28,7 @@ namespace Game.Settings
         int voiceVolume = 100;
         int officeVolume = 100;
         int mouseSensitivity = 100;
+        int workHoursIndex;
 
         /// <param name="fullscreenNow">화면 줄의 기본값은 "지금 상태"라서 만들 때 넣어 준다.</param>
         public GameSettings(bool fullscreenNow = true)
@@ -73,8 +72,15 @@ namespace Game.Settings
 
         public bool Fullscreen { get; set; }
 
-        /// <summary>근무 시간. 시계 속도(A1)로 바꿔 넣는 일은 게임을 시작하는 곳이 한다.</summary>
-        public WorkHours WorkHours { get; set; } = WorkHours.Demo;
+        /// <summary>
+        /// 근무 시간 선택지의 순번(0부터). 0이 기본값이다. 선택지와 속도는 게임 데이터(H1)에 있다.
+        /// 순번을 시계 속도(A1)로 바꿔 넣는 일은 게임을 시작하는 곳이 한다.
+        /// </summary>
+        public int WorkHoursIndex
+        {
+            get => workHoursIndex;
+            set => workHoursIndex = Math.Max(0, value);
+        }
 
         public float MasterVolume01 => masterVolume / 100f;
         public float VoiceVolume01 => voiceVolume / 100f;
@@ -95,9 +101,6 @@ namespace Game.Settings
             }
         }
 
-        /// <summary>하루가 실제로 걸리는 분. 시연 36, 정식 12.</summary>
-        public int WorkDayRealMinutes => WorkHours == WorkHours.Full ? 12 : 36;
-
         /// <summary>남겨 둔 값을 읽는다. 없는 값과 범위를 벗어난 값은 지금 값을 그대로 둔다.</summary>
         public void Load(ISettingsStore store)
         {
@@ -111,7 +114,8 @@ namespace Game.Settings
             InputMode = ReadEnum(store, Keys.InputMode, InputMode);
             MouseSensitivity = store.GetInt(Keys.MouseSensitivity, mouseSensitivity);
             Fullscreen = store.GetInt(Keys.Fullscreen, Fullscreen ? 1 : 0) != 0;
-            WorkHours = ReadEnum(store, Keys.WorkHours, WorkHours);
+            int hours = store.GetInt(Keys.WorkHours, workHoursIndex);
+            if (hours >= 0) workHoursIndex = hours;
         }
 
         /// <summary>지금 값을 남긴다. 값을 바꿀 때마다 부르면 다음 실행에도 유지된다.</summary>
@@ -127,7 +131,7 @@ namespace Game.Settings
             store.SetInt(Keys.InputMode, (int)InputMode);
             store.SetInt(Keys.MouseSensitivity, mouseSensitivity);
             store.SetInt(Keys.Fullscreen, Fullscreen ? 1 : 0);
-            store.SetInt(Keys.WorkHours, (int)WorkHours);
+            store.SetInt(Keys.WorkHours, workHoursIndex);
             store.Flush();
         }
 

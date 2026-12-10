@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace Game.Display.Crt
+namespace Game.Display.Surface
 {
     /// <summary>
-    /// 화면 그림을 보여 주는 렌더러에 브라운관 설정값을 넣는다.
-    /// 렌더러의 재질은 "Game/CrtScreen" 셰이더를 써야 한다.
+    /// 화면 그림을 보여 주는 렌더러에 화면 겉면의 모습(<see cref="ScreenLook"/>)을 넣는다.
+    /// 렌더러의 재질은 "Game/ScreenSurface" 셰이더를 써야 한다.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Renderer))]
-    public sealed class CrtScreen : MonoBehaviour
+    public sealed class ScreenSurface : MonoBehaviour
     {
         static readonly int CurvatureId = Shader.PropertyToID("_Curvature");
         static readonly int ScanlineId = Shader.PropertyToID("_Scanline");
@@ -20,17 +20,17 @@ namespace Game.Display.Crt
         static readonly int BezelId = Shader.PropertyToID("_Bezel");
         static readonly int CornerRadiusId = Shader.PropertyToID("_CornerRadius");
 
-        [SerializeField] CrtSettings settings = CrtSettings.Monitor;
+        [SerializeField] ScreenLook look = ScreenLook.Crt;
 
         Renderer target;
         MaterialPropertyBlock block;
 
-        public CrtSettings Settings => settings;
+        public ScreenLook Look => look;
 
-        /// <summary>설정값을 바꾼다. 모니터를 바꿀 때(브라운관에서 LCD로) 부른다.</summary>
-        public void Apply(CrtSettings value)
+        /// <summary>모습을 바꾼다. 모니터를 바꿀 때(브라운관에서 LCD로) 부른다.</summary>
+        public void Apply(ScreenLook value)
         {
-            settings = value;
+            look = value;
             Push();
         }
 
@@ -51,15 +51,15 @@ namespace Game.Display.Crt
             if (block == null) block = new MaterialPropertyBlock();
 
             target.GetPropertyBlock(block);
-            block.SetFloat(CurvatureId, settings.curvature);
-            block.SetFloat(ScanlineId, settings.scanline);
-            block.SetFloat(MaskId, settings.mask);
-            block.SetFloat(BleedId, settings.bleed);
-            block.SetFloat(VignetteId, settings.vignette);
-            block.SetFloat(FlickerId, settings.flicker);
-            block.SetFloat(GlareId, settings.glare);
-            block.SetVector(BezelId, new Vector4(settings.bezel.x, settings.bezel.y, 0f, 0f));
-            block.SetFloat(CornerRadiusId, settings.cornerRadius);
+            block.SetFloat(CurvatureId, look.curvature);
+            block.SetFloat(ScanlineId, look.scanline);
+            block.SetFloat(MaskId, look.mask);
+            block.SetFloat(BleedId, look.bleed);
+            block.SetFloat(VignetteId, look.vignette);
+            block.SetFloat(FlickerId, look.flicker);
+            block.SetFloat(GlareId, look.glare);
+            block.SetVector(BezelId, new Vector4(look.bezel.x, look.bezel.y, 0f, 0f));
+            block.SetFloat(CornerRadiusId, look.cornerRadius);
             target.SetPropertyBlock(block);
         }
     }

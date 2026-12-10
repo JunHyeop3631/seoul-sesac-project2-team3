@@ -1,15 +1,16 @@
 using System;
 using UnityEngine;
 
-namespace Game.Display.Crt
+namespace Game.Display.Surface
 {
     /// <summary>
-    /// G3 브라운관 화면의 설정값. 0이면 그 효과가 꺼진다.
-    /// 문서에 수치가 적힌 것은 모니터의 테두리와 모서리, LCD의 주사선·세로줄·가장자리 어두워짐이다.
+    /// G3 화면 겉면이 어떻게 보이는지를 정한 값 묶음. 0이면 그 효과가 꺼진다.
+    /// 브라운관 모니터, 천장 TV, LCD가 같은 효과를 서로 다른 세기로 쓴다.
+    /// 문서에 수치가 적힌 것은 브라운관 모니터의 테두리와 모서리, LCD의 주사선·세로줄·가장자리 어두워짐이다.
     /// 나머지 수치는 여기서 정한 기본값이다.
     /// </summary>
     [Serializable]
-    public struct CrtSettings
+    public struct ScreenLook
     {
         /// <summary>볼록 왜곡.</summary>
         public float curvature;
@@ -38,8 +39,8 @@ namespace Game.Display.Crt
         /// <summary>둥근 영상 모서리의 반지름.</summary>
         public float cornerRadius;
 
-        /// <summary>브라운관 모니터. 효과를 전부 켠다.</summary>
-        public static CrtSettings Monitor => new CrtSettings
+        /// <summary>1일차의 브라운관 모니터. 효과를 전부 켠다.</summary>
+        public static ScreenLook Crt => new ScreenLook
         {
             curvature = 0.12f,
             scanline = 0.22f,
@@ -53,11 +54,11 @@ namespace Game.Display.Crt
         };
 
         /// <summary>천장 TV. 볼록 왜곡, 깜빡임, 유리 테두리, 둥근 모서리를 끄고 가장자리는 약하게 어둡다.</summary>
-        public static CrtSettings Tv
+        public static ScreenLook Tv
         {
             get
             {
-                CrtSettings s = Monitor;
+                ScreenLook s = Crt;
                 s.curvature = 0f;
                 s.flicker = 0f;
                 s.bezel = Vector2.zero;
@@ -68,11 +69,11 @@ namespace Game.Display.Crt
         }
 
         /// <summary>2일차부터의 와이드 모니터(LCD).</summary>
-        public static CrtSettings Lcd
+        public static ScreenLook Lcd
         {
             get
             {
-                CrtSettings s = Monitor;
+                ScreenLook s = Crt;
                 s.curvature = 0f;
                 s.flicker = 0f;
                 s.bezel = Vector2.zero;
