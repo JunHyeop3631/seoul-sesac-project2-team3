@@ -5,8 +5,19 @@ namespace Game.Prototype
 {
     // 메일(서브 5·9장). 바깥 세상 소식이 가끔 들어온다(가족, 은행, 전임자 가족).
     // 임시 보관함에는 전임자가 쓰다 만 메일이 있다. 밖으로 답장을 보내려 하면 실장님이 검열한다.
-    public class MailApp : ProtoApp
+    public class MailApp : ProtoApp, IMailDrop
     {
+        readonly ProtoDatabase db;
+        readonly IBossVoice boss;
+        readonly INotifier notifier;
+
+        public MailApp(ProtoDatabase db, IBossVoice boss, INotifier notifier)
+        {
+            this.db = db;
+            this.boss = boss;
+            this.notifier = notifier;
+        }
+
         public override string Id => "mail";
         public override string Title => "메일";
         public override string IconKey => "mail";
@@ -20,15 +31,13 @@ namespace Game.Prototype
         bool drafts, arrivedToday;
         MailItem open;
 
-        public static void Arrive()
+        public void Arrive()
         {
-            var app = Win98Desktop.I?.Get<MailApp>();
-            if (app == null) return;
-            app.arrivedToday = true;
+            arrivedToday = true;
             ProtoSfx.Play("notify", 0.6f);
-            Win98Desktop.I.ShowBalloon("메일", "새 메일 1통");
-            app.Attention = true;
-            if (app.Window != null && app.Window.IsOpen) app.Fill();
+            notifier.ShowBalloon("메일", "새 메일 1통");
+            Attention = true;
+            if (Window != null && Window.IsOpen) Fill();
         }
 
         public override void Build(RectTransform body)
@@ -62,7 +71,6 @@ namespace Game.Prototype
         void Fill()
         {
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
-            var db = ProtoGame.I.Context.Db;
             int n = 0;
             if (db.mails != null)
                 for (int i = db.mails.Length - 1; i >= 0; i--)
@@ -100,7 +108,7 @@ namespace Game.Prototype
             Watch.Log($"외부 메일 발송 시도: {text}");
             ProtoSfx.Play("error", 0.6f);
             view.text = "<color=#B00000>보내기 실패\n\n관리자 정책에 따라 외부 메일 발송이 차단되었습니다.</color>";
-            BossScript.I?.PostLine(b => b.mailCensor);
+            boss?.PostLine(b => b.mailCensor);
             Campaign.AddRisk(1f, "외부 메일 시도");
         }
     }

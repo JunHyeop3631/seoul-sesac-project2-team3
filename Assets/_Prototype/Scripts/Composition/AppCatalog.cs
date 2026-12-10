@@ -17,6 +17,9 @@ namespace Game.Prototype
         {
             // 다른 앱이 계약으로 받아 쓰는 앱은 먼저 만든다. 등록 순서는 아래 목록 그대로다
             var evidence = new EvidenceApp();
+            var mail = new MailApp(c.Db, c.BossVoice, c.Notifier);
+            c.Evidence = evidence;
+            c.Mail = mail;
             return new List<ProtoApp>
             {
                 new ListApp(c.Db, c.Launcher),
@@ -28,22 +31,22 @@ namespace Game.Prototype
                 new MessengerApp(c.Db, c.Boss, c.Notifier),
                 new MicApp(c.VoiceDevices),
                 // 서브 기획 앱(날짜에 따라 열림, 서브 4장)
-                new AccountApp(),
+                new AccountApp(c.Mule, c.Clock, evidence, c.Notifier),
                 new VoiceChangerApp(),
-                new StatsApp(),
-                new ChatApp(),
-                new SmsApp(),
-                new DeepVoiceApp(),
-                new DocGenApp(),
-                new TrashApp(),
-                new MailApp(),
+                new StatsApp(c.Scores, c.Mule),
+                new ChatApp(c.Db, c.Mule, c.Notifier),
+                new SmsApp(c.Db, c.Notifier),
+                new DeepVoiceApp(c.Db),
+                new DocGenApp(c.Calls),
+                new TrashApp(c.Db, c.Notifier),
+                mail,
                 new NewsApp(),
                 new MineApp(),
                 evidence,
-                new WatchLogApp(),
+                new WatchLogApp(evidence, c.Notifier),
                 new DayEndApp(c.Scores, c.DayClose),
                 new LeaveApp(c.Scores, c.Clock),
-                new ShopApp(),
+                new ShopApp(c.Scores),
                 new ChoiceApp(),
             };
         }

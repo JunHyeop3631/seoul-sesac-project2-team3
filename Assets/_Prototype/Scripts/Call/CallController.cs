@@ -60,9 +60,6 @@ namespace Game.Prototype
         readonly System.Collections.Generic.Dictionary<string, int> dialCounts = new System.Collections.Generic.Dictionary<string, int>();
 
         // 딥보이스 앱이 고른 목소리(서브 2장 가족 사칭). 통화마다 따로 고르지 않고 지금 켜 둔 것을 쓴다.
-        public static string DeepVoiceFor;        // 페르소나 id
-        public static string DeepVoiceQuality;    // low | mid | high
-        public static int VoicePreset;            // 목소리 변조기 프리셋(0 원래 목소리)
         void Awake()
         {
             I = this;

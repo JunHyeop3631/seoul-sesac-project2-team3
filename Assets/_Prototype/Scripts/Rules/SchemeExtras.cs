@@ -22,8 +22,8 @@ namespace Game.Prototype
             if (s == null) return;
             var p = s.Persona;
             if (string.IsNullOrEmpty(p.familyName)) { s.VoiceSlip = false; return; }
-            if (CallController.DeepVoiceFor != p.id) { s.VoiceSlip = true; return; }
-            float chance = CallController.DeepVoiceQuality == "high" ? 0.05f : CallController.DeepVoiceQuality == "mid" ? 0.2f : 0.5f;
+            if (VoiceDisguise.DeepVoiceFor != p.id) { s.VoiceSlip = true; return; }
+            float chance = VoiceDisguise.DeepVoiceQuality == "high" ? 0.05f : VoiceDisguise.DeepVoiceQuality == "mid" ? 0.2f : 0.5f;
             s.VoiceSlip = Random.value < chance;
         }
 
@@ -113,7 +113,7 @@ namespace Game.Prototype
             }
             else if (role == s.RoleIndex + 1)
             {
-                if (CallController.VoicePreset == s.RolePreset)
+                if (VoiceDisguise.VoicePreset == s.RolePreset)
                 {
                     res.trust -= Mathf.Max(3f, 10f - 3f * up);
                     if (mock) said.Append("근데... 아까 그분이랑 목소리가 똑같은 것 같은데요? ");
@@ -132,7 +132,7 @@ namespace Game.Prototype
                 s.LastRoleNote = $"상대가 갑자기 '{names[Mathf.Clamp(role, 0, names.Length - 1)]}'라고 하는데 앞서 들은 얘기와 순서가 맞지 않는다. 의심한다.";
             }
             s.RoleIndex = role;
-            s.RolePreset = CallController.VoicePreset;
+            s.RolePreset = VoiceDisguise.VoicePreset;
         }
 
         static void Family(CallState s, LineKind kind, ref Result res, StringBuilder said, bool mock)
@@ -146,7 +146,7 @@ namespace Game.Prototype
             }
             if (s.VoiceSlip)
             {
-                bool none = CallController.DeepVoiceFor != p.id;
+                bool none = VoiceDisguise.DeepVoiceFor != p.id;
                 res.trust -= none ? 18f : 12f;
                 if (mock) said.Append(none ? $"...누구세요? 우리 {Short(p.familyName)} 목소리가 아닌데. " : $"{Short(p.familyName)}야, 목소리가 왜 그래? 이상하게 끊겨. ");
             }
@@ -173,7 +173,7 @@ namespace Game.Prototype
             if (Campaign.Crackdown) sb.Append(" 오늘 아침 보이스피싱 단속 뉴스를 봐서 평소보다 경계한다.");
             if (!string.IsNullOrEmpty(p.familyName))
             {
-                if (CallController.DeepVoiceFor == p.id)
+                if (VoiceDisguise.DeepVoiceFor == p.id)
                 {
                     sb.Append($" 지금 상대 목소리는 네 {p.familyName} 목소리와 거의 똑같이 들린다.");
                     if (s.VoiceSlip) sb.Append(" 그런데 이번 말은 목소리가 기계처럼 뚝뚝 끊기고 어색하게 들렸다. 의심이 든다.");

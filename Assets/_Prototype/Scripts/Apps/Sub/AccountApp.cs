@@ -10,6 +10,19 @@ namespace Game.Prototype
     // 계좌 정보를 몰래 복사해 증거 폴더에 모을 수 있다(내부고발 엔딩 조건).
     public class AccountApp : ProtoApp
     {
+        readonly IMuleAccount mule;
+        readonly IWorkClock workClock;
+        readonly IEvidenceCollector evidence;
+        readonly INotifier notifier;
+
+        public AccountApp(IMuleAccount mule, IWorkClock workClock, IEvidenceCollector evidence, INotifier notifier)
+        {
+            this.mule = mule;
+            this.workClock = workClock;
+            this.evidence = evidence;
+            this.notifier = notifier;
+        }
+
         public override string Id => "account";
         public override string Title => "계좌 관리";
         public override string IconKey => "bank";
@@ -55,10 +68,10 @@ namespace Game.Prototype
 
         public override void Tick()
         {
-            if (!hooked && MuleAccount.I != null)
+            if (!hooked && mule != null)
             {
                 hooked = true;
-                MuleAccount.I.Changed += () => dirty = true;
+                mule.Changed += () => dirty = true;
             }
             clock += Time.deltaTime;
             if (clock > 1f) { clock = 0f; dirty = true; }
@@ -68,7 +81,7 @@ namespace Game.Prototype
         void Refresh()
         {
             dirty = false;
-            var m = MuleAccount.I;
+            var m = mule;
             head.text = $"농협 {NumberToday}  명의 {HolderToday}\n대기 {Money.Won(m != null ? m.Waiting : 0)}   위험도 {DayRecord.RiskWord}";
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
             if (m == null || m.Entries.Count == 0)
@@ -86,9 +99,9 @@ namespace Game.Prototype
         {
             var row = Win98.Rect(list, "Row");
             row.Layout(24);
-            float mins = ProtoGame.I.Context.Clock.Minutes - e.arrived;
+            float mins = workClock.Minutes - e.arrived;
             string state = e.moved ? "<color=#008000>옮김</color>" : e.frozen ? "<color=#B00000>지급정지</color>"
-                : mins > MuleAccount.LingerMinutes ? $"<color=#B00000>{Mathf.FloorToInt(mins)}분 경과</color>" : $"{Mathf.FloorToInt(mins)}분 경과";
+                : mins > mule.LingerMinutes ? $"<color=#B00000>{Mathf.FloorToInt(mins)}분 경과</color>" : $"{Mathf.FloorToInt(mins)}분 경과";
             var t = Win98.Label(row, $"{e.from}   {Money.Won(e.amount)}   {state}", Win98.Size, Win98.Ink);
             t.rectTransform.Fill(2, 4, 80, 0);
             t.richText = true;
@@ -106,7 +119,7 @@ namespace Game.Prototype
 
         void Move(MuleEntry e)
         {
-            if (MuleAccount.I != null && MuleAccount.I.Move(e))
+            if (mule != null && mule.Move(e))
             {
                 ProtoSfx.Play("transfer_ok", 0.7f);
                 Watch.Log($"대포통장 {Money.Won(e.amount)} 이체");
@@ -116,7 +129,7 @@ namespace Game.Prototype
 
         void MoveAll()
         {
-            var m = MuleAccount.I;
+            var m = mule;
             if (m == null) return;
             bool any = false;
             foreach (var e in new List<MuleEntry>(m.Entries)) any |= m.Move(e);
@@ -128,12 +141,12 @@ namespace Game.Prototype
         void CopyEvidence()
         {
             string id = "acct_" + DayRecord.Day;
-            if (!EvidenceApp.Collect(id, $"{DayRecord.Day}일차 대포통장 {NumberToday} ({HolderToday}) 거래 내역"))
+            if (!evidence.Collect(id, $"{DayRecord.Day}일차 대포통장 {NumberToday} ({HolderToday}) 거래 내역"))
             {
-                Desktop.ShowBalloon("계좌 관리", "오늘 계좌 정보는 이미 복사해 두었다.");
+                notifier.ShowBalloon("계좌 관리", "오늘 계좌 정보는 이미 복사해 두었다.");
                 return;
             }
-            Desktop.ShowBalloon("계좌 관리", "계좌 정보를 몰래 복사했다. 들키면 안 된다.");
+            notifier.ShowBalloon("계좌 관리", "계좌 정보를 몰래 복사했다. 들키면 안 된다.");
         }
     }
 }

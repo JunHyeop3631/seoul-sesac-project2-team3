@@ -15,7 +15,7 @@ namespace Game.Prototype
         public virtual bool Unlocked => !Listed || Campaign.AppUnlocked(Id);   // 날짜 표에 따라 열림(서브 1장)
 
         public Win98Window Window;
-        public Win98Desktop Desktop;
+        public IDesktopView Desktop;
 
         // 작업 표시줄 버튼을 깜빡이게 한다(메신저 새 메시지 등).
         public bool Attention;

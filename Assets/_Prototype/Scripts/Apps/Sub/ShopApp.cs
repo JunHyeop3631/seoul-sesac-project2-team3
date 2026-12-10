@@ -7,6 +7,13 @@ namespace Game.Prototype
     // 고급 유출 DB(다음 날 명단 정확), 목소리 변조기 업그레이드, 새 발신 번호, 실장님께 성의(경고 1회 삭제).
     public class ShopApp : ProtoApp
     {
+        readonly IScoreboard scores;
+
+        public ShopApp(IScoreboard scores)
+        {
+            this.scores = scores;
+        }
+
         public override string Id => "shop";
         public override string Title => "장비 주문";
         public override string IconKey => "shop";
@@ -85,8 +92,7 @@ namespace Game.Prototype
             msg.text = $"'{it.name}' 주문 완료. 실장님: 잘 생각했어.";
             Watch.Log($"장비 주문: {it.name}");
             // 퇴근 때 이미 저장했으므로 다시 저장
-            var g = ProtoGame.I.Context;
-            if (DayRecord.Day < DayRecord.LastDay) DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Scores.Player.amount);
+            if (DayRecord.Day < DayRecord.LastDay) DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + scores.Player.amount);
             Refresh();
         }
     }

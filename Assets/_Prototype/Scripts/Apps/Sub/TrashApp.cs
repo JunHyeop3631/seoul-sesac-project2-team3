@@ -8,6 +8,15 @@ namespace Game.Prototype
     // 다섯 개를 모두 찾고 압축을 풀면 탈출 엔딩 조건.
     public class TrashApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+        readonly INotifier notifier;
+
+        public TrashApp(ProtoDatabase db, INotifier notifier)
+        {
+            this.db = db;
+            this.notifier = notifier;
+        }
+
         public override string Id => "trash";
         public override string Title => "휴지통";
         public override string IconKey => "trash";
@@ -54,7 +63,6 @@ namespace Game.Prototype
         public override void OnOpened()
         {
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
-            var db = ProtoGame.I.Context.Db;
             int n = 0;
             if (db.trash != null && DayRecord.Day >= 2)
                 foreach (var f in db.trash)
@@ -95,7 +103,7 @@ namespace Game.Prototype
                 if (f.id == "t5")
                 {
                     Campaign.NotifyUnlocked();
-                    Desktop.ShowBalloon("휴지통", "바탕화면에 '감시 로그'가 생겼다.");
+                    notifier.ShowBalloon("휴지통", "바탕화면에 '감시 로그'가 생겼다.");
                 }
             }
         }

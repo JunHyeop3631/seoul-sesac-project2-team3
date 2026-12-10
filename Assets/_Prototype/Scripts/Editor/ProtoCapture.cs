@@ -435,8 +435,8 @@ namespace Game.Prototype.Editor
             // 8. 서브 기획 앱: 4일차 상태로 바꿔 하나씩 열어 본다(저장은 하지 않음)
             DayRecord.Day = 4;
             DayRecord.Trash.Add("t5");
-            CallController.DeepVoiceFor = "kyungsoo";
-            CallController.DeepVoiceQuality = "mid";
+            VoiceDisguise.DeepVoiceFor = "kyungsoo";
+            VoiceDisguise.DeepVoiceQuality = "mid";
             Campaign.NotifyUnlocked();
             Log("4일차 열린 앱: " + string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(desk.Apps, a => a.Listed && a.Unlocked), a => a.Id)));
             Log("4일차 명단: " + Campaign.Roster().Count + "명, 대본 " + Campaign.Scripts().Count + "종");

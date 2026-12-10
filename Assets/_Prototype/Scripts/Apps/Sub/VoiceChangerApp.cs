@@ -40,7 +40,7 @@ namespace Game.Prototype
 
         void Select(int i)
         {
-            CallController.VoicePreset = i;
+            VoiceDisguise.VoicePreset = i;
             ProtoSfx.Play("click", 0.6f);
             Watch.Log($"목소리 변조: {Presets[i]}");
             Refresh();
@@ -48,9 +48,9 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            for (int i = 0; i < marks.Length; i++) marks[i].enabled = CallController.VoicePreset == i;
+            for (int i = 0; i < marks.Length; i++) marks[i].enabled = VoiceDisguise.VoicePreset == i;
             string up = DayRecord.VoiceUpgrade > 0 ? $"업그레이드 {DayRecord.VoiceUpgrade}단계" : "기본형";
-            status.text = $"지금: <b>{Presets[Mathf.Clamp(CallController.VoicePreset, 0, Presets.Length - 1)]}</b>\n<color=#808080>{up}. 역할을 바꿀 때마다 목소리도 바꿀 것.</color>";
+            status.text = $"지금: <b>{Presets[Mathf.Clamp(VoiceDisguise.VoicePreset, 0, Presets.Length - 1)]}</b>\n<color=#808080>{up}. 역할을 바꿀 때마다 목소리도 바꿀 것.</color>";
         }
     }
 }

@@ -76,7 +76,7 @@ namespace Game.Prototype
             quotaText.rectTransform.TL(60, 104, 700, 28);
             clock = Win98.Label(root, "", 48, Cold, true, TextAlignmentOptions.TopRight);
             clock.rectTransform.TL(W - 460, 40, 400, 56);
-            var date = Win98.Label(root, DateText(DayRecord.Day), 24, Dim, false, TextAlignmentOptions.TopRight);
+            var date = Win98.Label(root, GameDate.Text(DayRecord.Day), 24, Dim, false, TextAlignmentOptions.TopRight);
             date.rectTransform.TL(W - 460, 104, 400, 28);
 
             var line = Win98.Panel(root, "Line", Win98.White, Win98.Hex(0x24303A));
@@ -134,13 +134,6 @@ namespace Game.Prototype
         readonly List<string> breaking = new List<string>();
 
         // 오늘 날짜(1일차가 12월 4일 목요일)
-        public static string DateText(int day)
-        {
-            string[] dow = { "목", "금", "토", "일", "월", "화", "수" };
-            int d = 3 + Mathf.Max(1, day);
-            return $"12월 {d}일 {dow[(day - 1) % 7]}요일";
-        }
-
         // 실장님 공지, 사내 방송(메인 6-8, 6-9)
         public void Notice(string title, string text) => notices.Enqueue((title, text));
 

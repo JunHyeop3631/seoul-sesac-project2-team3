@@ -7,7 +7,7 @@ namespace Game.Prototype
 {
     // 실장님 업무 메신저. 이벤트마다 proto_data.json 의 boss 문장 중 하나를 보낸다.
     // 대사는 기획이 나중에 전부 다시 쓴다(반말 예정). 여기서는 흐름만 맞춘다.
-    public class BossScript : MonoBehaviour, IBossFeed
+    public class BossScript : MonoBehaviour, IBossFeed, IBossVoice
     {
         public static BossScript I { get; private set; }
 

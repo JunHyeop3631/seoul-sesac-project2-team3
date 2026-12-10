@@ -23,10 +23,15 @@ namespace Game.Prototype
 
         // 실장님
         public IBossFeed Boss;
+        public IBossVoice BossVoice;
 
         // 데스크톱 셸
         public IAppLauncher Launcher;
         public IDesktopView Desktop;
         public INotifier Notifier;
+
+        // 다른 쪽이 계약으로 받아 쓰는 앱. 앱을 만들 때(AppCatalog) 채운다
+        public IEvidenceCollector Evidence;
+        public IMailDrop Mail;
     }
 }

@@ -20,10 +20,8 @@ namespace Game.Prototype
         RectTransform list;
         TextMeshProUGUI head;
 
-        bool IEvidenceCollector.Collect(string id, string label) => Collect(id, label);
-
         // 증거 하나 저장. 이미 있으면 false. 몰래 복사하는 일이라 위험도가 조금 오른다.
-        public static bool Collect(string id, string label)
+        public bool Collect(string id, string label)
         {
             if (DayRecord.Evidence.Contains(id)) return false;
             bool first = DayRecord.Evidence.Count == 0;
@@ -32,7 +30,7 @@ namespace Game.Prototype
             Campaign.AddRisk(2f, "자료 복사");
             ProtoSfx.Play("paper_shuffle", 0.5f);
             if (first) Campaign.NotifyUnlocked();
-            Win98Desktop.I?.Get<EvidenceApp>()?.Refresh();
+            Refresh();
             return true;
         }
 

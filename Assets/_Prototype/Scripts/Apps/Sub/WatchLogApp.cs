@@ -8,6 +8,15 @@ namespace Game.Prototype
     // 실장님이 내 화면을 어떻게 기록해 왔는지 보인다. 사본을 증거 폴더에 저장할 수 있다.
     public class WatchLogApp : ProtoApp
     {
+        readonly IEvidenceCollector evidence;
+        readonly INotifier notifier;
+
+        public WatchLogApp(IEvidenceCollector evidence, INotifier notifier)
+        {
+            this.evidence = evidence;
+            this.notifier = notifier;
+        }
+
         public override string Id => "watch";
         public override string Title => "감시 로그";
         public override string IconKey => "eye";
@@ -53,9 +62,9 @@ namespace Game.Prototype
         void SaveCopy()
         {
             string id = "watch_" + DayRecord.Day;
-            if (EvidenceApp.Collect(id, $"{DayRecord.Day}일차 감시 로그 사본 ({Watch.Entries.Count}줄)"))
-                Desktop.ShowBalloon("감시 로그", "사본을 '새 폴더'에 저장했다.");
-            else Desktop.ShowBalloon("감시 로그", "오늘 사본은 이미 저장했다.");
+            if (evidence.Collect(id, $"{DayRecord.Day}일차 감시 로그 사본 ({Watch.Entries.Count}줄)"))
+                notifier.ShowBalloon("감시 로그", "사본을 '새 폴더'에 저장했다.");
+            else notifier.ShowBalloon("감시 로그", "오늘 사본은 이미 저장했다.");
         }
     }
 }

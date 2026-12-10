@@ -8,5 +8,7 @@ namespace Game.Prototype
         void Dial(string number);
         bool Speak(string line);
         void HangUp();
+        // 통화 중에 공문 사진을 보낸다. 상대가 믿으면 true
+        bool SendDocument();
     }
 }

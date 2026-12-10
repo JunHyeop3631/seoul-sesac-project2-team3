@@ -38,7 +38,9 @@ namespace Game.Prototype
             context.Calls = calls;
             context.VoiceStatus = calls;
             context.VoiceDevices = calls;
-            context.Boss = Object.FindAnyObjectByType<BossScript>();
+            var boss = Object.FindAnyObjectByType<BossScript>();
+            context.Boss = boss;
+            context.BossVoice = boss;
             var desktop = Object.FindAnyObjectByType<Win98Desktop>();
             context.Launcher = desktop;
             context.Desktop = desktop;

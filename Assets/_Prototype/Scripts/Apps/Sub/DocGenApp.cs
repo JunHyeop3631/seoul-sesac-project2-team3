@@ -7,6 +7,13 @@ namespace Game.Prototype
     // 검찰·카드·환급 수법에서 2단계 이후 보내면 신뢰가 크게 오르고, 엉뚱한 때 보내면 오히려 의심한다.
     public class DocGenApp : ProtoApp
     {
+        readonly ICallLine calls;
+
+        public DocGenApp(ICallLine calls)
+        {
+            this.calls = calls;
+        }
+
         public override string Id => "docgen";
         public override string Title => "공문 생성기";
         public override string IconKey => "doc";
@@ -41,7 +48,7 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            var s = CallController.I != null ? CallController.I.State : null;
+            var s = calls != null ? calls.State : null;
             string who = s != null ? s.Persona.name : "(통화 상대 없음)";
             string no = $"2026-형제-{(DayRecord.Day * 7919 + kind * 131) % 90000 + 10000}호";
             paper.text = $"<align=center><b>{Kinds[kind]}</b></align>\n\n" +
@@ -52,7 +59,7 @@ namespace Game.Prototype
 
         void Send()
         {
-            var cc = CallController.I;
+            var cc = calls;
             if (cc == null || cc.Phase != CallPhase.InCall) { status.text = "통화 중일 때만 보낼 수 있다."; return; }
             Refresh();
             bool good = cc.SendDocument();

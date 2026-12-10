@@ -6,6 +6,15 @@ namespace Game.Prototype
     // 실적 상세(서브 4장). 오늘 실적과 할당량, 내 몫(10%), 실장님이 말하는 졸업 금액, 위험도, 번호 상태를 한눈에.
     public class StatsApp : ProtoApp
     {
+        readonly IScoreboard scores;
+        readonly IMuleAccount mule;
+
+        public StatsApp(IScoreboard scores, IMuleAccount mule)
+        {
+            this.scores = scores;
+            this.mule = mule;
+        }
+
         public override string Id => "stats";
         public override string Title => "실적 상세";
         public override string IconKey => "chart";
@@ -59,14 +68,13 @@ namespace Game.Prototype
 
         void Refresh()
         {
-            var g = ProtoGame.I.Context;
-            long total = DayRecord.Total + g.Scores.Player.amount;
-            var ranked = g.Scores.Ranked();
+            long total = DayRecord.Total + scores.Player.amount;
+            var ranked = scores.Ranked();
             keys.text = "날짜\n오늘 실적\n할당량\n순위\n누적 실적\n내 몫(10%)\n졸업 금액\n대포통장 대기\n발신 번호";
-            values.text = $"{DayRecord.Day}일차 / {DayRecord.LastDay}일\n{Money.Won(g.Scores.Player.amount)}\n{Money.Won(g.Scores.Quota)}\n{ranked.IndexOf(g.Scores.Player) + 1}위 / {ranked.Count}명\n" +
+            values.text = $"{DayRecord.Day}일차 / {DayRecord.LastDay}일\n{Money.Won(scores.Player.amount)}\n{Money.Won(scores.Quota)}\n{ranked.IndexOf(scores.Player) + 1}위 / {ranked.Count}명\n" +
                           $"{Money.Won(total)}\n{Money.Won(DayRecord.Cut)}\n{Money.Won(DayRecord.Graduation)}\n" +
-                          $"{Money.Won(MuleAccount.I != null ? MuleAccount.I.Waiting : 0)}\n{(DayRecord.NumberBlocked ? "차단됨" : Campaign.MyNumber)}";
-            Win98.SetGauge(quotaFill, g.Scores.Quota > 0 ? (float)g.Scores.Player.amount / g.Scores.Quota : 0f);
+                          $"{Money.Won(mule != null ? mule.Waiting : 0)}\n{(DayRecord.NumberBlocked ? "차단됨" : Campaign.MyNumber)}";
+            Win98.SetGauge(quotaFill, scores.Quota > 0 ? (float)scores.Player.amount / scores.Quota : 0f);
             Win98.SetGauge(gradFill, DayRecord.Graduation > 0 ? (float)total / DayRecord.Graduation : 0f);
             Win98.SetGauge(riskFill, DayRecord.Risk / 100f);
             note.text = $"위험도 {DayRecord.RiskWord}. 경고 {DayRecord.Warnings}/{DayRecord.MaxWarnings}. 이 번호 신고 {DayRecord.NumberReports}/{Campaign.BlockAfterReports}." +

@@ -20,7 +20,7 @@ namespace Game.Prototype
         {
             var bar = Win98.Panel(body, "Head", Win98.White, Win98.Hex(0x202020));
             bar.rectTransform.TopBand(0, 26);
-            var t = Win98.Label(bar.transform, "다음뉴스  |  " + LeaderboardTv.DateText(DayRecord.Day), 13, Color.white, true);
+            var t = Win98.Label(bar.transform, "다음뉴스  |  " + GameDate.Text(DayRecord.Day), 13, Color.white, true);
             t.rectTransform.Fill(8, 5, 4, 0);
             list = Win98.ScrollList(body, out _, Win98.White, 8, 8);
             ((RectTransform)list.parent.parent).Fill(0, 28, 0, 0);

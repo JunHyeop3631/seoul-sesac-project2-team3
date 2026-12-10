@@ -13,6 +13,17 @@ namespace Game.Prototype
     // 답장은 몇 초 뒤에 온다. 신뢰가 충분할 때 송금을 요청하면 대포통장으로 입금.
     public class ChatApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+        readonly IMuleAccount mule;
+        readonly INotifier notifier;
+
+        public ChatApp(ProtoDatabase db, IMuleAccount mule, INotifier notifier)
+        {
+            this.db = db;
+            this.mule = mule;
+            this.notifier = notifier;
+        }
+
         public override string Id => "chat";
         public override string Title => "톡톡";
         public override string IconKey => "chat";
@@ -65,9 +76,8 @@ namespace Game.Prototype
             profileBox.gameObject.SetActive(false);
         }
 
-        static ChatTarget Find(string id)
+        ChatTarget Find(string id)
         {
-            var db = ProtoGame.I.Context.Db;
             if (db.chats != null) foreach (var c in db.chats) if (c.id == id) return c;
             return null;
         }
@@ -79,7 +89,6 @@ namespace Game.Prototype
         void BuildRooms()
         {
             for (int i = rooms.childCount - 1; i >= 0; i--) Object.Destroy(rooms.GetChild(i).gameObject);
-            var db = ProtoGame.I.Context.Db;
             if (db.chats == null) return;
             foreach (var c in db.chats)
             {
@@ -123,7 +132,7 @@ namespace Game.Prototype
             bg.rectTransform.Fill();
             var t = Win98.Label(profileBox, "가짜 프로필을 고르세요. 상대 취향에 맞을수록 처음부터 호감이 높다.", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
             t.rectTransform.TopBand(6, 34, 6, 6);
-            var list = ProtoGame.I.Context.Db.romanceProfiles ?? new[] { "제임스|미군 의사|시리아 파병 중. 곧 한국에 갑니다" };
+            var list = db.romanceProfiles ?? new[] { "제임스|미군 의사|시리아 파병 중. 곧 한국에 갑니다" };
             float y = 44;
             foreach (var p in list)
             {
@@ -177,7 +186,7 @@ namespace Game.Prototype
             var s = DayRecord.Chat(current);
             if (s.done || s.burned)
             {
-                Desktop.ShowBalloon("톡톡", s.burned ? "상대가 나를 차단했다." : "이미 끝난 대화.");
+                notifier.ShowBalloon("톡톡", s.burned ? "상대가 나를 차단했다." : "이미 끝난 대화.");
                 return;
             }
             string text = askMoney ? MoneyLine(c) : input.text.Trim();
@@ -220,7 +229,7 @@ namespace Game.Prototype
         }
 
         // 상대에게 먹히는 낱말, 의심을 사는 낱말, 가족이면 자녀 말버릇
-        static float Judge(ChatTarget c, DayRecord.ChatSave s, string text)
+        float Judge(ChatTarget c, DayRecord.ChatSave s, string text)
         {
             float d = 0f;
             int hits = 0;
@@ -228,7 +237,7 @@ namespace Game.Prototype
             if (c.hate != null) foreach (var w in c.hate) if (!string.IsNullOrEmpty(w) && text.Contains(w)) d -= 12f;
             if (c.kind == "family" && !string.IsNullOrEmpty(c.personaId))
             {
-                var p = ProtoGame.I.Context.Db.FindById(c.personaId);
+                var p = db.FindById(c.personaId);
                 if (p != null)
                 {
                     if (!string.IsNullOrEmpty(p.familyCall) && text.Contains(p.familyCall)) d += 5f;
@@ -276,14 +285,14 @@ namespace Game.Prototype
                 s.lines.Add("them|" + p.text);
                 if (p.room == current && Window != null && Window.IsOpen) AddBubble("them|" + p.text);
                 ProtoSfx.Play("notify", 0.5f);
-                if (Window == null || !Window.Visible || current != p.room) Desktop.ShowBalloon("톡톡 · " + c.name, p.text);
+                if (Window == null || !Window.Visible || current != p.room) notifier.ShowBalloon("톡톡 · " + c.name, p.text);
                 RequestAttention();
                 if (p.pay && !s.done)
                 {
                     s.done = true;
                     s.lines.Add($"sys|{Money.Won(c.amount)} 입금됨");
                     if (p.room == current) AddBubble($"sys|{Money.Won(c.amount)} 입금됨");
-                    MuleAccount.I?.Deposit(c.name, "chat_" + c.id, c.amount, 0.25f, c.aftermath);
+                    mule?.Deposit(c.name, "chat_" + c.id, c.amount, 0.25f, c.aftermath);
                     Watch.Log($"톡톡 '{c.name}' 송금 {Money.Won(c.amount)}");
                     BuildRooms();
                 }

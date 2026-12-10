@@ -9,6 +9,15 @@ namespace Game.Prototype
     // - 개별 발송: 주민센터 환급 사칭 타깃은 링크를 눌러야 전화를 받는다
     public class SmsApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+        readonly INotifier notifier;
+
+        public SmsApp(ProtoDatabase db, INotifier notifier)
+        {
+            this.db = db;
+            this.notifier = notifier;
+        }
+
         public override string Id => "sms";
         public override string Title => "문자 발송";
         public override string IconKey => "sms";
@@ -54,7 +63,6 @@ namespace Game.Prototype
         public override void OnOpened()
         {
             for (int i = templates.childCount - 1; i >= 0; i--) Object.Destroy(templates.GetChild(i).gameObject);
-            var db = ProtoGame.I.Context.Db;
             if (db.sms != null)
                 foreach (var t in db.sms)
                 {
@@ -122,10 +130,10 @@ namespace Game.Prototype
                 if (d.click)
                 {
                     DayRecord.SmsClicked.Add(d.p.id);
-                    Desktop.ShowBalloon("문자 발송", $"{d.p.name} 님이 링크를 눌렀다. 지금 전화하면 받는다.");
+                    notifier.ShowBalloon("문자 발송", $"{d.p.name} 님이 링크를 눌렀다. 지금 전화하면 받는다.");
                     ProtoSfx.Play("notify", 0.6f);
                 }
-                else Desktop.ShowBalloon("문자 발송", $"{d.p.name} 님은 반응이 없다. 다른 문구로 다시 보내 볼까.");
+                else notifier.ShowBalloon("문자 발송", $"{d.p.name} 님은 반응이 없다. 다른 문구로 다시 보내 볼까.");
                 if (Window != null && Window.IsOpen) RefreshTargets();
             }
         }

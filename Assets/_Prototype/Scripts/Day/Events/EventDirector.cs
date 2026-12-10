@@ -78,7 +78,7 @@ namespace Game.Prototype
 
             if (blackoutAt > 0f && g.Clock.Minutes >= blackoutAt) { blackoutAt = -1f; StartCoroutine(BlackoutRoutine()); }
             if (escapeAt > 0f && g.Clock.Minutes >= escapeAt) { escapeAt = -1f; CoworkerEscape(); }
-            if (mailAt > 0f && g.Clock.Minutes >= mailAt) { mailAt = -1f; MailApp.Arrive(); }
+            if (mailAt > 0f && g.Clock.Minutes >= mailAt) { mailAt = -1f; ProtoGame.I.Context.Mail?.Arrive(); }
 
             if (DayRecord.Day >= 2 && !Blackout)
             {

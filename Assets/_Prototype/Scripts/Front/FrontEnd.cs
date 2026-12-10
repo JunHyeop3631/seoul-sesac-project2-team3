@@ -331,7 +331,7 @@ namespace Game.Prototype
 
             string[] lines =
             {
-                LeaderboardTv.DateText(1) + "  오전 8시 58분",
+                GameDate.Text(1) + "  오전 8시 58분",
                 "'고액 알바. 상담 업무. 숙식 제공.'",
                 "첫 출근이다.",
             };

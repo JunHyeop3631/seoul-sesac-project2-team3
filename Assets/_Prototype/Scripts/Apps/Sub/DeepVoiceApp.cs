@@ -7,6 +7,13 @@ namespace Game.Prototype
     // 통화 목소리를 바꾼다. 원본 품질이 낮을수록 통화 중에 목소리가 끊겨 들킬 확률이 높다.
     public class DeepVoiceApp : ProtoApp
     {
+        readonly ProtoDatabase db;
+
+        public DeepVoiceApp(ProtoDatabase db)
+        {
+            this.db = db;
+        }
+
         public override string Id => "deepvoice";
         public override string Title => "딥보이스";
         public override string IconKey => "wave";
@@ -47,9 +54,9 @@ namespace Game.Prototype
 
         void ShowCurrent()
         {
-            if (string.IsNullOrEmpty(CallController.DeepVoiceFor)) { status.text = "학습된 목소리 없음."; return; }
-            var p = ProtoGame.I.Context.Db.FindById(CallController.DeepVoiceFor);
-            status.text = $"적용 중: {(p != null ? p.familyName ?? p.name : "?")} 목소리 (원본 품질 {QualityName(CallController.DeepVoiceQuality)})\n<color=#808080>{p?.name} 님에게 걸 때만 효과가 있다.</color>";
+            if (string.IsNullOrEmpty(VoiceDisguise.DeepVoiceFor)) { status.text = "학습된 목소리 없음."; return; }
+            var p = db.FindById(VoiceDisguise.DeepVoiceFor);
+            status.text = $"적용 중: {(p != null ? p.familyName ?? p.name : "?")} 목소리 (원본 품질 {QualityName(VoiceDisguise.DeepVoiceQuality)})\n<color=#808080>{p?.name} 님에게 걸 때만 효과가 있다.</color>";
         }
 
         static string QualityName(string q) => q == "high" ? "좋음" : q == "mid" ? "보통" : "나쁨";
@@ -60,7 +67,7 @@ namespace Game.Prototype
             string q = query.text.Trim();
             if (q.Length < 2) return;
             int found = 0;
-            foreach (var p in ProtoGame.I.Context.Db.personas)
+            foreach (var p in db.personas)
             {
                 if (p.day > DayRecord.Day || p.posts == null) continue;
                 bool match = (p.snsName != null && p.snsName.Contains(q)) || p.name.Contains(q) || (p.familyName != null && p.familyName.Contains(q));
@@ -99,8 +106,8 @@ namespace Game.Prototype
             Win98.SetGauge(fill, progress);
             if (progress < 1f) return;
             progress = -1f;
-            CallController.DeepVoiceFor = learning.id;
-            CallController.DeepVoiceQuality = learningQuality;
+            VoiceDisguise.DeepVoiceFor = learning.id;
+            VoiceDisguise.DeepVoiceQuality = learningQuality;
             ProtoSfx.Play("notify", 0.6f);
             Watch.Log($"딥보이스 학습: {learningVoice}");
             ShowCurrent();
