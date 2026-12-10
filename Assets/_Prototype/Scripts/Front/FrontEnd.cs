@@ -39,7 +39,7 @@ namespace Game.Prototype
 
         IEnumerator Start()
         {
-            ProtoSettings.Apply();
+            ApplySettings();
             ApplyLook();
             if (Application.isBatchMode && !QaFrontEnd) { DayRecord.Booted = true; DayRecord.OpeningShown = true; yield break; }
             yield return null;   // 데스크톱과 폰트가 먼저 만들어지게
@@ -178,7 +178,7 @@ namespace Game.Prototype
             menu.sizeDelta = new Vector2(420, ItemStep * 4);
             items.Clear();
             AddItem(menu, "새로 시작", NewGame, true);
-            AddItem(menu, DayRecord.HasSave ? $"이어하기 <size=60%><color=#7F8A94>{SavedDayText()}</color></size>" : "이어하기", Continue, DayRecord.HasSave);
+            AddItem(menu, SaveFile.HasSave ? $"이어하기 <size=60%><color=#7F8A94>{SavedDayText()}</color></size>" : "이어하기", Continue, SaveFile.HasSave);
             AddItem(menu, "설정", OpenSettings, true);
             AddItem(menu, "게임 종료", Quit, true);
             selected = 0;
@@ -259,41 +259,33 @@ namespace Game.Prototype
 
         static string SavedDayText()
         {
-            try
-            {
-                var json = System.IO.File.ReadAllText(DayRecord.SavePath);
-                int i = json.IndexOf("\"day\":", StringComparison.Ordinal);
-                if (i >= 0)
-                {
-                    int j = i + 6, k = j;
-                    while (k < json.Length && char.IsDigit(json[k])) k++;
-                    return json.Substring(j, k - j) + "일차 아침";
-                }
-            }
-            catch { }
-            return "저장됨";
+            string day = SaveFile.PeekDay();
+            return day != null ? day + "일차 아침" : "저장됨";
         }
+
+        // 소리와 마이크에 닿는 설정을 바꾼 뒤 부른다
+        void ApplySettings() => ProtoGame.I.Context.Settings.Apply();
 
         void NewGame()
         {
-            DayRecord.DeleteSave();
+            SaveFile.DeleteSave();
             bool fresh = DayRecord.Day == 1 && ProtoGame.I != null && ProtoGame.I.Context.Clock.Minutes <= ProtoGame.I.Context.Clock.StartMinutes + 1f;
             DayRecord.Reset();
             Watch.Entries.Clear();
             DayRecord.Booted = true;
             DayRecord.OpeningShown = false;
             CloseTitle();
-            if (!fresh) { DayCycle.ReloadScene(); return; }
+            if (!fresh) { ProtoGame.I.Context.Reloader.Reload(); return; }
             StartCoroutine(Opening());
         }
 
         void Continue()
         {
-            if (!DayRecord.Load()) return;
+            if (!SaveFile.Load()) return;
             DayRecord.Booted = true;
             DayRecord.OpeningShown = true;
             CloseTitle();
-            DayCycle.ReloadScene();
+            ProtoGame.I.Context.Reloader.Reload();
         }
 
         void CloseTitle()
@@ -372,7 +364,7 @@ namespace Game.Prototype
         public void SetPaused(bool on)
         {
             paused = on;
-            Pause.Set(on);
+            ProtoGame.I.Context.Pause.Set(on);
             Block(on);
             if (on)
             {
@@ -400,9 +392,9 @@ namespace Game.Prototype
         void ToTitle()
         {
             paused = false;
-            Pause.Set(false);
+            ProtoGame.I.Context.Pause.Set(false);
             DayRecord.Booted = false;
-            DayCycle.ReloadScene();
+            ProtoGame.I.Context.Reloader.Reload();
         }
 
         // ---------- 설정 ----------
@@ -431,12 +423,12 @@ namespace Game.Prototype
         {
             rows = new[]
             {
-                new Row { name = "전체 볼륨", value = () => Pct(ProtoSettings.Master), less = () => ProtoSettings.Master = Step(ProtoSettings.Master, -0.1f), more = () => ProtoSettings.Master = Step(ProtoSettings.Master, 0.1f) },
-                new Row { name = "상대 목소리", value = () => Pct(ProtoSettings.Voice), less = () => ProtoSettings.Voice = Step(ProtoSettings.Voice, -0.1f), more = () => ProtoSettings.Voice = Step(ProtoSettings.Voice, 0.1f) },
-                new Row { name = "사무실 소리", value = () => Pct(ProtoSettings.Office), less = () => ProtoSettings.Office = Step(ProtoSettings.Office, -0.1f), more = () => ProtoSettings.Office = Step(ProtoSettings.Office, 0.1f) },
+                new Row { name = "전체 볼륨", value = () => Pct(ProtoSettings.Master), less = () => { ProtoSettings.Master = Step(ProtoSettings.Master, -0.1f); ApplySettings(); }, more = () => { ProtoSettings.Master = Step(ProtoSettings.Master, 0.1f); ApplySettings(); } },
+                new Row { name = "상대 목소리", value = () => Pct(ProtoSettings.Voice), less = () => { ProtoSettings.Voice = Step(ProtoSettings.Voice, -0.1f); ApplySettings(); }, more = () => { ProtoSettings.Voice = Step(ProtoSettings.Voice, 0.1f); ApplySettings(); } },
+                new Row { name = "사무실 소리", value = () => Pct(ProtoSettings.Office), less = () => { ProtoSettings.Office = Step(ProtoSettings.Office, -0.1f); ApplySettings(); }, more = () => { ProtoSettings.Office = Step(ProtoSettings.Office, 0.1f); ApplySettings(); } },
                 new Row { name = "자막", value = () => ProtoSettings.Subtitles ? "켬" : "끔", less = () => ProtoSettings.Subtitles = !ProtoSettings.Subtitles, more = () => ProtoSettings.Subtitles = !ProtoSettings.Subtitles },
                 new Row { name = "자막 크기", value = () => new[] { "작게", "보통", "크게" }[ProtoSettings.SubtitleSize], less = () => ProtoSettings.SubtitleSize--, more = () => ProtoSettings.SubtitleSize++ },
-                new Row { name = "입력 방식", value = () => ProtoSettings.VoiceInput ? "음성(마이크)" : "타이핑", less = () => ProtoSettings.VoiceInput = !ProtoSettings.VoiceInput, more = () => ProtoSettings.VoiceInput = !ProtoSettings.VoiceInput },
+                new Row { name = "입력 방식", value = () => ProtoSettings.VoiceInput ? "음성(마이크)" : "타이핑", less = () => { ProtoSettings.VoiceInput = !ProtoSettings.VoiceInput; ApplySettings(); }, more = () => { ProtoSettings.VoiceInput = !ProtoSettings.VoiceInput; ApplySettings(); } },
                 new Row { name = "마우스 감도", value = () => Pct(ProtoSettings.MouseSensitivity), less = () => { ProtoSettings.MouseSensitivity -= 0.1f; ApplyLook(); }, more = () => { ProtoSettings.MouseSensitivity += 0.1f; ApplyLook(); } },
                 new Row { name = "화면", value = () => ProtoSettings.Fullscreen ? "전체 화면" : "창 모드", less = () => ProtoSettings.Fullscreen = !ProtoSettings.Fullscreen, more = () => ProtoSettings.Fullscreen = !ProtoSettings.Fullscreen },
                 new Row { name = "근무 시간", value = () => ProtoSettings.LongClock ? "시연 (36분)" : "정식 (12분)", less = () => ProtoSettings.LongClock = !ProtoSettings.LongClock, more = () => ProtoSettings.LongClock = !ProtoSettings.LongClock },

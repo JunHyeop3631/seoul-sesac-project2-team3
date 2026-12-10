@@ -32,6 +32,12 @@ namespace Game.Prototype
         public IBossFeed Boss;
         public IBossVoice BossVoice;
 
+        // 멈춤, 설정 반영, 씬 재로드, 동료 자리
+        public IGamePause Pause;
+        public SettingsApplier Settings;
+        public ISceneReloader Reloader;
+        public ICoworkerSeats Seats;
+
         // 데스크톱 셸
         public IAppLauncher Launcher;
         public IDesktopView Desktop;

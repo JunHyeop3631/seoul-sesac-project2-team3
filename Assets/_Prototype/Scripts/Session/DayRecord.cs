@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 namespace Game.Prototype
@@ -108,81 +107,6 @@ namespace Game.Prototype
         {
             if (!Chats.TryGetValue(id, out var c)) Chats[id] = c = new ChatSave { id = id };
             return c;
-        }
-
-        // ---------- 저장(서브 12장) ----------
-
-        [Serializable]
-        class Snapshot
-        {
-            public int day, warnings, numberReports, numberIndex, gradRaises, voiceUpgrade, overDays, orgStrikes, smsLeadsTomorrow;
-            public long total, cut, graduation, quotaBonusTomorrow;
-            public float risk;
-            public bool numberBlocked, premiumDbTomorrow, gratitudeUsed, zipOpened, seatMoved;
-            public List<string> paid, removed, reported, trash, evidence, mailRead, smsClicked, contacted, refused;
-            public List<Victim> victims;
-            public List<ChatSave> chats;
-        }
-
-        public static string SavePath => Path.Combine(Application.persistentDataPath, "sogang2_save.json");
-        public static bool HasSave => File.Exists(SavePath);
-
-        // 근무 종료 창이 뜰 때 부른다. 저장되는 날짜는 '다음 날 아침'이다(이어하기는 다음 날 출근부터).
-        public static void Save(int nextDay, long totalAfter)
-        {
-            try
-            {
-                var s = new Snapshot
-                {
-                    day = nextDay, warnings = Warnings, numberReports = NumberReports, numberIndex = NumberIndex,
-                    gradRaises = GradRaises, voiceUpgrade = VoiceUpgrade, overDays = OverDays, orgStrikes = OrgStrikes,
-                    smsLeadsTomorrow = SmsLeadsTomorrow, total = totalAfter, cut = Cut, graduation = Graduation,
-                    quotaBonusTomorrow = QuotaBonusTomorrow, risk = Risk, numberBlocked = NumberBlocked,
-                    premiumDbTomorrow = PremiumDbTomorrow, gratitudeUsed = GratitudeUsed, zipOpened = ZipOpened, seatMoved = SeatMoved,
-                    paid = new List<string>(Paid), removed = new List<string>(Removed), reported = new List<string>(Reported),
-                    trash = new List<string>(Trash), evidence = new List<string>(Evidence), mailRead = new List<string>(MailRead),
-                    smsClicked = new List<string>(SmsClicked), contacted = new List<string>(Contacted), refused = new List<string>(Refused), victims = new List<Victim>(Victims), chats = new List<ChatSave>(Chats.Values),
-                };
-                File.WriteAllText(SavePath, JsonUtility.ToJson(s, true));
-            }
-            catch (Exception e) { Debug.LogWarning("[Proto] 저장 실패: " + e.Message); }
-        }
-
-        public static bool Load()
-        {
-            try
-            {
-                if (!HasSave) return false;
-                var s = JsonUtility.FromJson<Snapshot>(File.ReadAllText(SavePath));
-                if (s == null) return false;
-                Reset();
-                Day = Mathf.Clamp(s.day, 1, LastDay); Warnings = s.warnings; NumberReports = s.numberReports; NumberIndex = s.numberIndex;
-                GradRaises = s.gradRaises; VoiceUpgrade = s.voiceUpgrade; OverDays = s.overDays; OrgStrikes = s.orgStrikes;
-                SmsLeadsTomorrow = s.smsLeadsTomorrow; Total = s.total; Cut = s.cut; Graduation = s.graduation > 0 ? s.graduation : Graduation;
-                QuotaBonusTomorrow = s.quotaBonusTomorrow; Risk = s.risk; NumberBlocked = s.numberBlocked;
-                PremiumDbTomorrow = s.premiumDbTomorrow; GratitudeUsed = s.gratitudeUsed; ZipOpened = s.zipOpened; SeatMoved = s.seatMoved;
-                Add(Paid, s.paid); Add(Removed, s.removed); Add(Reported, s.reported); Add(Trash, s.trash);
-                Add(MailRead, s.mailRead); Add(SmsClicked, s.smsClicked); Add(Contacted, s.contacted); Add(Refused, s.refused);
-                if (s.evidence != null) Evidence.AddRange(s.evidence);
-                if (s.victims != null) Victims.AddRange(s.victims);
-                if (s.chats != null) foreach (var c in s.chats) if (c != null && !string.IsNullOrEmpty(c.id)) Chats[c.id] = c;
-                return true;
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Proto] 불러오기 실패: " + e.Message);
-                return false;
-            }
-        }
-
-        public static void DeleteSave()
-        {
-            try { if (HasSave) File.Delete(SavePath); } catch { }
-        }
-
-        static void Add(HashSet<string> set, List<string> list)
-        {
-            if (list != null) foreach (var x in list) set.Add(x);
         }
     }
 }

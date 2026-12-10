@@ -1,9 +1,7 @@
 using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Game.Prototype
@@ -25,7 +23,7 @@ namespace Game.Prototype
             ProtoGame.I.Context.Clock.DayEnded += OnDayEnded;
             ProtoGame.I.Context.Scores.Success += OnSuccess;
             // 전날 처분된 자리는 비워 둔다(의자만 남음)
-            foreach (var name in DayRecord.Removed) HideSeat(name);
+            foreach (var name in DayRecord.Removed) ProtoGame.I.Context.Seats.HideSeat(name);
         }
 
         void OnDestroy()
@@ -39,7 +37,7 @@ namespace Game.Prototype
             // 개발용: 17:58 로 건너뛰기
             if (kb != null && kb.f9Key.wasPressedThisFrame && !ended) ProtoGame.I.Context.Clock.SkipTo(17 * 60 + 58);
             // 개발용: F10 다음 날로 바로(평가 없이), F11 위험도 +20
-            if (kb != null && kb.f10Key.wasPressedThisFrame && !leaving && DayRecord.Day < DayRecord.LastDay) { DayRecord.Day++; ReloadScene(); }
+            if (kb != null && kb.f10Key.wasPressedThisFrame && !leaving && DayRecord.Day < DayRecord.LastDay) { DayRecord.Day++; ProtoGame.I.Context.Reloader.Reload(); }
             if (kb != null && kb.f11Key.wasPressedThisFrame) ProtoGame.I.Context.Risk.AddRisk(20f, "개발용");
 
             // 근무 종료 창을 닫아 버려도 다음 날로 넘어갈 길이 남도록 다시 연다
@@ -129,7 +127,7 @@ namespace Game.Prototype
                 yield break;
             }
             awaitingNext = true;
-            DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + g.Scores.Player.amount);
+            SaveFile.Save(DayRecord.Day + 1, DayRecord.Total + g.Scores.Player.amount);
             Win98Desktop.I?.Open<DayEndApp>();
             // 장비 주문은 퇴근 뒤 실장님 메신저로만(서브 10장)
             if (DayRecord.Day >= 1)
@@ -153,21 +151,7 @@ namespace Game.Prototype
         void Reload()
         {
             leaving = true;
-            ReloadScene();
-        }
-
-        public static void ReloadScene()
-        {
-            Pause.Set(false);
-            AudioListener.volume = ProtoSettings.Master;
-            CallEvents.ResetStatics();
-            CallController.PlayerComposing = false;
-            var scene = SceneManager.GetActiveScene();
-#if UNITY_EDITOR
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#else
-            SceneManager.LoadScene(scene.buildIndex);
-#endif
+            ProtoGame.I.Context.Reloader.Reload();
         }
 
         // ---- 최하위 처분(기획서 1984 감시 설정: 초반 동료 사망) ----
@@ -189,7 +173,7 @@ namespace Game.Prototype
                 yield break;
             }
 
-            var head = CoworkerHead(last.name);
+            var head = ProtoGame.I.Context.Seats.Head(last.name);
             var view = DeskView.I;
             Vector3 p = head != null ? head.position
                 : view != null ? view.transform.position + view.transform.right * 3f + view.transform.forward * 1.5f : Vector3.zero;
@@ -319,24 +303,6 @@ namespace Game.Prototype
                 yield return null;
             }
             if (!leaving) AudioListener.volume = ProtoSettings.Master;
-        }
-
-        // 처분되거나 사라진 동료의 자리를 비운다
-        public static void HideSeat(string name)
-        {
-            var head = CoworkerHead(name);
-            if (head != null && head.parent != null && head.parent.parent != null) head.parent.parent.gameObject.SetActive(false);
-        }
-
-        // 데이터의 동료 순서와 씬의 동료 자리 순서를 맞춰 머리 위치를 찾는다
-        static Transform CoworkerHead(string name)
-        {
-            var db = ProtoGame.I != null ? ProtoGame.I.Context.Db : null;
-            var spots = ProtoAudio.I != null ? ProtoAudio.I.coworkerSpots : null;
-            if (db?.coworkers == null || spots == null) return null;
-            for (int i = 0; i < db.coworkers.Length && i < spots.Length; i++)
-                if (db.coworkers[i].name == name) return spots[i];
-            return null;
         }
 
         // 경고 2번째(또는 처분): 화면이 어두워지고 기록만 남는다. 아무 키나 누르면 처음부터.

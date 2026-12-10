@@ -123,18 +123,18 @@ namespace Game.Prototype.Editor
             if (errors <= 5) firstErrors.Append(" | ").Append(msg.Length > 160 ? msg.Substring(0, 160) : msg);
         }
 
-        static string SaveBackup => DayRecord.SavePath + ".qa_backup";
+        static string SaveBackup => SaveFile.SavePath + ".qa_backup";
         static void BackupSave()
         {
-            try { if (File.Exists(SaveBackup)) File.Delete(SaveBackup); if (DayRecord.HasSave) File.Copy(DayRecord.SavePath, SaveBackup); } catch (Exception e) { Debug.LogException(e); }
+            try { if (File.Exists(SaveBackup)) File.Delete(SaveBackup); if (SaveFile.HasSave) File.Copy(SaveFile.SavePath, SaveBackup); } catch (Exception e) { Debug.LogException(e); }
         }
         static void RestoreSave()
         {
             // 캡처가 만든 저장을 지우고, 원래 저장이 있었으면 되돌린다
             try
             {
-                if (File.Exists(DayRecord.SavePath)) File.Delete(DayRecord.SavePath);
-                if (File.Exists(SaveBackup)) File.Move(SaveBackup, DayRecord.SavePath);
+                if (File.Exists(SaveFile.SavePath)) File.Delete(SaveFile.SavePath);
+                if (File.Exists(SaveBackup)) File.Move(SaveBackup, SaveFile.SavePath);
             }
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -384,7 +384,7 @@ namespace Game.Prototype.Editor
             Shot("08b_dayend");
             var dayEnd = desk.Get<DayEndApp>();
             if (dayEnd != null && dayEnd.Window != null) CheckText("dayend", dayEnd.Window.transform);
-            Log($"퇴근 결과: 경고 {DayRecord.Warnings}, 엔딩 진행 {Endings.Running}, 저장 {DayRecord.HasSave}");
+            Log($"퇴근 결과: 경고 {DayRecord.Warnings}, 엔딩 진행 {Endings.Running}, 저장 {SaveFile.HasSave}");
 
             // 7-6. 다음 날(2일차): 씬을 다시 불러오고 와이드 모니터로 바뀌어야 함
             var cycle = UnityEngine.Object.FindAnyObjectByType<DayCycle>();

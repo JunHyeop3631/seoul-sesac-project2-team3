@@ -55,7 +55,7 @@ namespace Game.Prototype
             g.Clock.Paused = true;
             g.Coworkers.Active = false;
             CallController.I?.HangUp();
-            Pause.Set(false);
+            ProtoGame.I.Context.Pause.Set(false);
 
             // 엔딩 직전 연출
             switch (id)
@@ -130,12 +130,12 @@ namespace Game.Prototype
 
             waitKey = true;
             while (!AnyKey()) yield return null;
-            DayRecord.DeleteSave();
+            SaveFile.DeleteSave();
             DayRecord.Reset();
             Watch.Entries.Clear();
             if (!restartDay1) { DayRecord.Booted = false; DayRecord.OpeningShown = false; }
             Running = false;
-            DayCycle.ReloadScene();
+            ProtoGame.I.Context.Reloader.Reload();
         }
 
         static EndingText Find(string id)

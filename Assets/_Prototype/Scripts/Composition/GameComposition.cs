@@ -17,6 +17,8 @@ namespace Game.Prototype
             var calls = Object.FindAnyObjectByType<CallController>();
             var boss = Object.FindAnyObjectByType<BossScript>();
             var desktop = Object.FindAnyObjectByType<Win98Desktop>();
+            var audio = Object.FindAnyObjectByType<ProtoAudio>();
+            var pause = new GamePause(calls, calls, calls);
 
             var context = new GameContext
             {
@@ -38,6 +40,10 @@ namespace Game.Prototype
                 Launcher = desktop,
                 Desktop = desktop,
                 Notifier = desktop,
+                Pause = pause,
+                Settings = new SettingsApplier(pause, calls),
+                Reloader = new SceneReloader(pause),
+                Seats = new CoworkerSeats(db, audio),
             };
             host.Bind(context, clock, coworkers);
 

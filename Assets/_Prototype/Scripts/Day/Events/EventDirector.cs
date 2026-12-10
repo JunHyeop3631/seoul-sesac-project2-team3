@@ -74,7 +74,7 @@ namespace Game.Prototype
                 subTimer -= Time.unscaledDeltaTime;
                 if (subTimer <= 0f && subCanvas != null) subCanvas.gameObject.SetActive(false);
             }
-            if (g == null || g.Clock.DayOver || Endings.Running || Pause.Paused || !DayRecord.Booted) return;
+            if (g == null || g.Clock.DayOver || Endings.Running || g.Pause.Paused || !DayRecord.Booted) return;
 
             if (blackoutAt > 0f && g.Clock.Minutes >= blackoutAt) { blackoutAt = -1f; StartCoroutine(BlackoutRoutine()); }
             if (escapeAt > 0f && g.Clock.Minutes >= escapeAt) { escapeAt = -1f; CoworkerEscape(); }
@@ -210,7 +210,7 @@ namespace Game.Prototype
             var ranked = g.Scores.Ranked();
             ranked.RemoveAll(a => a.isPlayer);
             var gone = ranked[Random.Range(0, ranked.Count - 1)];   // 꼴찌는 남겨 둔다(정리 대상)
-            DayCycle.HideSeat(gone.name);
+            ProtoGame.I.Context.Seats.HideSeat(gone.name);
             g.Scores.RemoveAgent(gone);
             DayRecord.QuotaBonusTomorrow += ProtoGame.I.Context.Plan.BaseQuota / 10;
             Broadcast($"{gone.name} 자리 비었음. 찾는 중. 다들 자리 지킬 것.");

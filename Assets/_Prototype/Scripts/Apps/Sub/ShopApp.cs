@@ -94,7 +94,7 @@ namespace Game.Prototype
             msg.text = $"'{it.name}' 주문 완료. 실장님: 잘 생각했어.";
             Watch.Log($"장비 주문: {it.name}");
             // 퇴근 때 이미 저장했으므로 다시 저장
-            if (DayRecord.Day < DayRecord.LastDay) DayRecord.Save(DayRecord.Day + 1, DayRecord.Total + scores.Player.amount);
+            if (DayRecord.Day < DayRecord.LastDay) SaveFile.Save(DayRecord.Day + 1, DayRecord.Total + scores.Player.amount);
             Refresh();
         }
     }

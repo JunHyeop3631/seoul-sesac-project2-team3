@@ -21,8 +21,7 @@ namespace Game.Prototype
         public Vector2 holdSeconds = new Vector2(15f, 22f);
 
         // 플레이어가 입력칸에 글을 적고 있는지. 적는 동안은 첫마디 침묵으로 치지 않는다.
-        public static bool PlayerComposing;
-        bool ICallLine.PlayerComposing { get => PlayerComposing; set => PlayerComposing = value; }
+        public bool PlayerComposing { get; set; }
 
         public CallPhase Phase => session.Phase;
         public CallState State => session.State;
@@ -33,6 +32,7 @@ namespace Game.Prototype
         // 실시간 음성 통화 (A Claude+ElevenLabs, B OpenAI, C Gemini). Mock 이면 기존 글자 대화.
         public VoiceMode Mode;
         public bool micEnabled = true;   // 자동 점검 때는 끔
+        bool IVoiceDevices.MicEnabled { get => micEnabled; set => micEnabled = value; }
         public bool Live => voice.Live;
         public float LastLatency { get; private set; }
         public string VoiceStatus => voice.Status;
