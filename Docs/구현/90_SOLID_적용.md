@@ -10,7 +10,7 @@
 |---|---|
 | `Composition/` | 객체를 만들고 잇는 일은 여기에만 있다. `GameComposition`(전체), `CallAssembly`(통화), `EventAssembly`(근무 중 이벤트), `AppCatalog`(앱). 다른 폴더는 자기 의존을 만들지 않는다 |
 | `Call/` | 통화를 상태 기계(`CallController`), 공유 상태(`CallSession`), 걸기 전 차단(`DialGate`), 턴 판정(`TurnJudge`), 수법 판정(`SchemeTracker`), 연출(`CallScenes`), 첫마디 침묵(`FirstWordWatch`), 음성 연결(`VoiceLink`), 로그(`CallLogWriter`)로 나눈다 |
-| `Rules/` | 판정 규칙은 상태가 없는 static 클래스나 작은 규칙 객체다. 통화 진행(`Call/`)과 하루 진행(`Day/`)은 "언제"를, 규칙은 "어떻게 판정하는지"를 맡는다 |
+| `Rules/` | 판정 규칙은 상태가 없는 static 클래스나 작은 규칙 객체다. 날짜 표 `DayPlan`은 예외로, 데이터를 들고 `Unlocked` 이벤트를 내는 객체다(`IDayPlan`, `IRoster`, `IUnlocks` 구현). 통화 진행(`Call/`)과 하루 진행(`Day/`)은 "언제"를, 규칙은 "어떻게 판정하는지"를 맡는다 |
 | `Day/` | 시계(`WorkClock`), 순위표(`Scoreboard`), 동료 실적(`CoworkerSim`), 위험도(`RiskMeter`), 대포통장(`MuleAccount`), 송금 창구(`TransferDesk`), 단서(`ClueBook`)가 각각 한 클래스다 |
 | `Day/Close/` | 퇴근 절차의 순서(`DayCycle`)와 그 안의 조각(`CullScene`, `GameOverScreen`, `SceneReloader`, `DevKeys`)을 나눈다. 평가 규칙은 `Rules/DayEvaluation.cs`에 있다 |
 | `Day/Events/`, `Day/Endings/` | 이벤트 하나, 엔딩 사전 연출 하나가 클래스 하나다. 돌리는 쪽(`EventDirector`, `Endings`)에는 공통 순서만 있다 |
@@ -27,9 +27,9 @@
 |---|---|---|---|---|
 | 앱 | `ProtoApp` | `AppCatalog.CreateApps` | `Win98Desktop` | [05](05_앱.md) |
 | 수법 규칙 | `ITurnRule`, `ISchemeHandler` | `CallAssembly.Compose` | `TurnRules`, `TurnJudge` | [06](06_통화.md) |
-| 음성 모드 | `VoicePipeline` | `CallAssembly.Compose`(`VoicePipelineTable.Register`) | `VoiceLink`, `CallController` | [07](07_음성.md) |
+| 음성 모드 | `VoicePipeline` | `CallAssembly.Compose`(`VoicePipelineTable.Register`). `VoiceMode`의 값과 `AiSettings`(`MissingKeys`, `ModeLabel`, `DefaultMode`)도 같이 고친다 | `VoiceLink`, `CallController` | [07](07_음성.md) |
 | 근무 중 이벤트 | `OfficeEvent` | `EventAssembly.Compose` | `EventDirector` | [09](09_근무_중_이벤트.md) |
-| 엔딩 | `IEndingIntro` | `GameComposition.Compose` | `Endings` | [11](11_엔딩.md) |
+| 엔딩 사전 연출 | `IEndingIntro` | `GameComposition.Compose`(`endings.Init`의 목록). 엔딩 하나를 통째로 더하면 `EndingId`의 상수, 데이터의 `endings`, 부르는 쪽(`IEndingTrigger.Trigger`)도 필요하다 | `Endings` | [11](11_엔딩.md) |
 | 설정 줄 | (클래스 없음) | `SettingsPanel.BuildSettings`의 `rows` | 창 배치 코드 | [02](02_타이틀과_설정.md) |
 
 ### 리스코프 치환 (LSP)
@@ -64,7 +64,7 @@
 | 어디 | 어떻게 |
 |---|---|
 | 계층 | 위 계층(`Call/`, `Day/`, `Front/`, `Apps/`)은 아래 계층의 구체 클래스가 아니라 `Contracts/`, `Win98/Contracts/`, `World/Contracts/`의 인터페이스에 기댄다. 폴더별 방향은 [README](README.md)의 계층 표에 있다 |
-| 주입 | 순수 C# 객체는 생성자로, `MonoBehaviour`는 `Init`(조립 지점이 붙인 것)이나 `Bind`(씬에 놓인 것)로 의존을 받는다. DI 프레임워크는 없다 |
+| 주입 | 순수 C# 객체는 생성자로, `MonoBehaviour`는 `Init`이나 `Bind`로 의존을 받는다. 조립 지점이 붙인 컴포넌트는 `Init`, 씬에 놓인 객체는 `Bind`다. 씬에 놓인 것 가운데 `CallController`만 `Init`을 쓴다. DI 프레임워크는 없다 |
 | 조립 지점 | 구체 타입을 아는 곳은 `Composition/`뿐이다. `ProtoGame.Awake`가 `GameComposition.Compose`를 부른다([01](01_부팅과_조립.md)) |
 | 싱글턴 | 게임 코드(`Composition/`과 `Editor/` 밖)에는 `ProtoGame.I`처럼 씬 객체의 static `I`를 읽는 곳이 없다 |
 | 셸과 앱 | 셸(`Win98/`)은 `IAppSource`로 앱 목록을 받는다. `Apps/`를 모른다 |
@@ -85,7 +85,8 @@
 | `IVoiceEvents`(멤버 5개) | 더 쪼개지 않았다. 부르는 쪽(`VoicePipeline.Post`)도 받는 쪽(`CallController`)도 하나씩이고, 일부만 필요한 소비자가 없다 |
 | `ClaudeElevenPipeline`의 안쪽 | 받아쓰기, AI 호출, 목소리 합성, 반응음이 한 클래스에 있다. 스트리밍 도중의 상태를 서로 물고 있고, 키와 네트워크 없이는 돌려 볼 수 없는 경로다 |
 | `World/`의 구체 타입을 다른 계층이 쓰는 세 곳 | 정전(`BlackoutEvent`)이 씬의 `Light`와 `FluorescentFlicker`를 직접 찾아 끄고, 처분 연출(`CullScene`)이 쓰러지는 동료의 `CoworkerIdle`을 끄고, 타이틀(`TitleMenu`)이 `TitleScene`의 렌더 텍스처를 직접 쓴다. 한 연출에서만 쓰는 씬 조작이라 계약으로 올리지 않았다. `TitleScene`은 만드는 일만 대리자로 받는다 |
-| `World/` 안의 구체 참조 | `DeskView.Bind`와 `ProtoAudio.Bind`가 `MonitorScreen`을, `CoworkerSeats`가 `ProtoAudio`를 구체 타입으로 받는다. 같은 계층의 씬 객체끼리이고 직렬화 필드를 직접 읽는다 |
+| `World/` 안의 구체 참조: `DeskView.Bind`와 `ProtoAudio.Bind`(`MonitorScreen`), `CoworkerSeats`(`ProtoAudio`), `TvGlow.Bind`(`LeaderboardTv`), `MonitorSwap`과 `MonitorUpgrade.Apply`(`MonitorScreen`, `DeskView`), `TitleScene.Create`(`MonitorScreen`, `DeskView`, `ProtoAudio`) | 같은 계층의 씬 객체끼리이고 직렬화 필드를 직접 읽는다 |
+| `World/`가 쓰는 `Win98Desktop`: `MonitorScreen`의 직렬화 필드 `desktop`, `DeskView`와 `ProtoAudio`가 읽는 `Win98Desktop.Typing` | 계층 표가 허용하는 방향이다. 씬이 그 필드로 데스크톱을 잇는다 |
 | `ListApp` | `PhoneApp`과 `BrowserApp`을 타입으로 연다. 번호와 검색어를 넣는 앱 전용 메서드를 부르기 때문이다. 앱끼리 타입을 아는 곳은 여기뿐이다 |
-| 한 클래스 안의 static 캐시: `DayCycle.LostTonight`, `DeskView.zoomLearned`, `MonitorUpgrade.Texture`, 글꼴·스프라이트·반응음 캐시 | 씬을 넘어 남아야 하는 값이다. 수명을 바꾸면 동작이 바뀐다 |
+| 한 클래스 안의 static: `DayCycle.LostTonight`, `SmsApp`의 `massDay`, `DeskView.zoomLearned`, `MonitorUpgrade.Texture`, 글꼴(`Win98.Font`, `Win98.Bold`)·스프라이트·그림·소리·반응음·음성 설정 캐시 | 씬을 넘어 남는 값이다. 수명을 바꾸면 동작이 바뀐다. `massDay`는 저장 파일과 `DayRecord.Reset`에 들어 있지 않다([05](05_앱.md)) |
 | `Editor/`의 검증 도구(`ProtoCapture`, `VoiceSmokeTest`) | 게임 전체를 구체 타입으로 다루는 도구다. 계층 규칙의 바깥에 둔다 |
