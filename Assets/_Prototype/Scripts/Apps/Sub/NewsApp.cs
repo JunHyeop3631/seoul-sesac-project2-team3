@@ -7,6 +7,13 @@ namespace Game.Prototype
     // 지난날 내가 속인 사람들의 이야기도 기사로 돌아온다.
     public class NewsApp : ProtoApp
     {
+        readonly IDayPlan plan;
+
+        public NewsApp(IDayPlan plan)
+        {
+            this.plan = plan;
+        }
+
         public override string Id => "news";
         public override string Title => "오늘의 뉴스";
         public override string IconKey => "news";
@@ -29,7 +36,7 @@ namespace Game.Prototype
         public override void OnOpened()
         {
             for (int i = list.childCount - 1; i >= 0; i--) Object.Destroy(list.GetChild(i).gameObject);
-            var today = Campaign.Today;
+            var today = plan.Today;
             if (today?.headlines != null)
                 foreach (var h in today.headlines) Article(h.title, h.body, false);
             // 지난날 피해자 이야기

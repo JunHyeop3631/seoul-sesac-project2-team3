@@ -12,14 +12,16 @@ namespace Game.Prototype
         readonly IKidnapClock kidnap;
         readonly IEvidenceCollector evidence;
         readonly INotifier notifier;
+        readonly IDayPlan plan;
 
-        public PhoneApp(ICallLine calls, IVoiceLinkStatus voice, IKidnapClock kidnap, IEvidenceCollector evidence, INotifier notifier)
+        public PhoneApp(ICallLine calls, IVoiceLinkStatus voice, IKidnapClock kidnap, IEvidenceCollector evidence, INotifier notifier, IDayPlan plan)
         {
             this.calls = calls;
             this.voice = voice;
             this.kidnap = kidnap;
             this.evidence = evidence;
             this.notifier = notifier;
+            this.plan = plan;
         }
 
         public override string Id => "phone";
@@ -250,7 +252,7 @@ namespace Game.Prototype
         void ShowStage()
         {
             var st = calls != null ? calls.State : null;
-            if (st == null || !SchemeRules.HasScript(st.Scheme)) { stage.text = ""; return; }
+            if (st == null || !SchemeRules.HasScript(st.Scheme, plan.Scripts())) { stage.text = ""; return; }
             int s = st.Stage;
             if (s >= 1 && s < StageRules.Names.Length) stage.text = $"{s}단계  {StageRules.Names[s]}";
         }
@@ -340,7 +342,7 @@ namespace Game.Prototype
             }
             var cc = calls;
             if (cc == null) return;
-            cap.text = DayRecord.NumberBlocked ? "통화 상태   <color=#B00000>발신 번호 차단됨</color>" : $"통화 상태   발신 {Campaign.MyNumber}";
+            cap.text = DayRecord.NumberBlocked ? "통화 상태   <color=#B00000>발신 번호 차단됨</color>" : $"통화 상태   발신 {CallerId.Current}";
             if (cc.Phase == CallPhase.InCall)
             {
                 int sec = Mathf.FloorToInt(cc.CallSeconds);

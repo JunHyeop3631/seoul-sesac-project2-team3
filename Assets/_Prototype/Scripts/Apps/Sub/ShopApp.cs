@@ -8,10 +8,12 @@ namespace Game.Prototype
     public class ShopApp : ProtoApp
     {
         readonly IScoreboard scores;
+        readonly IRiskMeter risk;
 
-        public ShopApp(IScoreboard scores)
+        public ShopApp(IScoreboard scores, IRiskMeter risk)
         {
             this.scores = scores;
+            this.risk = risk;
         }
 
         public override string Id => "shop";
@@ -44,7 +46,7 @@ namespace Game.Prototype
                     can = () => DayRecord.VoiceUpgrade < 2, buy = () => DayRecord.VoiceUpgrade++ },
                 new Item { name = "새 발신 번호", desc = "신고가 쌓인 번호를 버린다. 위험도 -5", price = 2_000_000,
                     can = () => DayRecord.NumberReports > 0 || DayRecord.NumberBlocked,
-                    buy = () => { DayRecord.NumberIndex++; DayRecord.NumberReports = 0; DayRecord.NumberBlocked = false; Campaign.AddRisk(-5f, "번호 교체"); } },
+                    buy = () => { DayRecord.NumberIndex++; DayRecord.NumberReports = 0; DayRecord.NumberBlocked = false; risk.AddRisk(-5f, "번호 교체"); } },
                 new Item { name = "실장님께 성의", desc = "경고 하나를 없던 일로. 한 번뿐", price = 10_000_000,
                     can = () => !DayRecord.GratitudeUsed && DayRecord.Warnings > 0,
                     buy = () => { DayRecord.GratitudeUsed = true; DayRecord.Warnings = Mathf.Max(0, DayRecord.Warnings - 1); } },

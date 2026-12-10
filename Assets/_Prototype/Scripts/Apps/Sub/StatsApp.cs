@@ -8,11 +8,13 @@ namespace Game.Prototype
     {
         readonly IScoreboard scores;
         readonly IMuleAccount mule;
+        readonly IRiskMeter risk;
 
-        public StatsApp(IScoreboard scores, IMuleAccount mule)
+        public StatsApp(IScoreboard scores, IMuleAccount mule, IRiskMeter risk)
         {
             this.scores = scores;
             this.mule = mule;
+            this.risk = risk;
         }
 
         public override string Id => "stats";
@@ -73,11 +75,11 @@ namespace Game.Prototype
             keys.text = "날짜\n오늘 실적\n할당량\n순위\n누적 실적\n내 몫(10%)\n졸업 금액\n대포통장 대기\n발신 번호";
             values.text = $"{DayRecord.Day}일차 / {DayRecord.LastDay}일\n{Money.Won(scores.Player.amount)}\n{Money.Won(scores.Quota)}\n{ranked.IndexOf(scores.Player) + 1}위 / {ranked.Count}명\n" +
                           $"{Money.Won(total)}\n{Money.Won(DayRecord.Cut)}\n{Money.Won(DayRecord.Graduation)}\n" +
-                          $"{Money.Won(mule != null ? mule.Waiting : 0)}\n{(DayRecord.NumberBlocked ? "차단됨" : Campaign.MyNumber)}";
+                          $"{Money.Won(mule != null ? mule.Waiting : 0)}\n{(DayRecord.NumberBlocked ? "차단됨" : CallerId.Current)}";
             Win98.SetGauge(quotaFill, scores.Quota > 0 ? (float)scores.Player.amount / scores.Quota : 0f);
             Win98.SetGauge(gradFill, DayRecord.Graduation > 0 ? (float)total / DayRecord.Graduation : 0f);
             Win98.SetGauge(riskFill, DayRecord.Risk / 100f);
-            note.text = $"위험도 {DayRecord.RiskWord}. 경고 {DayRecord.Warnings}/{DayRecord.MaxWarnings}. 이 번호 신고 {DayRecord.NumberReports}/{Campaign.BlockAfterReports}." +
+            note.text = $"위험도 {DayRecord.RiskWord}. 경고 {DayRecord.Warnings}/{DayRecord.MaxWarnings}. 이 번호 신고 {DayRecord.NumberReports}/{risk.BlockAfterReports}." +
                         (DayRecord.GradRaises > 0 ? $"  졸업 금액이 {DayRecord.GradRaises}번 올랐다." : "");
         }
     }

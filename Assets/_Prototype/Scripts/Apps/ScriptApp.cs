@@ -10,10 +10,12 @@ namespace Game.Prototype
     public class ScriptApp : ProtoApp
     {
         readonly ICallStatus calls;
+        readonly IDayPlan plan;
 
-        public ScriptApp(ICallStatus calls)
+        public ScriptApp(ICallStatus calls, IDayPlan plan)
         {
             this.calls = calls;
+            this.plan = plan;
         }
 
         public override string Id => "script";
@@ -46,7 +48,7 @@ namespace Game.Prototype
             foreach (var t in tabs) if (t.img) Object.Destroy(t.img.gameObject);
             tabs.Clear();
             if (content != null) Object.Destroy(content.parent.parent.gameObject);
-            docs = Campaign.Scripts();
+            docs = plan.Scripts();
             const int perRow = 3;
             const float w = 122f;
             for (int i = 0; i < docs.Count; i++)
@@ -69,7 +71,7 @@ namespace Game.Prototype
 
         public override void OnOpened()
         {
-            if (Campaign.Scripts().Count != docs.Count) BuildTabs();
+            if (plan.Scripts().Count != docs.Count) BuildTabs();
         }
 
         public override void Dispose()

@@ -16,6 +16,12 @@ namespace Game.Prototype
         public IKidnapClock Kidnap;
         public IDayClose DayClose;
 
+        // 날짜 표와 위험도
+        public IDayPlan Plan;
+        public IRoster Roster;
+        public IUnlocks Unlocks;
+        public IRiskMeter Risk;
+
         // 통화
         public ICallLine Calls;
         public IVoiceLinkStatus VoiceStatus;

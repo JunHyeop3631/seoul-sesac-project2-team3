@@ -7,11 +7,12 @@ namespace Game.Prototype
     public class Scoreboard : IScoreboard
     {
         readonly List<Agent> agents = new List<Agent>();
+        readonly IDayPlan plan;
 
         public IReadOnlyList<Agent> Agents => agents;
         public Agent Player { get; }
         // 날짜별 할당량(서브 1장) + 전날 동료 탈주로 오른 몫 + 오늘 대형 성공 뒤 인상분(서브 9장)
-        public long Quota => Campaign.BaseQuota + QuotaBonus + QuotaRaised;
+        public long Quota => plan.BaseQuota + QuotaBonus + QuotaRaised;
         public long QuotaBonus { get; }
         public long QuotaRaised { get; private set; }
 
@@ -19,8 +20,9 @@ namespace Game.Prototype
         public event Action Changed;
         public event Action<Agent> AgentRemoved;
 
-        public Scoreboard(ProtoDatabase db, long quotaBonus)
+        public Scoreboard(ProtoDatabase db, long quotaBonus, IDayPlan plan)
         {
+            this.plan = plan;
             QuotaBonus = quotaBonus;
             Player = new Agent { name = string.IsNullOrEmpty(db.playerName) ? "19번" : db.playerName, isPlayer = true };
             agents.Add(Player);
@@ -35,7 +37,7 @@ namespace Game.Prototype
         {
             a.amount += amount;
             a.count++;
-            if (a.isPlayer) Campaign.OnPlayerEarned(amount);
+            if (a.isPlayer) DayRecord.Cut += amount / 10;   // 내 몫(서브 10장)
             Success?.Invoke(a, amount);
             Changed?.Invoke();
         }

@@ -16,12 +16,14 @@ namespace Game.Prototype
         readonly ProtoDatabase db;
         readonly IMuleAccount mule;
         readonly INotifier notifier;
+        readonly IRiskMeter risk;
 
-        public ChatApp(ProtoDatabase db, IMuleAccount mule, INotifier notifier)
+        public ChatApp(ProtoDatabase db, IMuleAccount mule, INotifier notifier, IRiskMeter risk)
         {
             this.db = db;
             this.mule = mule;
             this.notifier = notifier;
+            this.risk = risk;
         }
 
         public override string Id => "chat";
@@ -209,7 +211,7 @@ namespace Game.Prototype
             {
                 Queue(c, s, "이상하네요. 신고할게요.", false);
                 s.burned = true;
-                Campaign.AddRisk(3f, "채팅 사기 들킴");
+                risk.AddRisk(3f, "채팅 사기 들킴");
                 return;
             }
             Queue(c, s, Reply(c, s, money), false);

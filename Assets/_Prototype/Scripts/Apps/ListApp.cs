@@ -10,11 +10,13 @@ namespace Game.Prototype
     {
         readonly ProtoDatabase db;
         readonly IAppLauncher launcher;
+        readonly IRoster todayRoster;
 
-        public ListApp(ProtoDatabase db, IAppLauncher launcher)
+        public ListApp(ProtoDatabase db, IAppLauncher launcher, IRoster todayRoster)
         {
             this.db = db;
             this.launcher = launcher;
+            this.todayRoster = todayRoster;
         }
 
         public override string Id => "list";
@@ -64,7 +66,7 @@ namespace Game.Prototype
         RectTransform content;
         int builtCount = -1;
 
-        static int Signature() => Campaign.Roster().Count + DayRecord.Paid.Count * 1000 + DayRecord.Refused.Count * 100000;
+        int Signature() => todayRoster.Roster().Count + DayRecord.Paid.Count * 1000 + DayRecord.Refused.Count * 100000;
 
         // 사기에 성공한 사람: 명단 맨 아래에 줄을 그어 남긴다
         List<Persona> Done()
@@ -101,7 +103,7 @@ namespace Game.Prototype
             if (content == null) return;
             for (int i = content.childCount - 1; i >= 0; i--) Object.Destroy(content.GetChild(i).gameObject);
             rows.Clear();
-            var roster = Campaign.Roster();
+            var roster = todayRoster.Roster();
             builtCount = Signature();
             // 순서: 아직 걸 사람 -> 수신 거부한 사람 -> 송금 끝난 사람(줄 그음)
             var ordered = new List<Persona>();

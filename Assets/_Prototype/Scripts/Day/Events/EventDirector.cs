@@ -49,10 +49,10 @@ namespace Game.Prototype
             patrolTimer = Random.Range(patrolEvery.x, patrolEvery.y);
             var g = ProtoGame.I.Context;
             g.Scores.Success += OnSuccess;
-            Campaign.RiskChanged += OnRisk;
+            ProtoGame.I.Context.Risk.RiskChanged += OnRisk;
             // 하루 이벤트 시각(게임 분)
-            if (Campaign.HasEvent("blackout")) blackoutAt = Random.Range(11 * 60f, 14 * 60f);
-            if (Campaign.HasEvent("escape")) escapeAt = Random.Range(12 * 60f, 15 * 60f);
+            if (ProtoGame.I.Context.Plan.HasEvent("blackout")) blackoutAt = Random.Range(11 * 60f, 14 * 60f);
+            if (ProtoGame.I.Context.Plan.HasEvent("escape")) escapeAt = Random.Range(12 * 60f, 15 * 60f);
             if (g.Db.mails != null)
                 foreach (var m in g.Db.mails)
                     if (m.day == DayRecord.Day && !m.draft) { mailAt = Random.Range(10 * 60f, 13 * 60f); break; }
@@ -62,7 +62,7 @@ namespace Game.Prototype
         void OnDestroy()
         {
             if (ProtoGame.I != null) ProtoGame.I.Context.Scores.Success -= OnSuccess;
-            Campaign.RiskChanged -= OnRisk;
+            if (ProtoGame.I != null) ProtoGame.I.Context.Risk.RiskChanged -= OnRisk;
             RestoreLights();
         }
 
@@ -212,7 +212,7 @@ namespace Game.Prototype
             var gone = ranked[Random.Range(0, ranked.Count - 1)];   // 꼴찌는 남겨 둔다(정리 대상)
             DayCycle.HideSeat(gone.name);
             g.Scores.RemoveAgent(gone);
-            DayRecord.QuotaBonusTomorrow += Campaign.BaseQuota / 10;
+            DayRecord.QuotaBonusTomorrow += ProtoGame.I.Context.Plan.BaseQuota / 10;
             Broadcast($"{gone.name} 자리 비었음. 찾는 중. 다들 자리 지킬 것.");
             ProtoSfx.Play("door_heavy", 0.6f);
             Watch.Log($"동료 {gone.name} 이탈");

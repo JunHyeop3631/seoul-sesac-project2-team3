@@ -16,39 +16,41 @@ namespace Game.Prototype
         public IReadOnlyList<ProtoApp> CreateApps()
         {
             // 다른 앱이 계약으로 받아 쓰는 앱은 먼저 만든다. 등록 순서는 아래 목록 그대로다
-            var evidence = new EvidenceApp();
-            var mail = new MailApp(c.Db, c.BossVoice, c.Notifier);
+            var evidence = new EvidenceApp(c.Risk, c.Unlocks);
+            var mail = new MailApp(c.Db, c.BossVoice, c.Notifier, c.Risk);
             c.Evidence = evidence;
             c.Mail = mail;
-            return new List<ProtoApp>
+            var apps = new List<ProtoApp>
             {
-                new ListApp(c.Db, c.Launcher),
+                new ListApp(c.Db, c.Launcher, c.Roster),
                 new BrowserApp(c.Db, c.Clues),
                 new NotepadApp(c.Clues),
-                new PhoneApp(c.Calls, c.VoiceStatus, c.Kidnap, evidence, c.Notifier),
-                new ScriptApp(c.Calls),
-                new TransferApp(c.Transfers, c.Scores, c.Mule),
+                new PhoneApp(c.Calls, c.VoiceStatus, c.Kidnap, evidence, c.Notifier, c.Plan),
+                new ScriptApp(c.Calls, c.Plan),
+                new TransferApp(c.Transfers, c.Scores, c.Mule, c.Plan),
                 new MessengerApp(c.Db, c.Boss, c.Notifier),
                 new MicApp(c.VoiceDevices),
                 // 서브 기획 앱(날짜에 따라 열림, 서브 4장)
                 new AccountApp(c.Mule, c.Clock, evidence, c.Notifier),
                 new VoiceChangerApp(),
-                new StatsApp(c.Scores, c.Mule),
-                new ChatApp(c.Db, c.Mule, c.Notifier),
-                new SmsApp(c.Db, c.Notifier),
+                new StatsApp(c.Scores, c.Mule, c.Risk),
+                new ChatApp(c.Db, c.Mule, c.Notifier, c.Risk),
+                new SmsApp(c.Db, c.Notifier, c.Roster, c.Risk),
                 new DeepVoiceApp(c.Db),
                 new DocGenApp(c.Calls),
-                new TrashApp(c.Db, c.Notifier),
+                new TrashApp(c.Db, c.Notifier, c.Unlocks),
                 mail,
-                new NewsApp(),
+                new NewsApp(c.Plan),
                 new MineApp(),
                 evidence,
                 new WatchLogApp(evidence, c.Notifier),
                 new DayEndApp(c.Scores, c.DayClose),
                 new LeaveApp(c.Scores, c.Clock),
-                new ShopApp(c.Scores),
+                new ShopApp(c.Scores, c.Risk),
                 new ChoiceApp(),
             };
+            foreach (var a in apps) a.Unlocks = c.Unlocks;
+            return apps;
         }
     }
 }

@@ -11,11 +11,15 @@ namespace Game.Prototype
     {
         readonly ProtoDatabase db;
         readonly INotifier notifier;
+        readonly IRoster roster;
+        readonly IRiskMeter risk;
 
-        public SmsApp(ProtoDatabase db, INotifier notifier)
+        public SmsApp(ProtoDatabase db, INotifier notifier, IRoster roster, IRiskMeter risk)
         {
             this.db = db;
             this.notifier = notifier;
+            this.roster = roster;
+            this.risk = risk;
         }
 
         public override string Id => "sms";
@@ -71,7 +75,7 @@ namespace Game.Prototype
                     b.Layout(22);
                 }
             RefreshTargets();
-            status.text = massDay == DayRecord.Day ? "오늘 대량 발송은 이미 했다." : $"발신 번호 {Campaign.MyNumber}";
+            status.text = massDay == DayRecord.Day ? "오늘 대량 발송은 이미 했다." : $"발신 번호 {CallerId.Current}";
         }
 
         void Select(SmsTemplate t)
@@ -84,7 +88,7 @@ namespace Game.Prototype
         {
             for (int i = targets.childCount - 1; i >= 0; i--) Object.Destroy(targets.GetChild(i).gameObject);
             int n = 0;
-            foreach (var p in Campaign.Roster())
+            foreach (var p in roster.Roster())
             {
                 if (!p.needsSms) continue;
                 n++;
@@ -104,7 +108,7 @@ namespace Game.Prototype
             massDay = DayRecord.Day;
             int leads = Mathf.Clamp(Mathf.RoundToInt(selected.clickRate * 40f + Random.Range(-0.6f, 0.6f)), 0, 4);
             DayRecord.SmsLeadsTomorrow += leads;
-            Campaign.AddRisk(4f, "문자 대량 발송");
+            risk.AddRisk(4f, "문자 대량 발송");
             ProtoSfx.Play("typing_burst", 0.5f);
             status.text = $"50,000건 발송 완료. 링크 클릭 {leads}명. 내일 명단에 올라옵니다.";
             Watch.Log($"문자 대량 발송 '{selected.label}' 클릭 {leads}");

@@ -10,11 +10,13 @@ namespace Game.Prototype
     {
         readonly ProtoDatabase db;
         readonly INotifier notifier;
+        readonly IUnlocks unlocks;
 
-        public TrashApp(ProtoDatabase db, INotifier notifier)
+        public TrashApp(ProtoDatabase db, INotifier notifier, IUnlocks unlocks)
         {
             this.db = db;
             this.notifier = notifier;
+            this.unlocks = unlocks;
         }
 
         public override string Id => "trash";
@@ -102,7 +104,7 @@ namespace Game.Prototype
                 ProtoSfx.Play("paper_shuffle", 0.5f);
                 if (f.id == "t5")
                 {
-                    Campaign.NotifyUnlocked();
+                    unlocks.NotifyUnlocked();
                     notifier.ShowBalloon("휴지통", "바탕화면에 '감시 로그'가 생겼다.");
                 }
             }

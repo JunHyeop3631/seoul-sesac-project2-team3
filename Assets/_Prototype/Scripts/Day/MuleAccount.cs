@@ -20,7 +20,7 @@ namespace Game.Prototype
         public const float LingerMinutes = 60f;   // 게임 시간 1시간 넘게 두면 위험도 +5
         public const long BigAmount = 30_000_000; // 한 번에 3,000만 원 넘게 받으면 위험도 +5
 
-        public static bool Active => Campaign.AppUnlocked("account");
+        public static bool Active => ProtoGame.I.Context.Unlocks.AppUnlocked("account");
         bool IMuleAccount.Active => Active;
         float IMuleAccount.LingerMinutes => LingerMinutes;
 
@@ -29,7 +29,7 @@ namespace Game.Prototype
         // 송금 확인 앱이나 채팅 사기가 부른다. 1일차는 바로 실적, 2일차부터는 통장에 머문다.
         public void Deposit(string from, string victimId, long amount, float reportChance, string aftermath)
         {
-            if (amount >= BigAmount) Campaign.AddRisk(5f, "큰 금액 " + Money.Won(amount));
+            if (amount >= BigAmount) ProtoGame.I.Context.Risk.AddRisk(5f, "큰 금액 " + Money.Won(amount));
             var v = new DayRecord.Victim { id = victimId, name = from, amount = amount, day = DayRecord.Day, aftermath = aftermath };
             DayRecord.Victims.Add(v);
             if (!Active)
@@ -71,7 +71,7 @@ namespace Game.Prototype
                 if (!e.riskApplied && g.Clock.Minutes - e.arrived > LingerMinutes)
                 {
                     e.riskApplied = true;
-                    Campaign.AddRisk(5f, "대포통장에 오래 둠");
+                    ProtoGame.I.Context.Risk.AddRisk(5f, "대포통장에 오래 둠");
                 }
                 if (e.freezeAt > 0f && g.Clock.Minutes >= e.freezeAt) Freeze(e, "피해자 신고로 지급정지");
             }

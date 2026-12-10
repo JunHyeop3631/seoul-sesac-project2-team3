@@ -12,13 +12,10 @@ namespace Game.Prototype
         static readonly float[] LossMul = { 0.5f, 0.75f, 1f };   // 깎이는 폭 배수
         static readonly float[] GateMul = { 0.65f, 0.82f, 1f };  // 단계 문턱 배수
 
-        public static int Current
+        // n: 플레이어가 지금까지 성공시킨 송금 횟수
+        public static int TierFor(int n)
         {
-            get
-            {
-                int n = ProtoGame.I != null && ProtoGame.I.Context.Scores.Player != null ? ProtoGame.I.Context.Scores.Player.count : 0;
-                return n <= 0 ? Easy : n <= 2 ? Normal : Hard;
-            }
+            return n <= 0 ? Easy : n <= 2 ? Normal : Hard;
         }
 
         static int T(int tier) => tier < 0 ? 0 : tier > 2 ? 2 : tier;

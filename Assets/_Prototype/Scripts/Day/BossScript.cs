@@ -68,7 +68,7 @@ namespace Game.Prototype
                     if (today?.unlockNote != null) foreach (var n in today.unlockNote) Post(n);
                     if (DayRecord.Warnings > 0) Post(Pick(b?.warned));
                     if (ProtoGame.I.Context.Scores.QuotaBonus > 0) Post(Pick(b?.escape));
-                    if (Campaign.Crackdown) Post(Pick(b?.crackdown));
+                    if (ProtoGame.I.Context.Plan.Crackdown) Post(Pick(b?.crackdown));
                     StartGuide();
                 }
                 return;

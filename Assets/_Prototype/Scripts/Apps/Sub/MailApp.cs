@@ -10,12 +10,14 @@ namespace Game.Prototype
         readonly ProtoDatabase db;
         readonly IBossVoice boss;
         readonly INotifier notifier;
+        readonly IRiskMeter risk;
 
-        public MailApp(ProtoDatabase db, IBossVoice boss, INotifier notifier)
+        public MailApp(ProtoDatabase db, IBossVoice boss, INotifier notifier, IRiskMeter risk)
         {
             this.db = db;
             this.boss = boss;
             this.notifier = notifier;
+            this.risk = risk;
         }
 
         public override string Id => "mail";
@@ -109,7 +111,7 @@ namespace Game.Prototype
             ProtoSfx.Play("error", 0.6f);
             view.text = "<color=#B00000>보내기 실패\n\n관리자 정책에 따라 외부 메일 발송이 차단되었습니다.</color>";
             boss?.PostLine(b => b.mailCensor);
-            Campaign.AddRisk(1f, "외부 메일 시도");
+            risk.AddRisk(1f, "외부 메일 시도");
         }
     }
 }

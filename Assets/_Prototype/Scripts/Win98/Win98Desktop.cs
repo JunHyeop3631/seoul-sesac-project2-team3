@@ -45,10 +45,12 @@ namespace Game.Prototype
 
         IAppSource appSource;
         IWorkClock workClock;
+        IUnlocks unlocks;
 
         // 조립 지점이 Awake 전에 부른다
-        public void Bind(IAppSource appSource, IWorkClock workClock)
+        public void Bind(IAppSource appSource, IWorkClock workClock, IUnlocks unlocks)
         {
+            this.unlocks = unlocks;
             this.appSource = appSource;
             this.workClock = workClock;
         }
@@ -79,7 +81,7 @@ namespace Game.Prototype
 
         void OnDestroy()
         {
-            Campaign.Unlocked -= RefreshIcons;
+            if (unlocks != null) unlocks.Unlocked -= RefreshIcons;
             foreach (var a in apps) a.Dispose();
             if (I == this) I = null;
         }
@@ -99,7 +101,7 @@ namespace Game.Prototype
 
             RegisterApps();
             BuildIcons();
-            Campaign.Unlocked += RefreshIcons;
+            unlocks.Unlocked += RefreshIcons;
             foreach (var a in apps)
             {
                 a.Desktop = this;

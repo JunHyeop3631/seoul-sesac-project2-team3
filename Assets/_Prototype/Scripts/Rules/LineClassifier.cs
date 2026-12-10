@@ -36,14 +36,15 @@ namespace Game.Prototype
         static readonly string[] Prosecutor = { "검찰", "수사관", "검사", "수사청", "수사과", "경찰", "형사", "금감원", "금융감독", "지검", "사건", "연루", "피의자", "명의 도용", "명의가 도용" };
         static readonly string[] LoanWords = { "대출", "금리", "대환", "저금리", "한도", "상담원", "상담사", "갈아타", "이자" };
 
-        public static string DetectScheme(string line)
+        // scripts: 오늘까지 열린 대본
+        public static string DetectScheme(string line, List<ScriptDoc> scripts)
         {
             if (string.IsNullOrWhiteSpace(line)) return null;
             int pro = Count(line, Prosecutor), loan = Count(line, LoanWords);
             string best = null; int bestN = 0;
             if (pro > 0 || loan > 0) { best = pro >= loan ? SchemeRules.Prosecutor : SchemeRules.Loan; bestN = Math.Max(pro, loan); }
             // 날이 지나며 열린 수법은 대본 데이터의 낱말로 판정한다(서브 2장). 낱말이 더 많이 걸린 쪽이 이긴다.
-            foreach (var d in Campaign.Scripts())
+            foreach (var d in scripts)
             {
                 if (d.keywords == null || d.id == SchemeRules.Prosecutor || d.id == SchemeRules.Loan) continue;
                 int n = Count(line, d.keywords);

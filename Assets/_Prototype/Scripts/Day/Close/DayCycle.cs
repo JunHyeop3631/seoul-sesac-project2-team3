@@ -40,7 +40,7 @@ namespace Game.Prototype
             if (kb != null && kb.f9Key.wasPressedThisFrame && !ended) ProtoGame.I.Context.Clock.SkipTo(17 * 60 + 58);
             // 개발용: F10 다음 날로 바로(평가 없이), F11 위험도 +20
             if (kb != null && kb.f10Key.wasPressedThisFrame && !leaving && DayRecord.Day < DayRecord.LastDay) { DayRecord.Day++; ReloadScene(); }
-            if (kb != null && kb.f11Key.wasPressedThisFrame) Campaign.AddRisk(20f, "개발용");
+            if (kb != null && kb.f11Key.wasPressedThisFrame) ProtoGame.I.Context.Risk.AddRisk(20f, "개발용");
 
             // 근무 종료 창을 닫아 버려도 다음 날로 넘어갈 길이 남도록 다시 연다
             if (awaitingNext && !leaving && Win98Desktop.I != null)
@@ -110,8 +110,8 @@ namespace Game.Prototype
             if (g.Scores.Player.amount >= g.Scores.Quota * 12 / 10) DayRecord.OverDays++;   // 충성 엔딩 조건(서브 6장)
             BossScript.I?.DayEnd(met, DayRecord.Warnings);
             if (met && g.Scores.Ranked().IndexOf(g.Scores.Player) < 3) BossScript.I?.PostLine(b => b.perk);   // 상위권 특권(서브 8장)
-            Campaign.AddRisk(-10f, "하루 끝");
-            if (Campaign.CheckGraduation(DayRecord.Total + g.Scores.Player.amount)) BossScript.I?.PostLine(b => b.gradRaise);
+            ProtoGame.I.Context.Risk.AddRisk(-10f, "하루 끝");
+            if (DayEvaluation.CheckGraduation(DayRecord.Total + g.Scores.Player.amount)) BossScript.I?.PostLine(b => b.gradRaise);
             Watch.Log($"퇴근. 실적 {Money.Won(g.Scores.Player.amount)} / {Money.Won(g.Scores.Quota)}");
 
             yield return new WaitForSeconds(resultDelay);

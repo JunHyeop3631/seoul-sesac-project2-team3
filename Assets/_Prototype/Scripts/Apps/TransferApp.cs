@@ -10,12 +10,14 @@ namespace Game.Prototype
         readonly ITransferDesk transfers;
         readonly IScoreboard scores;
         readonly IMuleAccount mule;
+        readonly IDayPlan plan;
 
-        public TransferApp(ITransferDesk transfers, IScoreboard scores, IMuleAccount mule)
+        public TransferApp(ITransferDesk transfers, IScoreboard scores, IMuleAccount mule, IDayPlan plan)
         {
             this.transfers = transfers;
             this.scores = scores;
             this.mule = mule;
+            this.plan = plan;
         }
 
         public override string Id => "transfer";
@@ -98,7 +100,7 @@ namespace Game.Prototype
                 if (p.victim != null) DayRecord.Paid.Add(p.victim.id);   // 송금한 사람은 다음 날 다시 받지 않음
                 // 2일차부터는 대포통장에 머문다(서브 4장). 계좌 관리 앱에서 옮겨야 실적
                 var v = p.victim;
-                float report = Campaign.Crackdown ? 0.5f : 0.3f;
+                float report = plan.Crackdown ? 0.5f : 0.3f;
                 if (mule != null) mule.Deposit(v != null ? v.name : "?", v != null ? v.id : "", p.amount, report, v?.aftermath);
                 else scores.AddSuccess(scores.Player, p.amount);
                 Watch.Log($"입금 확인 {v?.name} {Money.Won(p.amount)}");

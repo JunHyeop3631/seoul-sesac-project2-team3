@@ -10,6 +10,15 @@ namespace Game.Prototype
     // 실제 AI 모드와 같은 IDialogueModule 을 구현한다.
     public class MockDialogue : IDialogueModule
     {
+        readonly IClueBook clues;
+        readonly IDayPlan plan;
+
+        public MockDialogue(IClueBook clues, IDayPlan plan)
+        {
+            this.clues = clues;
+            this.plan = plan;
+        }
+
         public string Name => "가짜 대화";
 
         public float MinDelay = 0.7f, MaxDelay = 1.4f;
@@ -31,7 +40,7 @@ namespace Game.Prototype
             var said = new List<string>();
 
             // 수법은 플레이어가 밝힌 신분으로 판정한다(기획서 메인 6-3). 한 번 판정되면 그 신분으로 대화가 이어짐.
-            string heard = LineClassifier.DetectScheme(line);
+            string heard = LineClassifier.DetectScheme(line, plan.Scripts());
             r.Scheme = heard ?? s.Scheme;
             bool switched = s.Scheme != null && heard != null && heard != s.Scheme;
             bool loanScheme = r.Scheme == SchemeRules.Loan;
@@ -60,7 +69,7 @@ namespace Game.Prototype
             foreach (var c in LineClassifier.CluesIn(line, p))
             {
                 if (s.UsedClues.Contains(c.id) || used.Contains(c.id)) continue;
-                if (ProtoGame.I != null && !ProtoGame.I.Context.Clues.Knows(c.id)) continue; // 플레이어가 아직 모르는 정보
+                if (clues != null && !clues.Knows(c.id)) continue; // 플레이어가 아직 모르는 정보
                 used.Add(c.id);
                 r.ClueBonus += 12f;
                 dM += loanScheme ? 3f : -4f;

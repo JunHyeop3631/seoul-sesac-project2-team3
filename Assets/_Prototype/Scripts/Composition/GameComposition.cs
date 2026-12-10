@@ -9,9 +9,15 @@ namespace Game.Prototype
         {
             var db = ProtoDatabase.Load();
             long quotaBonus = DayRollover.Apply();
-            var scores = new Scoreboard(db, quotaBonus);
+            var plan = new DayPlan(db);
+            var scores = new Scoreboard(db, quotaBonus, plan);
             var coworkers = new CoworkerSim(scores, host.coworkerInterval, host.coworkersActive);
             var clock = new WorkClock(host.startMinutes, host.endMinutes, host.gameMinutesPerSecond, host.Paused, coworkers);
+            // 씬에 놓인 객체. 이 시점은 그 객체들의 Awake 전이다
+            var calls = Object.FindAnyObjectByType<CallController>();
+            var boss = Object.FindAnyObjectByType<BossScript>();
+            var desktop = Object.FindAnyObjectByType<Win98Desktop>();
+
             var context = new GameContext
             {
                 Db = db,
@@ -20,6 +26,18 @@ namespace Game.Prototype
                 Coworkers = coworkers,
                 Clues = new ClueBook(host.NoteText),
                 Transfers = new TransferDesk(),
+                Plan = plan,
+                Roster = plan,
+                Unlocks = plan,
+                Risk = new RiskMeter(boss),
+                Calls = calls,
+                VoiceStatus = calls,
+                VoiceDevices = calls,
+                Boss = boss,
+                BossVoice = boss,
+                Launcher = desktop,
+                Desktop = desktop,
+                Notifier = desktop,
             };
             host.Bind(context, clock, coworkers);
 
@@ -33,19 +51,8 @@ namespace Game.Prototype
             context.Kidnap = Attach<KidnapTimer>(go);
             Attach<FrontEnd>(go);
 
-            // 씬에 놓인 객체. 이 시점은 그 객체들의 Awake 전이다
-            var calls = Object.FindAnyObjectByType<CallController>();
-            context.Calls = calls;
-            context.VoiceStatus = calls;
-            context.VoiceDevices = calls;
-            var boss = Object.FindAnyObjectByType<BossScript>();
-            context.Boss = boss;
-            context.BossVoice = boss;
-            var desktop = Object.FindAnyObjectByType<Win98Desktop>();
-            context.Launcher = desktop;
-            context.Desktop = desktop;
-            context.Notifier = desktop;
-            if (desktop != null) desktop.Bind(new AppCatalog(context), clock);
+            if (calls != null) calls.Module = new MockDialogue(context.Clues, plan);
+            if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan);
         }
 
         // 씬을 고치지 않고 진입점 객체에 붙인다. 이미 있으면 그것을 쓴다

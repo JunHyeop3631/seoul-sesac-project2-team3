@@ -333,7 +333,7 @@ namespace Game.Prototype.Editor
 
             // 7-3. 한 마디 듣고 끊은 사람에게 다시 걸기: 알아봄 -> 그다음은 수신 거부
             Persona q = null;
-            foreach (var r in Campaign.Roster())
+            foreach (var r in ProtoGame.I.Context.Roster.Roster())
                 if (r != p && r.answers && !r.needsSms && !r.decoy && !r.lead && !DayRecord.Contacted.Contains(r.id)) { q = r; break; }
             if (q != null)
             {
@@ -437,9 +437,9 @@ namespace Game.Prototype.Editor
             DayRecord.Trash.Add("t5");
             VoiceDisguise.DeepVoiceFor = "kyungsoo";
             VoiceDisguise.DeepVoiceQuality = "mid";
-            Campaign.NotifyUnlocked();
+            ProtoGame.I.Context.Unlocks.NotifyUnlocked();
             Log("4일차 열린 앱: " + string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(desk.Apps, a => a.Listed && a.Unlocked), a => a.Id)));
-            Log("4일차 명단: " + Campaign.Roster().Count + "명, 대본 " + Campaign.Scripts().Count + "종");
+            Log("4일차 명단: " + ProtoGame.I.Context.Roster.Roster().Count + "명, 대본 " + ProtoGame.I.Context.Plan.Scripts().Count + "종");
             view.Set(DeskView.Pose.Monitor, true);
             yield return 0.6f;
             Shot("10_desktop_day4");

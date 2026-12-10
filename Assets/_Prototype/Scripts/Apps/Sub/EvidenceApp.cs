@@ -7,6 +7,15 @@ namespace Game.Prototype
     // 처음 하나를 모으면 바탕화면에 나타난다. 업무용이 아니어서 열어 두면 순찰에 걸린다.
     public class EvidenceApp : ProtoApp, IEvidenceCollector
     {
+        readonly IRiskMeter risk;
+        readonly IUnlocks unlocks;
+
+        public EvidenceApp(IRiskMeter risk, IUnlocks unlocks)
+        {
+            this.risk = risk;
+            this.unlocks = unlocks;
+        }
+
         public override string Id => "evidence";
         public override string Title => "새 폴더";
         public override string IconKey => "folder";
@@ -27,9 +36,9 @@ namespace Game.Prototype
             bool first = DayRecord.Evidence.Count == 0;
             DayRecord.Evidence.Add(id);
             Labels[id] = label;
-            Campaign.AddRisk(2f, "자료 복사");
+            risk.AddRisk(2f, "자료 복사");
             ProtoSfx.Play("paper_shuffle", 0.5f);
-            if (first) Campaign.NotifyUnlocked();
+            if (first) unlocks.NotifyUnlocked();
             Refresh();
             return true;
         }

@@ -12,10 +12,11 @@ namespace Game.Prototype
         public virtual Vector2 DefaultPosition => new Vector2(110, 30);
         public virtual bool Listed => true;   // 바탕화면 아이콘과 시작 메뉴에 보일지(근무 종료 창처럼 게임이 여는 창은 false)
         public virtual bool Work => true;     // 업무용 앱인지. 아니면 순찰에 걸리고 오래 열면 실장님 경고(서브 8·9장)
-        public virtual bool Unlocked => !Listed || Campaign.AppUnlocked(Id);   // 날짜 표에 따라 열림(서브 1장)
+        public virtual bool Unlocked => !Listed || Unlocks.AppUnlocked(Id);   // 날짜 표에 따라 열림(서브 1장)
 
         public Win98Window Window;
         public IDesktopView Desktop;
+        public IUnlocks Unlocks;   // 앱을 만드는 쪽(AppCatalog)이 넣는다
 
         // 작업 표시줄 버튼을 깜빡이게 한다(메신저 새 메시지 등).
         public bool Attention;

@@ -37,7 +37,7 @@ namespace Game.Prototype
             // 오늘의 뉴스
             if (!s.NewsUsed)
             {
-                var today = Campaign.Today;
+                var today = ProtoGame.I.Context.Plan.Today;
                 if (today?.headlines != null)
                     foreach (var h in today.headlines)
                         if (LineClassifier.Contains(line, h.keywords))
@@ -88,7 +88,7 @@ namespace Game.Prototype
                     r.Action = VictimAction.HangUp;
                     r.Text = "네~ 녹음 잘 됐습니다. 덕분에 영상 하나 나오겠네요. 수고하세요.";
                     res.report = true;
-                    Campaign.AddRisk(4f, "스캠 베이터에게 녹음됨");
+                    ProtoGame.I.Context.Risk.AddRisk(4f, "스캠 베이터에게 녹음됨");
                 }
             }
 
@@ -164,13 +164,13 @@ namespace Game.Prototype
         {
             var sb = new StringBuilder();
             var p = s.Persona;
-            var today = Campaign.Today;
+            var today = ProtoGame.I.Context.Plan.Today;
             if (today?.headlines != null && today.headlines.Length > 0)
             {
                 sb.Append(" [오늘 아침 뉴스에서 본 것] ");
                 foreach (var h in today.headlines) sb.Append(h.title).Append(". ");
             }
-            if (Campaign.Crackdown) sb.Append(" 오늘 아침 보이스피싱 단속 뉴스를 봐서 평소보다 경계한다.");
+            if (ProtoGame.I.Context.Plan.Crackdown) sb.Append(" 오늘 아침 보이스피싱 단속 뉴스를 봐서 평소보다 경계한다.");
             if (!string.IsNullOrEmpty(p.familyName))
             {
                 if (VoiceDisguise.DeepVoiceFor == p.id)
