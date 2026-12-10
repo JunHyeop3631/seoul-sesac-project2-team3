@@ -9,13 +9,15 @@ namespace Game.Prototype
         readonly MonoBehaviour runner;
         readonly IScoreboard scores;
         readonly IBossVoice boss;
+        readonly ITvBoard tv;
         bool quotaRaisedToday;
 
-        public BigSuccessRaise(MonoBehaviour runner, IScoreboard scores, IBossVoice boss)
+        public BigSuccessRaise(MonoBehaviour runner, IScoreboard scores, IBossVoice boss, ITvBoard tv)
         {
             this.runner = runner;
             this.scores = scores;
             this.boss = boss;
+            this.tv = tv;
         }
 
         public override void Begin() => scores.Success += OnSuccess;
@@ -34,7 +36,7 @@ namespace Game.Prototype
             yield return new WaitForSeconds(4f);
             scores.RaiseQuota(5_000_000);
             boss?.PostLine(b => b.quotaUp);
-            LeaderboardTv.I?.Notice("공지", "금일 할당량 500만 원 인상");
+            tv?.Notice("공지", "금일 할당량 500만 원 인상");
         }
     }
 }

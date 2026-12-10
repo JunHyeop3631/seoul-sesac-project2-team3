@@ -8,7 +8,7 @@ namespace Game.Prototype
 {
     // 사운드 연결. 클립은 씬 빌더가 Audio 폴더를 훑어 이름(키)과 함께 넣어 둔다.
     // 키 규칙: 파일 이름에서 확장자를 뺀 것. 'type_01', 'type_02' 처럼 번호가 붙으면 'type' 으로 불러 무작위로 고른다.
-    public class ProtoAudio : MonoBehaviour
+    public class ProtoAudio : MonoBehaviour, ISfxPlayer, IAmbience
     {
         public static ProtoAudio I { get; private set; }
 
@@ -59,6 +59,7 @@ namespace Game.Prototype
         void Awake()
         {
             I = this;
+            ProtoSfx.Bind(this);
             foreach (var e in clips)
             {
                 if (e.clip == null || string.IsNullOrEmpty(e.key)) continue;
@@ -152,6 +153,8 @@ namespace Game.Prototype
             if (anchor != null) PlayAt(key, anchor.position, volume);
             else Play(key, volume);
         }
+
+        void OnDestroy() => ProtoSfx.Unbind(this);
 
         void OnEnable()
         {

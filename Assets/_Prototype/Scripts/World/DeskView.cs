@@ -9,7 +9,7 @@ namespace Game.Prototype
     // 자리에 앉은 시점. 하루는 책상 전체가 보이는 시점에서 시작한다.
     // W 확대(모니터 가까이), S 축소(책상 전체). Tab 은 천장 TV 를 보고 다시 누르면 모니터로 돌아온다.
     // 글자를 치는 중에는 키를 무시한다.
-    public class DeskView : MonoBehaviour
+    public class DeskView : MonoBehaviour, IDeskCamera
     {
         public static DeskView I { get; private set; }
 
@@ -33,6 +33,11 @@ namespace Game.Prototype
         float shake;
 
         public void Kick(float amount) => shake = Mathf.Max(shake, amount);
+
+        bool IDeskCamera.AtMonitor => pose == Pose.Monitor;
+        Transform IDeskCamera.Seat => transform;
+        void IDeskCamera.LookAtTv() => Set(Pose.Tv);
+        void IDeskCamera.SetLookDegrees(float degrees) => lookDegrees = degrees;
 
         void Awake()
         {

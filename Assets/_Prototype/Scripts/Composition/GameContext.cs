@@ -39,6 +39,11 @@ namespace Game.Prototype
         public ISceneReloader Reloader;
         public ICoworkerSeats Seats;
 
+        // 3D 씬
+        public IDeskCamera View;
+        public ITvBoard Tv;
+        public IAmbience Ambience;
+
         // 데스크톱 셸
         public IAppLauncher Launcher;
         public IDesktopView Desktop;

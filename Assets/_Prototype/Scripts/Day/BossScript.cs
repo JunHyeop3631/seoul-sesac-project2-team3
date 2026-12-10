@@ -36,9 +36,10 @@ namespace Game.Prototype
         IDesktopView desktop;
         IAppLauncher launcher;
         IEndingTrigger endings;
+        IDeskCamera view;
 
         // 조립 지점이 Awake 전에 부른다
-        public void Bind(ProtoDatabase db, IScoreboard scores, IClueBook clues, IWorkClock clock, IDayPlan plan, ICallStatus calls, IDesktopView desktop, IAppLauncher launcher, IEndingTrigger endings)
+        public void Bind(ProtoDatabase db, IScoreboard scores, IClueBook clues, IWorkClock clock, IDayPlan plan, ICallStatus calls, IDesktopView desktop, IAppLauncher launcher, IEndingTrigger endings, IDeskCamera view)
         {
             this.db = db;
             this.scores = scores;
@@ -49,6 +50,7 @@ namespace Game.Prototype
             this.desktop = desktop;
             this.launcher = launcher;
             this.endings = endings;
+            this.view = view;
         }
 
         void Awake() => I = this;
@@ -121,10 +123,9 @@ namespace Game.Prototype
         void Watch()
         {
             if (watchWait > 0f) watchWait -= Time.deltaTime;
-            var view = DeskView.I;
             var call = calls;
             bool inCall = call != null && (call.Phase == CallPhase.Ringing || call.Phase == CallPhase.InCall);
-            if (view == null || view.pose == DeskView.Pose.Monitor || inCall)
+            if (view == null || view.AtMonitor || inCall)
             {
                 awayTimer = 0f;
                 return;

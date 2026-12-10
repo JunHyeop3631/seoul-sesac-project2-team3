@@ -8,7 +8,7 @@ namespace Game.Prototype
     // 사무실 천장 TV: 실시간 순위, 할당량, 뉴스 자막. 누가 성공하면 화면 전체로 알린다.
     // 1280x720 렌더 텍스처 카메라의 캔버스에 붙는다.
     [RequireComponent(typeof(Canvas))]
-    public class LeaderboardTv : MonoBehaviour
+    public class LeaderboardTv : MonoBehaviour, ITvBoard
     {
         public static LeaderboardTv I { get; private set; }
 

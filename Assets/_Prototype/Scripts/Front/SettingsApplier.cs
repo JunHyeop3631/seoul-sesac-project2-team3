@@ -8,11 +8,15 @@ namespace Game.Prototype
     {
         readonly IGamePause pause;
         readonly IVoiceDevices devices;
+        readonly IAmbience ambience;
+        readonly IDeskCamera view;
 
-        public SettingsApplier(IGamePause pause, IVoiceDevices devices)
+        public SettingsApplier(IGamePause pause, IVoiceDevices devices, IAmbience ambience, IDeskCamera view)
         {
             this.pause = pause;
             this.devices = devices;
+            this.ambience = ambience;
+            this.view = view;
         }
 
         // 지금 값으로 소리 크기와 마이크를 맞춘다
@@ -29,13 +33,13 @@ namespace Game.Prototype
                     if (src != null) src.volume = ProtoSettings.Voice;
                 }
             }
-            if (ProtoAudio.I != null) ProtoAudio.I.SetAmbientScale(ProtoSettings.Office);
+            if (ambience != null) ambience.SetAmbientScale(ProtoSettings.Office);
         }
 
         // 마우스 감도를 시점이 따라 도는 폭에 맞춘다
         public void ApplyLook()
         {
-            if (DeskView.I != null) DeskView.I.lookDegrees = 2.5f * ProtoSettings.MouseSensitivity;
+            if (view != null) view.SetLookDegrees(2.5f * ProtoSettings.MouseSensitivity);
         }
     }
 }

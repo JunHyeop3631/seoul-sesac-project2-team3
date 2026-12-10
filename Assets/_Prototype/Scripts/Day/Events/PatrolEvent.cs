@@ -15,16 +15,18 @@ namespace Game.Prototype
         readonly IDesktopView desktop;
         readonly IBossVoice boss;
         readonly IEndingTrigger endings;
+        readonly IDeskCamera view;
         float patrolTimer;
         bool coming;
 
-        public PatrolEvent(MonoBehaviour runner, IBlackoutState blackout, IDesktopView desktop, IBossVoice boss, IEndingTrigger endings)
+        public PatrolEvent(MonoBehaviour runner, IBlackoutState blackout, IDesktopView desktop, IBossVoice boss, IEndingTrigger endings, IDeskCamera view)
         {
             this.runner = runner;
             this.blackout = blackout;
             this.desktop = desktop;
             this.boss = boss;
             this.endings = endings;
+            this.view = view;
         }
 
         public override void Begin()
@@ -49,9 +51,8 @@ namespace Game.Prototype
         IEnumerator PatrolRoutine()
         {
             coming = true;
-            var view = DeskView.I;
-            Vector3 back = view != null ? view.transform.position - view.transform.forward * 4f + view.transform.right * 2f : Vector3.zero;
-            Vector3 near = view != null ? view.transform.position - view.transform.forward * 1.2f : Vector3.zero;
+            Vector3 back = view != null ? view.Seat.position - view.Seat.forward * 4f + view.Seat.right * 2f : Vector3.zero;
+            Vector3 near = view != null ? view.Seat.position - view.Seat.forward * 1.2f : Vector3.zero;
             float t = 0f;
             int steps = 0;
             while (t < PatrolWarning)

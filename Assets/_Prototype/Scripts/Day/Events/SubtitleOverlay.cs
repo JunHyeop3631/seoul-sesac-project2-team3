@@ -8,13 +8,15 @@ namespace Game.Prototype
     public class SubtitleOverlay
     {
         readonly ICallStatus calls;
+        readonly IDeskCamera view;
         Canvas subCanvas;
         TextMeshProUGUI subText;
         float subTimer;
 
-        public SubtitleOverlay(ICallStatus calls)
+        public SubtitleOverlay(ICallStatus calls, IDeskCamera view)
         {
             this.calls = calls;
+            this.view = view;
         }
 
         // 자막 캔버스를 parent 아래에 만들고 통화 대사를 듣기 시작한다
@@ -64,7 +66,7 @@ namespace Game.Prototype
         void OnCallLine(bool player, string text)
         {
             if (!ProtoSettings.Subtitles || player || string.IsNullOrEmpty(text) || text.StartsWith("[")) return;
-            if (DeskView.I != null && DeskView.I.pose == DeskView.Pose.Monitor) return;
+            if (view != null && view.AtMonitor) return;
             var who = calls != null && calls.State != null ? calls.State.Persona.name : "상대";
             ShowSubtitle($"{who}: {text}", 5f);
         }

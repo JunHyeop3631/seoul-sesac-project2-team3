@@ -7,10 +7,14 @@ namespace Game.Prototype
     public class ArrestIntro : IEndingIntro
     {
         readonly IScoreboard scores;
+        readonly ITvBoard tv;
+        readonly IDeskCamera view;
 
-        public ArrestIntro(IScoreboard scores)
+        public ArrestIntro(IScoreboard scores, ITvBoard tv, IDeskCamera view)
         {
             this.scores = scores;
+            this.tv = tv;
+            this.view = view;
         }
 
         public string Id => EndingId.Arrest;
@@ -18,8 +22,8 @@ namespace Game.Prototype
 
         public IEnumerator Play()
         {
-            LeaderboardTv.I?.Breaking($"[속보] 보이스피싱 콜센터 급습... 상담원 '{scores.Player.name}' 등 현장 검거");
-            DeskView.I?.Set(DeskView.Pose.Tv);
+            tv?.Breaking($"[속보] 보이스피싱 콜센터 급습... 상담원 '{scores.Player.name}' 등 현장 검거");
+            view?.LookAtTv();
             ProtoSfx.Play("door_heavy", 1f);
             yield return new WaitForSeconds(1.2f);
             for (int i = 0; i < 3; i++) { ProtoSfx.Play("footsteps_hard_floor", 0.9f); yield return new WaitForSeconds(0.7f); }

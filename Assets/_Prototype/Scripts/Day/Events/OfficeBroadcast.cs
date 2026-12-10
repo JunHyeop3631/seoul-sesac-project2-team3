@@ -6,19 +6,23 @@ namespace Game.Prototype
     public class OfficeBroadcast
     {
         readonly SubtitleOverlay subtitles;
+        readonly IAmbience ambience;
+        readonly ITvBoard tv;
         static AudioClip chime;
 
-        public OfficeBroadcast(SubtitleOverlay subtitles)
+        public OfficeBroadcast(SubtitleOverlay subtitles, IAmbience ambience, ITvBoard tv)
         {
             this.subtitles = subtitles;
+            this.ambience = ambience;
+            this.tv = tv;
         }
 
         public void Broadcast(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
             if (chime == null) chime = MakeChime();
-            ProtoAudio.I?.PlayClip(chime, 0.5f);
-            LeaderboardTv.I?.Notice("사내 방송", text);
+            ambience?.PlayClip(chime, 0.5f);
+            tv?.Notice("사내 방송", text);
             subtitles.ShowSubtitle("[사내 방송] " + text, 6f);
         }
 

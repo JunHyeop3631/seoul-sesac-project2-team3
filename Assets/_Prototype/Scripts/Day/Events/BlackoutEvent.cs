@@ -15,10 +15,11 @@ namespace Game.Prototype
         readonly ICallLine calls;
         readonly IBossVoice boss;
         readonly OfficeBroadcast broadcast;
+        readonly IAmbience ambience;
         float blackoutAt = -1f;   // 정전이 시작하는 시각(게임 분). 없으면 -1
         readonly List<(Light light, float intensity)> lights = new List<(Light, float)>();
 
-        public BlackoutEvent(MonoBehaviour runner, IWorkClock clock, IDayPlan plan, ICallLine calls, IBossVoice boss, OfficeBroadcast broadcast)
+        public BlackoutEvent(MonoBehaviour runner, IWorkClock clock, IDayPlan plan, ICallLine calls, IBossVoice boss, OfficeBroadcast broadcast, IAmbience ambience)
         {
             this.runner = runner;
             this.clock = clock;
@@ -26,6 +27,7 @@ namespace Game.Prototype
             this.calls = calls;
             this.boss = boss;
             this.broadcast = broadcast;
+            this.ambience = ambience;
         }
 
         public bool Blackout { get; private set; }
@@ -55,7 +57,7 @@ namespace Game.Prototype
             }
             foreach (var f in Object.FindObjectsByType<FluorescentFlicker>(FindObjectsSortMode.None)) f.enabled = false;
             foreach (var (l, i) in lights) l.intensity = i * 0.04f;
-            ProtoAudio.I?.DuckAmbient(0.15f);
+            ambience?.DuckAmbient(0.15f);
             ProtoSfx.Play("error", 0.3f);
             Watch.Log("정전 발생");
             yield return new WaitForSeconds(2.5f);
@@ -68,7 +70,7 @@ namespace Game.Prototype
                 yield return new WaitForSeconds(0.12f);
             }
             RestoreLights();
-            ProtoAudio.I?.DuckAmbient(1f);
+            ambience?.DuckAmbient(1f);
             clock.Paused = false;
             Blackout = false;
             broadcast.Broadcast("전력 복구. 끊긴 통화는 다시 걸 것.");

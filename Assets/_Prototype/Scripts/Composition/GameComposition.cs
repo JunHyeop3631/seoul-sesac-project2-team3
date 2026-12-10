@@ -18,6 +18,8 @@ namespace Game.Prototype
             var boss = Object.FindAnyObjectByType<BossScript>();
             var desktop = Object.FindAnyObjectByType<Win98Desktop>();
             var audio = Object.FindAnyObjectByType<ProtoAudio>();
+            var view = Object.FindAnyObjectByType<DeskView>();
+            var tv = Object.FindAnyObjectByType<LeaderboardTv>();
             var pause = new GamePause(calls, calls, calls);
 
             var context = new GameContext
@@ -40,9 +42,12 @@ namespace Game.Prototype
                 Desktop = desktop,
                 Notifier = desktop,
                 Pause = pause,
-                Settings = new SettingsApplier(pause, calls),
+                Settings = new SettingsApplier(pause, calls, audio, view),
                 Reloader = new SceneReloader(pause),
                 Seats = new CoworkerSeats(db, audio),
+                View = view,
+                Tv = tv,
+                Ambience = audio,
             };
             host.Bind(context, clock, coworkers);
 
@@ -62,17 +67,17 @@ namespace Game.Prototype
             context.DayClose = dayCycle;
             context.Mule = mule;
             context.Kidnap = kidnap;
-            if (boss != null) boss.Bind(db, scores, context.Clues, clock, plan, calls, desktop, desktop, endings);
+            if (boss != null) boss.Bind(db, scores, context.Clues, clock, plan, calls, desktop, desktop, endings, view);
             mule.Init(context.Risk, scores, clock, plan, desktop);
             EventAssembly.Compose(director, context);
             // 엔딩을 더할 때 고치는 곳은 이 목록이다
             endings.Init(clock, coworkers, calls, pause, scores, db, context.Reloader, new EndingScreen(),
-                new IEndingIntro[] { new ArrestIntro(scores), new DisposalIntro(), new EscapeIntro(), new WhistleIntro(), new LoyalIntro() });
+                new IEndingIntro[] { new ArrestIntro(scores, tv, view), new DisposalIntro(view), new EscapeIntro(), new WhistleIntro(), new LoyalIntro() });
             callLog.Init(calls, calls, clock);
             kidnap.Init(calls, context.Transfers);
             var gameOver = new GameOverScreen(scores, calls);
             dayCycle.Init(clock, scores, calls, mule, boss, context.Risk, desktop, context.Reloader, context.Seats, endings,
-                new CullScene(dayCycle, scores, boss, context.Seats, calls, gameOver), gameOver, new DevKeys(clock, context.Risk, context.Reloader));
+                new CullScene(dayCycle, scores, boss, context.Seats, calls, gameOver, view), gameOver, new DevKeys(clock, context.Risk, context.Reloader));
 
             if (calls != null) CallAssembly.Compose(calls, context);
             if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan);

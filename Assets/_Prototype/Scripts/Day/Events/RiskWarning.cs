@@ -5,12 +5,14 @@ namespace Game.Prototype
     {
         readonly IRiskMeter meter;
         readonly IBossVoice boss;
+        readonly ITvBoard tv;
         bool riskWarned;
 
-        public RiskWarning(IRiskMeter meter, IBossVoice boss)
+        public RiskWarning(IRiskMeter meter, IBossVoice boss, ITvBoard tv)
         {
             this.meter = meter;
             this.boss = boss;
+            this.tv = tv;
         }
 
         public override void Begin() => meter.RiskChanged += OnRisk;
@@ -23,7 +25,7 @@ namespace Game.Prototype
             {
                 riskWarned = true;
                 boss?.PostLine(b => b.riskHigh);
-                LeaderboardTv.I?.Breaking("[속보] 경찰, 보이스피싱 발신 기지 위치 추적 중... \"이번 주 안에 검거\"");
+                tv?.Breaking("[속보] 경찰, 보이스피싱 발신 기지 위치 추적 중... \"이번 주 안에 검거\"");
             }
         }
     }

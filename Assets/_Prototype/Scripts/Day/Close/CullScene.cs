@@ -17,10 +17,11 @@ namespace Game.Prototype
         readonly ICoworkerSeats seats;
         readonly ICallLine calls;
         readonly GameOverScreen gameOver;
+        readonly IDeskCamera view;
         string gunshotClip;
         Func<bool> leaving;
 
-        public CullScene(MonoBehaviour runner, IScoreboard scores, IBossVoice boss, ICoworkerSeats seats, ICallLine calls, GameOverScreen gameOver)
+        public CullScene(MonoBehaviour runner, IScoreboard scores, IBossVoice boss, ICoworkerSeats seats, ICallLine calls, GameOverScreen gameOver, IDeskCamera view)
         {
             this.runner = runner;
             this.scores = scores;
@@ -28,6 +29,7 @@ namespace Game.Prototype
             this.seats = seats;
             this.calls = calls;
             this.gameOver = gameOver;
+            this.view = view;
         }
 
         // 처분된 사람이 플레이어였는지
@@ -53,9 +55,8 @@ namespace Game.Prototype
             }
 
             var head = seats.Head(last.name);
-            var view = DeskView.I;
             Vector3 p = head != null ? head.position
-                : view != null ? view.transform.position + view.transform.right * 3f + view.transform.forward * 1.5f : Vector3.zero;
+                : view != null ? view.Seat.position + view.Seat.right * 3f + view.Seat.forward * 1.5f : Vector3.zero;
 
             Gunshot(p, false);
             runner.StartCoroutine(Muzzle(p));
@@ -74,7 +75,7 @@ namespace Game.Prototype
         {
             calls?.HangUp();
             Gunshot(Vector3.zero, true);
-            DeskView.I?.Kick(1.6f);
+            view?.Kick(1.6f);
             runner.StartCoroutine(ScreenFlash(1f, 0.12f, true));
             yield return new WaitForSeconds(0.1f);
             runner.StartCoroutine(gameOver.Show(true));
