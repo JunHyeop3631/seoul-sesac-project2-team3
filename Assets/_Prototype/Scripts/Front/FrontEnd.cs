@@ -10,12 +10,15 @@ namespace Game.Prototype
     // - 일시정지: Esc. 근무 시계가 멈추고 통화 중이면 상대가 잠깐 기다린다
     // - 저장은 하루가 끝날 때만(DayCycle). 근무 중에는 저장하지 않는다
     // 여기에는 부팅 순서, Esc 처리, 화면이 가려져 있는지, 자동 캡처용 창구만 있다. 화면 하나하나는 TitleMenu, OpeningSequence, PauseMenu, SettingsPanel 이다.
-    public class FrontEnd : MonoBehaviour
+    public class FrontEnd : MonoBehaviour, IFrontEndState
     {
         public static FrontEnd I { get; private set; }
-        public static bool Blocking => I != null && (I.title.Open || I.opening.Running);
-        // 화면 위 메뉴(타이틀·일시정지·설정)가 떠 있으면 마우스는 모니터가 아니라 실제 화면 좌표로 쓴다
-        public static bool OverlayPointer => I != null && (I.title.Open || I.pauseMenu.Paused || I.settings.IsOpen);
+        // 자동 캡처가 읽는다. 게임 코드는 IFrontEndState 로 받는다
+        public static bool Blocking => I != null && I.BlockingNow;
+
+        bool BlockingNow => title.Open || opening.Running;
+        bool IFrontEndState.Blocking => BlockingNow;
+        bool IFrontEndState.OverlayPointer => title.Open || pauseMenu.Paused || settings.IsOpen;
 
         IWorkClock clock;
         IEndingTrigger endings;
@@ -29,7 +32,7 @@ namespace Game.Prototype
         void Awake() => I = this;
 
         // 조립 지점이 붙인 직후에 부른다
-        public void Init(IWorkClock clock, IGamePause pause, IEndingTrigger endings, ISceneReloader reloader, SettingsApplier applier, IAppLauncher launcher)
+        public void Init(IWorkClock clock, IGamePause pause, IEndingTrigger endings, ISceneReloader reloader, SettingsApplier applier, IAppLauncher launcher, System.Func<TitleScene> createTitleScene)
         {
             this.clock = clock;
             this.endings = endings;
@@ -38,7 +41,7 @@ namespace Game.Prototype
             settings = new SettingsPanel(canvas, applier, launcher, () => { if (pauseMenu.Paused) SetPaused(false); });
             opening = new OpeningSequence(canvas, Block);
             pauseMenu = new PauseMenu(canvas, pause, reloader, settings, Block, Quit);
-            title = new TitleMenu(canvas, clock, reloader, settings, Block, () => StartCoroutine(opening.Run()), Quit);
+            title = new TitleMenu(canvas, clock, reloader, settings, Block, () => StartCoroutine(opening.Run()), Quit, createTitleScene);
         }
 
         // 자동 캡처에서 타이틀·오프닝·일시정지도 찍을 때(-qaFrontEnd)

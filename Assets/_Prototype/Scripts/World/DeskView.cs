@@ -32,6 +32,20 @@ namespace Game.Prototype
         // 총성 연출: 흔들림
         float shake;
 
+        MonitorScreen monitor;
+        ICallStatus calls;
+        IFrontEndState front;
+        IEndingTrigger endings;
+
+        // 조립 지점이 Awake 전에 부른다
+        public void Bind(MonitorScreen monitor, ICallStatus calls, IFrontEndState front, IEndingTrigger endings)
+        {
+            this.monitor = monitor;
+            this.calls = calls;
+            this.front = front;
+            this.endings = endings;
+        }
+
         public void Kick(float amount) => shake = Mathf.Max(shake, amount);
 
         bool IDeskCamera.AtMonitor => pose == Pose.Monitor;
@@ -75,10 +89,13 @@ namespace Game.Prototype
             }
         }
 
+        // 타이틀이나 오프닝이 떠 있는지
+        bool Blocked => front != null && front.Blocking;
+
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && !Win98Desktop.Typing && !FrontEnd.Blocking)
+            if (kb != null && !Win98Desktop.Typing && !Blocked)
             {
                 bool w = kb.wKey.wasPressedThisFrame, s = kb.sKey.wasPressedThisFrame;
                 if (w && pose != Pose.Monitor) Change(Pose.Monitor);
@@ -94,7 +111,7 @@ namespace Game.Prototype
             rot = Quaternion.Slerp(rot, t.rotation, k);
             fov = Mathf.Lerp(fov, f, k);
 
-            if (MonitorScreen.I != null) MonitorScreen.I.inputEnabled = pose != Pose.Tv;
+            if (monitor != null) monitor.inputEnabled = pose != Pose.Tv;
         }
 
         // ---------- 조작 안내 ----------
@@ -109,8 +126,8 @@ namespace Game.Prototype
                 if (zoomLearned || Win98.Font == null) return;
                 BuildHint();
             }
-            bool busy = CallController.I != null && CallController.I.Busy;
-            bool show = !zoomLearned && !FrontEnd.Blocking && !ProtoGame.I.Context.Endings.Running && !busy;
+            bool busy = calls != null && calls.Busy;
+            bool show = !zoomLearned && !Blocked && !endings.Running && !busy;
             hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * (show ? 1.5f : 3f));
             if (zoomLearned && hint.alpha <= 0f) { Destroy(hint.transform.root.gameObject); hint = null; }
         }
@@ -157,9 +174,10 @@ namespace Game.Prototype
             float sway = pose == Pose.Monitor ? 0.15f : 1f;
             var offset = new Vector3(Mathf.Sin(time * 0.9f) * 0.6f, Mathf.Sin(time * 1.3f), 0f) * breathe * sway;
             var look = Quaternion.identity;
-            if (pose != Pose.Monitor && MonitorScreen.I != null)
+            // 모니터가 깨어난 뒤에만 마우스를 본다(이 시점의 Awake 가 먼저 돌면 첫 자세는 정면이다)
+            if (pose != Pose.Monitor && monitor != null && monitor.Ready)
             {
-                var m = MonitorScreen.I.RealMouse();
+                var m = monitor.RealMouse();
                 if (m != null && Screen.width > 0)
                 {
                     var p = m.position.ReadValue();

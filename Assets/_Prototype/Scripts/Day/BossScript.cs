@@ -9,8 +9,6 @@ namespace Game.Prototype
     // 대사는 기획이 나중에 전부 다시 쓴다(반말 예정). 여기서는 흐름만 맞춘다.
     public class BossScript : MonoBehaviour, IBossFeed, IBossVoice
     {
-        public static BossScript I { get; private set; }
-
         public readonly List<BossMessage> Log = new List<BossMessage>();
         IReadOnlyList<BossMessage> IBossFeed.Log => Log;
         public event Action<BossMessage> Posted;
@@ -52,8 +50,6 @@ namespace Game.Prototype
             this.endings = endings;
             this.view = view;
         }
-
-        void Awake() => I = this;
 
         void OnEnable()
         {

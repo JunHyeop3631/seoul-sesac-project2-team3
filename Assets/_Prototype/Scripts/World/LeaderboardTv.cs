@@ -10,8 +10,6 @@ namespace Game.Prototype
     [RequireComponent(typeof(Canvas))]
     public class LeaderboardTv : MonoBehaviour, ITvBoard
     {
-        public static LeaderboardTv I { get; private set; }
-
         public const float W = 1280, H = 720;
         const float RowH = 60f, RowTop = 168f;
 
@@ -45,9 +43,20 @@ namespace Game.Prototype
         public float Glow { get; private set; }
         public Color GlowColor { get; private set; } = new Color(0.55f, 0.75f, 0.85f);
 
+        IScoreboard scores;
+        ProtoDatabase db;
+        IWorkClock workClock;
+
+        // 조립 지점이 Awake 전에 부른다
+        public void Bind(IScoreboard scores, ProtoDatabase db, IWorkClock workClock)
+        {
+            this.scores = scores;
+            this.db = db;
+            this.workClock = workClock;
+        }
+
         void Awake()
         {
-            I = this;
             if (!Win98.Font) Win98.Font = Resources.Load<TMP_FontAsset>("Proto/Fonts/Galmuri11");
             if (!Win98.Bold) Win98.Bold = Resources.Load<TMP_FontAsset>("Proto/Fonts/Galmuri11-Bold");
         }
@@ -55,13 +64,13 @@ namespace Game.Prototype
         void Start()
         {
             Build();
-            ProtoGame.I.Context.Scores.Success += OnSuccess;
-            ProtoGame.I.Context.Scores.AgentRemoved += OnRemoved;
+            scores.Success += OnSuccess;
+            scores.AgentRemoved += OnRemoved;
         }
 
         void OnDestroy()
         {
-            if (ProtoGame.I != null) { ProtoGame.I.Context.Scores.Success -= OnSuccess; ProtoGame.I.Context.Scores.AgentRemoved -= OnRemoved; }
+            if (scores != null) { scores.Success -= OnSuccess; scores.AgentRemoved -= OnRemoved; }
         }
 
         void Build()
@@ -82,7 +91,7 @@ namespace Game.Prototype
             var line = Win98.Panel(root, "Line", Win98.White, Win98.Hex(0x24303A));
             line.rectTransform.TL(56, 146, W - 112, 2);
 
-            foreach (var a in ProtoGame.I.Context.Scores.Agents) rows.Add(MakeRow(root, a));
+            foreach (var a in scores.Agents) rows.Add(MakeRow(root, a));
             Layout(true);
 
             // 뉴스 자막
@@ -176,8 +185,8 @@ namespace Game.Prototype
 
         void Layout(bool snap)
         {
-            var ranked = ProtoGame.I.Context.Scores.Ranked();
-            long quota = ProtoGame.I.Context.Scores.Quota;
+            var ranked = scores.Ranked();
+            long quota = scores.Quota;
             for (int i = 0; i < ranked.Count; i++)
             {
                 var r = rows.Find(x => x.agent == ranked[i]);
@@ -234,8 +243,8 @@ namespace Game.Prototype
                 return;
             }
             // 날짜별 뉴스(서브 1장)가 있으면 그것을, 없으면 기본 뉴스
-            var today = ProtoGame.I.Context.Db.DayExact(DayRecord.Day);
-            var news = today?.news != null && today.news.Length > 0 ? today.news : ProtoGame.I.Context.Db.news;
+            var today = db.DayExact(DayRecord.Day);
+            var news = today?.news != null && today.news.Length > 0 ? today.news : db.news;
             if (news == null || news.Length == 0) { ticker.text = ""; return; }
             ticker.text = news[newsIndex % news.Length];
             newsIndex++;
@@ -244,9 +253,9 @@ namespace Game.Prototype
 
         void Update()
         {
-            if (ProtoGame.I == null || rows.Count == 0) return;
-            clock.text = ProtoGame.I.Context.Clock.ClockText;
-            quotaText.text = $"1인 할당량 {Money.Won(ProtoGame.I.Context.Scores.Quota)}   마감 오후 6:00";
+            if (scores == null || rows.Count == 0) return;
+            clock.text = workClock.ClockText;
+            quotaText.text = $"1인 할당량 {Money.Won(scores.Quota)}   마감 오후 6:00";
 
             float dt = Time.unscaledDeltaTime;
             foreach (var r in rows)

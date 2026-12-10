@@ -20,6 +20,7 @@ namespace Game.Prototype
             var audio = Object.FindAnyObjectByType<ProtoAudio>();
             var view = Object.FindAnyObjectByType<DeskView>();
             var tv = Object.FindAnyObjectByType<LeaderboardTv>();
+            var monitor = Object.FindAnyObjectByType<MonitorScreen>();
             var pause = new GamePause(calls, calls, calls);
 
             var context = new GameContext
@@ -59,10 +60,12 @@ namespace Game.Prototype
             var endings = Attach<Endings>(go);
             var callLog = Attach<CallLogWriter>(go);
             var kidnap = Attach<KidnapTimer>(go);
-            Attach<FrontEnd>(go).Init(clock, pause, endings, context.Reloader, context.Settings, desktop);
+            var front = Attach<FrontEnd>(go);
+            front.Init(clock, pause, endings, context.Reloader, context.Settings, desktop, () => TitleScene.Create(monitor, view, audio));
 
             // 붙인 것들과 씬 객체를 서로 이어 준다
             context.Endings = endings;
+            context.Front = front;
             context.Risk = new RiskMeter(boss, endings);
             context.DayClose = dayCycle;
             context.Mule = mule;
@@ -80,7 +83,14 @@ namespace Game.Prototype
                 new CullScene(dayCycle, scores, boss, context.Seats, calls, gameOver, view), gameOver, new DevKeys(clock, context.Risk, context.Reloader));
 
             if (calls != null) CallAssembly.Compose(calls, context);
-            if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan);
+            if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan, new MonitorSwap(monitor, view));
+
+            // 3D 씬의 객체들
+            if (view != null) view.Bind(monitor, calls, front, endings);
+            if (monitor != null) monitor.Bind(calls, front);
+            if (tv != null) tv.Bind(scores, db, clock);
+            if (audio != null) audio.Bind(boss, scores, monitor);
+            foreach (var glow in Object.FindObjectsByType<TvGlow>(FindObjectsInactive.Include, FindObjectsSortMode.None)) glow.Bind(tv);
         }
 
         // 씬을 고치지 않고 진입점 객체에 붙인다. 이미 있으면 그것을 쓴다

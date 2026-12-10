@@ -6,28 +6,21 @@ namespace Game.Prototype
     // 앱이 늘어 창을 빽빽하게 겹쳐야 하던 문제(플레이 피드백) 해결용. 씬 에셋은 건드리지 않고 실행 중에 바꾼다.
     public class MonitorUpgrade : MonoBehaviour
     {
-        public const int FromDay = 2;
-        public const int Width = 2134, Height = 1200;          // UI 좌표 1067x600 (uiScale 2)
+        const int Width = ScreenMode.Width, Height = ScreenMode.Height;
         const float ScreenW = 0.46f, ScreenH = ScreenW * Height / Width, ScreenY = 0.24f, ScreenZ = -0.16f;
 
-        public static bool Applied { get; private set; }
         public static RenderTexture Texture { get; private set; }
 
         Transform screen;
         Vector2 screenSize;
         Camera viewCam;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Applied = false; }
-
-        public static bool Due => DayRecord.Day >= FromDay;
+        DeskView deskView;
 
         // 씬이 시작될 때(Win98Desktop.Start) 부른다. 이미 바꿨으면 아무 일도 안 함.
-        public static void Apply()
+        public static void Apply(MonitorScreen ms, DeskView deskView)
         {
-            var ms = MonitorScreen.I;
             if (ms == null || ms.desktop == null) return;
-            if (ms.GetComponentInParent<MonitorUpgrade>() != null || (ms.transform.parent != null && ms.transform.parent.parent != null && ms.transform.parent.parent.Find("WideLCD") != null)) { Applied = true; return; }
+            if (ms.GetComponentInParent<MonitorUpgrade>() != null || (ms.transform.parent != null && ms.transform.parent.parent != null && ms.transform.parent.parent.Find("WideLCD") != null)) { ScreenMode.Applied = true; return; }
 
             var crt = ms.transform.parent;        // CRT 그룹
             var desk = crt.parent;
@@ -107,9 +100,10 @@ namespace Game.Prototype
             ms.border = Vector2.zero;
             ms.barrel = 0f;
 
-            if (DeskView.I != null) up.viewCam = DeskView.I.cam;
+            up.deskView = deskView;
+            if (deskView != null) up.viewCam = deskView.cam;
             up.FitPose();
-            Applied = true;
+            ScreenMode.Applied = true;
             ms.desktop.RefreshIcons();
             Debug.Log("[Proto] 모니터 교체: 16:9 와이드 LCD (UI 1067x600)");
         }
@@ -229,7 +223,7 @@ namespace Game.Prototype
         // 모니터 시점이 화면 전체(조금 여유)를 담도록 거리를 맞춘다. 창 비율이 바뀌어도 따라간다.
         void FitPose()
         {
-            var view = DeskView.I;
+            var view = deskView;
             if (view == null || view.monitorPose == null || screen == null) return;
             var cam = viewCam != null ? viewCam : view.cam;
             // 자동 캡처는 1920x1080 으로 찍는다

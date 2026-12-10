@@ -12,10 +12,16 @@ namespace Game.Prototype
         MaterialPropertyBlock block;
         static readonly int BrightId = Shader.PropertyToID("_Brightness");
         float baseBright = -1f;
+        LeaderboardTv tv;
+
+        // 조립 지점이 Awake 전에 부른다
+        public void Bind(LeaderboardTv tv)
+        {
+            this.tv = tv;
+        }
 
         void Update()
         {
-            var tv = LeaderboardTv.I;
             if (tv == null) return;
             if (glow)
             {

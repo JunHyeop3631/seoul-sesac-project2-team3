@@ -35,6 +35,7 @@ namespace Game.Prototype
 
         // 멈춤, 설정 반영, 씬 재로드, 동료 자리
         public IGamePause Pause;
+        public IFrontEndState Front;
         public SettingsApplier Settings;
         public ISceneReloader Reloader;
         public ICoworkerSeats Seats;

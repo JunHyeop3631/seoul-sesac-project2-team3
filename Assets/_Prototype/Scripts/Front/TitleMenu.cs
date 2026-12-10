@@ -18,9 +18,10 @@ namespace Game.Prototype
         readonly Action<bool> block;      // 타이틀이 떠 있는 동안 근무 시계를 멈춘다
         readonly Action startOpening;
         readonly Action quit;
+        readonly Func<TitleScene> createScene;
         GameObject title;
 
-        public TitleMenu(FrontCanvas canvas, IWorkClock clock, ISceneReloader reloader, SettingsPanel settings, Action<bool> block, Action startOpening, Action quit)
+        public TitleMenu(FrontCanvas canvas, IWorkClock clock, ISceneReloader reloader, SettingsPanel settings, Action<bool> block, Action startOpening, Action quit, Func<TitleScene> createScene)
         {
             this.canvas = canvas;
             this.clock = clock;
@@ -29,6 +30,7 @@ namespace Game.Prototype
             this.block = block;
             this.startOpening = startOpening;
             this.quit = quit;
+            this.createScene = createScene;
         }
 
         public bool Open { get; private set; }
@@ -76,7 +78,7 @@ namespace Game.Prototype
             ProtoSfx.Play("crt_power_on", 0.8f);
             titleTime = 0f;
 
-            titleScene = TitleScene.Create();
+            titleScene = createScene();
             if (titleScene != null)
             {
                 var view = new GameObject("PixelView", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));

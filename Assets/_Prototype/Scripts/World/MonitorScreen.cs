@@ -25,6 +25,8 @@ namespace Game.Prototype
         public float barrel = 0.03f;
 
         public bool inputEnabled = true;
+        // Awake 가 돌았는지. 그 전에는 시점이 마우스를 따라 돌지 않는다
+        public bool Ready { get; private set; }
         public bool Hovering { get; private set; }
         public Vector2 Pixel { get; private set; }
 
@@ -34,6 +36,15 @@ namespace Game.Prototype
         Mouse virtualMouse, realMouse;
         bool held;
         Vector2 lastPixel;
+        ICallStatus calls;
+        IFrontEndState front;
+
+        // 조립 지점이 Awake 전에 부른다
+        public void Bind(ICallStatus calls, IFrontEndState front)
+        {
+            this.calls = calls;
+            this.front = front;
+        }
 
         // CRT 영상 둘레의 검은 관 테두리. 두꺼우면 화면과 베젤 사이가 빈 것처럼 보여 얇게 줄임(QA 피드백)
         public static readonly Vector2 CrtBorder = new Vector2(0.004f, 0.005f);
@@ -41,6 +52,7 @@ namespace Game.Prototype
         void Awake()
         {
             I = this;
+            Ready = true;
             if (border.x > CrtBorder.x)
             {
                 border = CrtBorder;
@@ -134,7 +146,7 @@ namespace Game.Prototype
                 hit = true;
                 pixel = forcedPixel.Value * uiScale;
             }
-            else if (real != null && FrontEnd.OverlayPointer)
+            else if (real != null && front != null && front.OverlayPointer)
             {
                 // 타이틀·일시정지·설정은 화면 위 오버레이라 실제 마우스 화면 좌표를 그대로 넘긴다(모니터 좌표로 바꾸면 클릭이 엉뚱한 곳에 감)
                 pixel = real.position.ReadValue();
@@ -177,7 +189,7 @@ namespace Game.Prototype
 
         void LateUpdate()
         {
-            bool busy = CallController.I != null && CallController.I.Busy;
+            bool busy = calls != null && calls.Busy;
             if (desktop != null) desktop.SetCursor(Pixel / uiScale, Hovering, busy);
             if (!forcedPixel.HasValue) Cursor.visible = !Hovering;
         }

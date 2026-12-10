@@ -29,16 +29,16 @@ namespace Game.Prototype
         Light glow;
         Vector3 screenCenter;
         bool restored;
+        ProtoAudio sound;
 
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
-        public static TitleScene Create()
+        public static TitleScene Create(MonitorScreen ms, DeskView dv, ProtoAudio audio)
         {
-            var ms = MonitorScreen.I;
-            var dv = DeskView.I;
             if (ms == null || dv == null || dv.cam == null || ms.screenCollider == null) return null;
             var go = new GameObject("TitleScene");
             var t = go.AddComponent<TitleScene>();
+            t.sound = audio;
             t.Setup(ms, dv);
             return t;
         }
@@ -141,7 +141,7 @@ namespace Game.Prototype
             RenderSettings.ambientProbe = sh;
             RenderSettings.ambientLight = new Color(0.02f, 0.025f, 0.035f);
             RenderSettings.reflectionIntensity = 0.15f;
-            ProtoAudio.I?.DuckAmbient(0.25f);
+            sound?.DuckAmbient(0.25f);
         }
 
         void Update()
@@ -171,7 +171,7 @@ namespace Game.Prototype
             RenderSettings.ambientProbe = ambientProbe;
             RenderSettings.ambientLight = ambientLight;
             RenderSettings.reflectionIntensity = reflection;
-            ProtoAudio.I?.DuckAmbient(1f);
+            sound?.DuckAmbient(1f);
             if (mainCam)
             {
                 mainCam.cullingMask = mainMask;

@@ -178,7 +178,7 @@ namespace Game.Prototype.Editor
             errors = 0; firstErrors.Clear();
             Application.logMessageReceived += OnLog;
             BackupSave();
-            Log($"시작: {DayRecord.Day}일차, 모니터 {(MonitorUpgrade.Applied ? "와이드" : "CRT")}");
+            Log($"시작: {DayRecord.Day}일차, 모니터 {(ScreenMode.Applied ? "와이드" : "CRT")}");
             if (FrontEnd.QaFrontEnd && FrontEnd.I != null)
             {
                 yield return 2.5f;
@@ -395,7 +395,7 @@ namespace Game.Prototype.Editor
                 yield return WaitPhase(() => Win98Desktop.I != null && Win98Desktop.I != oldDesk && ProtoGame.I != null && DeskView.I != null, 30f);
                 yield return 5.0f;
                 desk = Win98Desktop.I; view = DeskView.I;
-                Log($"2일차 시작: Day={DayRecord.Day}, 와이드 모니터={MonitorUpgrade.Applied}, 화면 {desk.Root.rect.width:0}x{desk.Root.rect.height:0}");
+                Log($"2일차 시작: Day={DayRecord.Day}, 와이드 모니터={ScreenMode.Applied}, 화면 {desk.Root.rect.width:0}x{desk.Root.rect.height:0}");
                 CheckMouseMapping();
                 view.Set(DeskView.Pose.Monitor, true);
                 yield return 0.6f;

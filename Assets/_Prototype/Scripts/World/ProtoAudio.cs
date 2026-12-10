@@ -55,6 +55,17 @@ namespace Game.Prototype
             if (clip != null) ui.PlayOneShot(clip, volume);
         }
         bool typingHooked;
+        IBossFeed boss;
+        IScoreboard scores;
+        MonitorScreen monitor;
+
+        // 조립 지점이 Awake 전에 부른다
+        public void Bind(IBossFeed boss, IScoreboard scores, MonitorScreen monitor)
+        {
+            this.boss = boss;
+            this.scores = scores;
+            this.monitor = monitor;
+        }
 
         void Awake()
         {
@@ -172,15 +183,15 @@ namespace Game.Prototype
             CallEvents.Line -= OnLine;
             CallEvents.TransferPromised -= OnTransfer;
             CallEvents.HungUp -= OnHungUp;
-            if (BossScript.I != null) BossScript.I.Posted -= OnBoss;
-            if (ProtoGame.I != null) ProtoGame.I.Context.Scores.Success -= OnSuccess;
+            if (boss != null) boss.Posted -= OnBoss;
+            if (scores != null) scores.Success -= OnSuccess;
             if (typingHooked && Keyboard.current != null) Keyboard.current.onTextInput -= OnText;
         }
 
         void Start()
         {
-            if (BossScript.I != null) BossScript.I.Posted += OnBoss;
-            if (ProtoGame.I != null) ProtoGame.I.Context.Scores.Success += OnSuccess;
+            if (boss != null) boss.Posted += OnBoss;
+            if (scores != null) scores.Success += OnSuccess;
             if (Keyboard.current != null) { Keyboard.current.onTextInput += OnText; typingHooked = true; }
             PlayOn(computer, "crt_power_on", 0.35f);
         }
@@ -198,8 +209,8 @@ namespace Game.Prototype
             }
 
             // 실제 마우스 버튼을 누를 때 책상 위 마우스 딸깍 소리
-            var m = MonitorScreen.I != null ? MonitorScreen.I.RealMouse() : Mouse.current;
-            if (m != null && m.leftButton.wasPressedThisFrame && MonitorScreen.I != null && MonitorScreen.I.Hovering)
+            var m = monitor != null ? monitor.RealMouse() : Mouse.current;
+            if (m != null && m.leftButton.wasPressedThisFrame && monitor != null && monitor.Hovering)
                 Play("click", 0.3f);
         }
 
