@@ -23,15 +23,6 @@ namespace Game.Prototype.Voice
             pc = AiSettings.PersonaConfig(p.id);
         }
 
-        public static VoicePipeline Create(VoiceMode m, Persona p, IVoiceEvents e, PhoneVoiceOut o)
-        {
-            switch (m)
-            {
-                case VoiceMode.A: return new ClaudeElevenPipeline(p, e, o);
-            }
-            return null;
-        }
-
         public abstract string Name { get; }
         public virtual Task Connect() => Task.CompletedTask;     // 신호가 가는 동안 미리 연결
         public abstract void Answer(string greeting);             // 전화를 받아 첫마디

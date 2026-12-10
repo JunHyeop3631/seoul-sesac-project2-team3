@@ -11,6 +11,7 @@ namespace Game.Prototype
     {
         CallSession session;
         Func<TurnContext> snapshot;
+        VoicePipelineTable pipelines;
         VoicePipeline pipe;
         MicVad mic;
         PhoneVoiceOut voiceOut;
@@ -38,10 +39,11 @@ namespace Game.Prototype
         }
 
         // snapshot: 내 말이 끝났을 때 AI에 넘길 턴 상황을 만든다
-        public void Build(Transform parent, CallSession session, Func<TurnContext> snapshot)
+        public void Build(Transform parent, CallSession session, Func<TurnContext> snapshot, VoicePipelineTable pipelines)
         {
             this.session = session;
             this.snapshot = snapshot;
+            this.pipelines = pipelines;
             var go = new GameObject("PhoneVoice");
             go.transform.SetParent(parent, false);
             go.AddComponent<AudioSource>();
@@ -61,7 +63,7 @@ namespace Game.Prototype
                 CallEvents.RaiseLine(false, $"[AI 키 없음({AiSettings.MissingKeys(mode)}). {AiSettings.KeysHint} 파일을 만들면 AI 통화가 됨. 지금은 가짜 모드로 받음]");
                 return null;
             }
-            pipe = VoicePipeline.Create(mode, p, events, voiceOut);
+            pipe = pipelines.Create(mode, p, events, voiceOut);
             return pipe.Connect();
         }
 

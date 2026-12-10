@@ -52,10 +52,11 @@ namespace Game.Prototype
         DialGate dialGate;
         TurnJudge judge;
         TurnSnapshot snapshot;
+        VoicePipelineTable pipelines;
         CallScenes scenes;
 
         // 조립 지점이 Awake 전에 부른다
-        public void Init(ProtoDatabase db, IScoreboard scores, IDayPlan plan, IRoster roster, IRiskMeter risk, DialGate dialGate, TurnJudge judge, TurnSnapshot snapshot, IDialogueModule module)
+        public void Init(ProtoDatabase db, IScoreboard scores, IDayPlan plan, IRoster roster, IRiskMeter risk, DialGate dialGate, TurnJudge judge, TurnSnapshot snapshot, VoicePipelineTable pipelines, IDialogueModule module)
         {
             this.db = db;
             this.scores = scores;
@@ -65,6 +66,7 @@ namespace Game.Prototype
             this.dialGate = dialGate;
             this.judge = judge;
             this.snapshot = snapshot;
+            this.pipelines = pipelines;
             scenes = new CallScenes(session, voice, scores, risk, End);
             Module = module;
         }
@@ -76,7 +78,7 @@ namespace Game.Prototype
             Application.runInBackground = true;
             Mode = AiSettings.DefaultMode;
             MainThread.Ensure();
-            voice.Build(transform, session, Snapshot);
+            voice.Build(transform, session, Snapshot, pipelines);
         }
 
         void OnDestroy() => voice.Close();
