@@ -6,14 +6,19 @@ namespace Game.Prototype
     // 연락이 닿기 전에 송금을 받아 내지 못하면 상대가 끊고 신고한다.
     public class KidnapTimer : MonoBehaviour, IKidnapClock
     {
-        public static KidnapTimer I { get; private set; }
         public float seconds = 80f;
 
         public bool Running { get; private set; }
         public float Left { get; private set; }
         CallState state;
+        ICallLine calls;
+        ITransferDesk transfers;
 
-        void Awake() => I = this;
+        public void Init(ICallLine calls, ITransferDesk transfers)
+        {
+            this.calls = calls;
+            this.transfers = transfers;
+        }
 
         void OnEnable() => CallEvents.PhaseChanged += OnPhase;
         void OnDisable() => CallEvents.PhaseChanged -= OnPhase;
@@ -34,9 +39,9 @@ namespace Game.Prototype
         void Update()
         {
             if (!Running) return;
-            var cc = CallController.I;
+            var cc = calls;
             if (cc == null || cc.State != state || cc.Phase != CallPhase.InCall) { Running = false; return; }
-            if (ProtoGame.I.Context.Transfers.Pending != null && ProtoGame.I.Context.Transfers.Pending.victim == state.Persona) { Running = false; return; }
+            if (transfers.Pending != null && transfers.Pending.victim == state.Persona) { Running = false; return; }
             if (state.OnHold) return;
             Left -= Time.deltaTime;
             if (Left <= 0f)

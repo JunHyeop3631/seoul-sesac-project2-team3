@@ -5,5 +5,7 @@ namespace Game.Prototype
     {
         bool Running { get; }
         float Left { get; }
+        // 겁을 준 순간부터 시간을 잰다
+        void Begin(CallState s);
     }
 }

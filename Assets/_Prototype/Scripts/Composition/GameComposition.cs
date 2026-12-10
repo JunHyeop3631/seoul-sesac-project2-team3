@@ -47,13 +47,13 @@ namespace Game.Prototype
             context.Mule = Attach<MuleAccount>(go);
             context.Blackout = Attach<EventDirector>(go);
             Attach<Endings>(go);
-            Attach<CallLogWriter>(go);
-            context.Kidnap = Attach<KidnapTimer>(go);
+            Attach<CallLogWriter>(go).Init(calls, calls, clock);
+            var kidnap = Attach<KidnapTimer>(go);
+            kidnap.Init(calls, context.Transfers);
+            context.Kidnap = kidnap;
             Attach<FrontEnd>(go);
 
-            if (calls != null)
-                calls.Init(db, scores, context.Clues, context.Transfers, plan, plan, context.Risk,
-                    new DialGate(clock, context.Blackout, context.Risk), new MockDialogue(context.Clues, plan));
+            if (calls != null) CallAssembly.Compose(calls, context);
             if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan);
         }
 

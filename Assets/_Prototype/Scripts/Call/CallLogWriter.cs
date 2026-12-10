@@ -26,6 +26,16 @@ namespace Game.Prototype
 
         Record cur;
         float startTime;
+        ICallStatus calls;
+        IVoiceLinkStatus voice;
+        IWorkClock workClock;
+
+        public void Init(ICallStatus calls, IVoiceLinkStatus voice, IWorkClock workClock)
+        {
+            this.calls = calls;
+            this.voice = voice;
+            this.workClock = workClock;
+        }
 
         void OnEnable()
         {
@@ -45,7 +55,7 @@ namespace Game.Prototype
 
         void OnPhase(CallPhase p)
         {
-            var cc = CallController.I;
+            var cc = calls;
             if (p == CallPhase.InCall && cur == null && cc != null && cc.State != null)
             {
                 startTime = Time.time;
@@ -54,8 +64,8 @@ namespace Game.Prototype
                     started = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                     persona = cc.State.Persona.id,
                     day = DayRecord.Day,
-                    clock = ProtoGame.I != null ? ProtoGame.I.Context.Clock.ClockText : "",
-                    live = cc.Live,
+                    clock = workClock != null ? workClock.ClockText : "",
+                    live = voice.Live,
                 };
             }
             else if ((p == CallPhase.Ended || p == CallPhase.Idle) && cur != null) Flush();
@@ -72,7 +82,7 @@ namespace Game.Prototype
 
         void Flush()
         {
-            var cc = CallController.I;
+            var cc = calls;
             var s = cc != null ? cc.State : null;
             if (s != null)
             {

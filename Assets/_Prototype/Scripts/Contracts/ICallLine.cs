@@ -10,5 +10,7 @@ namespace Game.Prototype
         void HangUp();
         // 통화 중에 공문 사진을 보낸다. 상대가 믿으면 true
         bool SendDocument();
+        // 게임이 상대를 끊게 한다(납치 시간 초과 등). report 면 신고까지
+        void VictimHangUp(string line, bool report);
     }
 }
