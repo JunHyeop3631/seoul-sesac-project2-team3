@@ -10,7 +10,7 @@ namespace Game.Prototype
     // 모니터 화면 전체: 바탕화면 아이콘, 창 관리, 작업 표시줄, 시작 메뉴, 알림 풍선, 커서.
     // 1600x1200 렌더 텍스처에 2배 크기로(UI 좌표는 800x600) 그려지는 Screen Space - Camera 캔버스에 붙는다.
     [RequireComponent(typeof(Canvas))]
-    public class Win98Desktop : MonoBehaviour
+    public class Win98Desktop : MonoBehaviour, IAppLauncher, IDesktopView, INotifier
     {
         public static Win98Desktop I { get; private set; }
 
@@ -42,6 +42,16 @@ namespace Game.Prototype
         bool built;
 
         public event Action<ProtoApp> AppOpened;
+
+        IAppSource appSource;
+        IWorkClock workClock;
+
+        // 조립 지점이 Awake 전에 부른다
+        public void Bind(IAppSource appSource, IWorkClock workClock)
+        {
+            this.appSource = appSource;
+            this.workClock = workClock;
+        }
 
         void Awake()
         {
@@ -112,32 +122,7 @@ namespace Game.Prototype
 
         void RegisterApps()
         {
-            Add(new ListApp());
-            Add(new BrowserApp());
-            Add(new NotepadApp());
-            Add(new PhoneApp());
-            Add(new ScriptApp());
-            Add(new TransferApp());
-            Add(new MessengerApp());
-            Add(new MicApp());
-            // 서브 기획 앱(날짜에 따라 열림, 서브 4장)
-            Add(new AccountApp());
-            Add(new VoiceChangerApp());
-            Add(new StatsApp());
-            Add(new ChatApp());
-            Add(new SmsApp());
-            Add(new DeepVoiceApp());
-            Add(new DocGenApp());
-            Add(new TrashApp());
-            Add(new MailApp());
-            Add(new NewsApp());
-            Add(new MineApp());
-            Add(new EvidenceApp());
-            Add(new WatchLogApp());
-            Add(new DayEndApp());
-            Add(new LeaveApp());
-            Add(new ShopApp());
-            Add(new ChoiceApp());
+            foreach (var a in appSource.CreateApps()) Add(a);
         }
 
         void Add(ProtoApp a)
@@ -151,6 +136,8 @@ namespace Game.Prototype
             foreach (var a in apps) if (a is T t) return t;
             return null;
         }
+
+        public ProtoApp Find(string id) => byId.TryGetValue(id, out var a) ? a : null;
 
         public ProtoApp Open(string id)
         {
@@ -441,7 +428,7 @@ namespace Game.Prototype
 
         void Update()
         {
-            if (ProtoGame.I != null && clock != null) clock.text = ProtoGame.I.Context.Clock.ClockText;
+            if (workClock != null && clock != null) clock.text = workClock.ClockText;
 
             blink += Time.unscaledDeltaTime;
             bool on = Mathf.Repeat(blink, 1f) < 0.5f;

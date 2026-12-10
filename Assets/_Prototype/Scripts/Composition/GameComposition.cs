@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Game.Prototype
 {
     // 조립 지점: 하루를 이루는 객체를 만들고 서로 이어 준다. ProtoGame.Awake 가 한 번 부른다.
@@ -30,6 +32,10 @@ namespace Game.Prototype
             if (go.GetComponent<CallLogWriter>() == null) go.AddComponent<CallLogWriter>();
             if (go.GetComponent<KidnapTimer>() == null) go.AddComponent<KidnapTimer>();
             if (go.GetComponent<FrontEnd>() == null) go.AddComponent<FrontEnd>();
+
+            // 씬에 놓인 객체. 이 시점은 그 객체들의 Awake 전이다
+            var desktop = Object.FindAnyObjectByType<Win98Desktop>();
+            if (desktop != null) desktop.Bind(new AppCatalog(), clock);
         }
     }
 }
