@@ -8,15 +8,17 @@ namespace Game.Prototype
     {
         IWorkClock clock;
         IGamePause pause;
+        IEndingTrigger endings;
         SubtitleOverlay subtitles;
         OfficeEvent[] startOrder, tickOrder;
 
         // 조립 지점이 Start 전에 부른다.
         // startOrder: 하루를 시작할 때 Begin 을 부르는 순서(이벤트 시각을 뽑는 순서). tickOrder: 매 프레임 Tick 을 부르는 순서
-        public void Init(IWorkClock clock, IGamePause pause, SubtitleOverlay subtitles, OfficeEvent[] startOrder, OfficeEvent[] tickOrder)
+        public void Init(IWorkClock clock, IGamePause pause, IEndingTrigger endings, SubtitleOverlay subtitles, OfficeEvent[] startOrder, OfficeEvent[] tickOrder)
         {
             this.clock = clock;
             this.pause = pause;
+            this.endings = endings;
             this.subtitles = subtitles;
             this.startOrder = startOrder;
             this.tickOrder = tickOrder;
@@ -36,7 +38,7 @@ namespace Game.Prototype
         void Update()
         {
             subtitles.Tick();
-            if (clock == null || clock.DayOver || Endings.Running || pause.Paused || !DayRecord.Booted) return;
+            if (clock == null || clock.DayOver || endings.Running || pause.Paused || !DayRecord.Booted) return;
             foreach (var e in tickOrder) e.Tick();
         }
 

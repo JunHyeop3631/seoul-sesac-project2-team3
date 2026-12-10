@@ -14,15 +14,17 @@ namespace Game.Prototype
         readonly IBlackoutState blackout;
         readonly IDesktopView desktop;
         readonly IBossVoice boss;
+        readonly IEndingTrigger endings;
         float patrolTimer;
         bool coming;
 
-        public PatrolEvent(MonoBehaviour runner, IBlackoutState blackout, IDesktopView desktop, IBossVoice boss)
+        public PatrolEvent(MonoBehaviour runner, IBlackoutState blackout, IDesktopView desktop, IBossVoice boss, IEndingTrigger endings)
         {
             this.runner = runner;
             this.blackout = blackout;
             this.desktop = desktop;
             this.boss = boss;
+            this.endings = endings;
         }
 
         public override void Begin()
@@ -69,7 +71,7 @@ namespace Game.Prototype
                 boss?.PostLine(b => b.patrolCaught);
                 Watch.Log($"순찰 중 '{caught.Title}' 화면 적발 ({DayRecord.OrgStrikes}/3)");
                 ProtoSfx.Play("error", 0.5f);
-                if (DayRecord.OrgStrikes >= 3) Endings.Trigger(Endings.Disposal);
+                if (DayRecord.OrgStrikes >= 3) endings.Trigger(EndingId.Disposal);
             }
             else Watch.Log("순찰: 이상 없음");
             yield return new WaitForSeconds(1.5f);

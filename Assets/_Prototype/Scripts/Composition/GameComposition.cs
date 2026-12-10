@@ -31,7 +31,6 @@ namespace Game.Prototype
                 Plan = plan,
                 Roster = plan,
                 Unlocks = plan,
-                Risk = new RiskMeter(boss),
                 Calls = calls,
                 VoiceStatus = calls,
                 VoiceDevices = calls,
@@ -46,25 +45,33 @@ namespace Game.Prototype
                 Seats = new CoworkerSeats(db, audio),
             };
             host.Bind(context, clock, coworkers);
-            if (boss != null) boss.Bind(db, scores, context.Clues, clock, plan, calls, desktop, desktop);
 
+            // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다. 붙이는 순서가 Start 와 Update 가 도는 순서다
             var go = host.gameObject;
             var dayCycle = Attach<DayCycle>(go);
-            context.DayClose = dayCycle;
-            // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다
             var mule = Attach<MuleAccount>(go);
-            mule.Init(context.Risk, scores, clock, plan, desktop);
-            context.Mule = mule;
-            EventAssembly.Compose(Attach<EventDirector>(go), context);
-            Attach<Endings>(go);
-            Attach<CallLogWriter>(go).Init(calls, calls, clock);
+            var director = Attach<EventDirector>(go);
+            var endings = Attach<Endings>(go);
+            var callLog = Attach<CallLogWriter>(go);
             var kidnap = Attach<KidnapTimer>(go);
-            kidnap.Init(calls, context.Transfers);
-            context.Kidnap = kidnap;
             Attach<FrontEnd>(go);
 
+            // 붙인 것들과 씬 객체를 서로 이어 준다
+            context.Endings = endings;
+            context.Risk = new RiskMeter(boss, endings);
+            context.DayClose = dayCycle;
+            context.Mule = mule;
+            context.Kidnap = kidnap;
+            if (boss != null) boss.Bind(db, scores, context.Clues, clock, plan, calls, desktop, desktop, endings);
+            mule.Init(context.Risk, scores, clock, plan, desktop);
+            EventAssembly.Compose(director, context);
+            // 엔딩을 더할 때 고치는 곳은 이 목록이다
+            endings.Init(clock, coworkers, calls, pause, scores, db, context.Reloader, new EndingScreen(),
+                new IEndingIntro[] { new ArrestIntro(scores), new DisposalIntro(), new EscapeIntro(), new WhistleIntro(), new LoyalIntro() });
+            callLog.Init(calls, calls, clock);
+            kidnap.Init(calls, context.Transfers);
             var gameOver = new GameOverScreen(scores, calls);
-            dayCycle.Init(clock, scores, calls, context.Mule, boss, context.Risk, desktop, context.Reloader, context.Seats,
+            dayCycle.Init(clock, scores, calls, mule, boss, context.Risk, desktop, context.Reloader, context.Seats, endings,
                 new CullScene(dayCycle, scores, boss, context.Seats, calls, gameOver), gameOver, new DevKeys(clock, context.Risk, context.Reloader));
 
             if (calls != null) CallAssembly.Compose(calls, context);

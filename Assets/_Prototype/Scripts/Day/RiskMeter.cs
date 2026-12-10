@@ -7,13 +7,15 @@ namespace Game.Prototype
     public class RiskMeter : IRiskMeter
     {
         readonly IBossVoice boss;
+        readonly IEndingTrigger endings;
         static int Day => DayRecord.Day;
 
         public event Action<float, string> RiskChanged;   // 새 위험도, 이유
 
-        public RiskMeter(IBossVoice boss)
+        public RiskMeter(IBossVoice boss, IEndingTrigger endings)
         {
             this.boss = boss;
+            this.endings = endings;
         }
 
         public void AddRisk(float amount, string reason)
@@ -24,7 +26,7 @@ namespace Game.Prototype
             if (Mathf.Approximately(before, DayRecord.Risk)) return;
             Debug.Log($"[Proto] 위험도 {before:0} -> {DayRecord.Risk:0} ({reason})");
             RiskChanged?.Invoke(DayRecord.Risk, reason);
-            if (DayRecord.Risk >= 100f && before < 100f) Endings.Trigger(Endings.Arrest);
+            if (DayRecord.Risk >= 100f && before < 100f) endings.Trigger(EndingId.Arrest);
         }
 
         // 신고하겠다며 끊김: 그 사람은 다시 안 받고, 번호에 신고가 쌓인다

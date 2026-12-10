@@ -105,7 +105,7 @@ namespace Game.Prototype
                 BuildHint();
             }
             bool busy = CallController.I != null && CallController.I.Busy;
-            bool show = !zoomLearned && !FrontEnd.Blocking && !Endings.Running && !busy;
+            bool show = !zoomLearned && !FrontEnd.Blocking && !ProtoGame.I.Context.Endings.Running && !busy;
             hint.alpha = Mathf.MoveTowards(hint.alpha, show ? 1f : 0f, Time.unscaledDeltaTime * (show ? 1.5f : 3f));
             if (zoomLearned && hint.alpha <= 0f) { Destroy(hint.transform.root.gameObject); hint = null; }
         }

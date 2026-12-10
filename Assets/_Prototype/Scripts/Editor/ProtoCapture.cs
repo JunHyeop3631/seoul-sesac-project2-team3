@@ -379,16 +379,16 @@ namespace Game.Prototype.Editor
             ProtoGame.I.SkipTo(17 * 60 + 58);
             yield return WaitPhase(() => ProtoGame.I.DayOver, 60f);
             Shot("08a_dayover");
-            yield return WaitPhase(() => { var a = desk.Get<DayEndApp>(); return Endings.Running || (a != null && a.Window != null && a.Window.IsOpen); }, 40f);
+            yield return WaitPhase(() => { var a = desk.Get<DayEndApp>(); return ProtoGame.I.Context.Endings.Running || (a != null && a.Window != null && a.Window.IsOpen); }, 40f);
             yield return 1.0f;
             Shot("08b_dayend");
             var dayEnd = desk.Get<DayEndApp>();
             if (dayEnd != null && dayEnd.Window != null) CheckText("dayend", dayEnd.Window.transform);
-            Log($"퇴근 결과: 경고 {DayRecord.Warnings}, 엔딩 진행 {Endings.Running}, 저장 {SaveFile.HasSave}");
+            Log($"퇴근 결과: 경고 {DayRecord.Warnings}, 엔딩 진행 {ProtoGame.I.Context.Endings.Running}, 저장 {SaveFile.HasSave}");
 
             // 7-6. 다음 날(2일차): 씬을 다시 불러오고 와이드 모니터로 바뀌어야 함
             var cycle = UnityEngine.Object.FindAnyObjectByType<DayCycle>();
-            if (!Endings.Running && cycle != null)
+            if (!ProtoGame.I.Context.Endings.Running && cycle != null)
             {
                 var oldDesk = desk;
                 cycle.NextDay();
@@ -490,7 +490,7 @@ namespace Game.Prototype.Editor
             Log($"메시 렌더러 {renderers}개, 삼각형 {tris:N0}개, 조명 {lights}개");
 
             // 엔딩(내부고발): 제목, 후일담
-            Endings.Trigger(Endings.Whistle);
+            ProtoGame.I.Context.Endings.Trigger(EndingId.Whistle);
             yield return 7.5f;
             Shot("13_ending_title");
             yield return 9f;

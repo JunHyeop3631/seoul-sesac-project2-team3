@@ -62,7 +62,7 @@ namespace Game.Prototype
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (settings != null && settings.activeSelf) { CloseSettings(); return; }
-                if (titleOpen || openingRunning || Endings.Running) return;
+                if (titleOpen || openingRunning || ProtoGame.I.Context.Endings.Running) return;
                 SetPaused(!paused);
             }
         }

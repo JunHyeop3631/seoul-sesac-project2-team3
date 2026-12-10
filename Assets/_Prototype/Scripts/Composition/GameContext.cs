@@ -22,6 +22,7 @@ namespace Game.Prototype
         public IUnlocks Unlocks;
         public IRiskMeter Risk;
         public IBlackoutState Blackout;
+        public IEndingTrigger Endings;
 
         // 통화
         public ICallLine Calls;

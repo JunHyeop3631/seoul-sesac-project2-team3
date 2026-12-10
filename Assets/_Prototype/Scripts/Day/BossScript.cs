@@ -35,9 +35,10 @@ namespace Game.Prototype
         ICallStatus calls;
         IDesktopView desktop;
         IAppLauncher launcher;
+        IEndingTrigger endings;
 
         // 조립 지점이 Awake 전에 부른다
-        public void Bind(ProtoDatabase db, IScoreboard scores, IClueBook clues, IWorkClock clock, IDayPlan plan, ICallStatus calls, IDesktopView desktop, IAppLauncher launcher)
+        public void Bind(ProtoDatabase db, IScoreboard scores, IClueBook clues, IWorkClock clock, IDayPlan plan, ICallStatus calls, IDesktopView desktop, IAppLauncher launcher, IEndingTrigger endings)
         {
             this.db = db;
             this.scores = scores;
@@ -47,6 +48,7 @@ namespace Game.Prototype
             this.calls = calls;
             this.desktop = desktop;
             this.launcher = launcher;
+            this.endings = endings;
         }
 
         void Awake() => I = this;
@@ -98,7 +100,7 @@ namespace Game.Prototype
                 }
                 return;
             }
-            if (clock.DayOver || clock.Paused || Endings.Running) return;
+            if (clock.DayOver || clock.Paused || endings.Running) return;
 
             Watch();
             if (!threatened && clock.Minutes >= threatMinutes && scores.Player.amount < scores.Quota / 2)

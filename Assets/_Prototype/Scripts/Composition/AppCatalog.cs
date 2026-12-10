@@ -47,7 +47,7 @@ namespace Game.Prototype
                 new DayEndApp(c.Scores, c.DayClose),
                 new LeaveApp(c.Scores, c.Clock),
                 new ShopApp(c.Scores, c.Risk),
-                new ChoiceApp(),
+                new ChoiceApp(c.Endings),
             };
             foreach (var a in apps) a.Unlocks = c.Unlocks;
             return apps;

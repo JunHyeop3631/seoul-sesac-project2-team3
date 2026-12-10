@@ -25,13 +25,14 @@ namespace Game.Prototype
         IAppLauncher launcher;
         ISceneReloader reloader;
         ICoworkerSeats seats;
+        IEndingTrigger endings;
         CullScene cull;
         GameOverScreen gameOver;
         DevKeys devKeys;
 
         // 조립 지점이 Start 전에 부른다
         public void Init(IWorkClock clock, IScoreboard scores, ICallStatus calls, IMuleAccount mule, IBossVoice boss, IRiskMeter risk, IAppLauncher launcher,
-            ISceneReloader reloader, ICoworkerSeats seats, CullScene cull, GameOverScreen gameOver, DevKeys devKeys)
+            ISceneReloader reloader, ICoworkerSeats seats, IEndingTrigger endings, CullScene cull, GameOverScreen gameOver, DevKeys devKeys)
         {
             this.clock = clock;
             this.scores = scores;
@@ -42,6 +43,7 @@ namespace Game.Prototype
             this.launcher = launcher;
             this.reloader = reloader;
             this.seats = seats;
+            this.endings = endings;
             this.cull = cull;
             this.gameOver = gameOver;
             this.devKeys = devKeys;
@@ -136,7 +138,7 @@ namespace Game.Prototype
             yield return new WaitForSeconds(resultDelay);
             if (DayEvaluation.Disposed)
             {
-                Endings.Trigger(Endings.Disposal);
+                endings.Trigger(EndingId.Disposal);
                 yield break;
             }
             if (DayEvaluation.LastDay)
