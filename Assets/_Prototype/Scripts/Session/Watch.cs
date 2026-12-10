@@ -9,10 +9,16 @@ namespace Game.Prototype
     {
         public static readonly List<string> Entries = new List<string>();
 
+        static System.Func<string> clockText;
+
+        // 기록에 찍을 근무 시각을 읽는 곳. 씬 진입점이 깨어날 때 넣고 사라질 때 뺀다. 없으면 시각 자리를 비운다
+        public static void BindClock(System.Func<string> read) => clockText = read;
+        public static void UnbindClock(System.Func<string> read) { if (clockText == read) clockText = null; }
+
         public static void Log(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            string time = ProtoGame.I != null ? ProtoGame.I.Context.Clock.ClockText : "";
+            string time = clockText != null ? clockText() : "";
             Entries.Add($"{DayRecord.Day}일차 {time}  상담원 19번  {text}");
             if (Entries.Count > 400) Entries.RemoveAt(0);
             Changed?.Invoke();
@@ -21,6 +27,6 @@ namespace Game.Prototype
         public static event System.Action Changed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Entries.Clear(); Changed = null; }
+        static void Reset() { Entries.Clear(); Changed = null; clockText = null; }
     }
 }

@@ -18,7 +18,6 @@ namespace Game.Prototype
             // 다른 앱이 계약으로 받아 쓰는 앱은 먼저 만든다. 등록 순서는 아래 목록 그대로다
             var evidence = new EvidenceApp(c.Risk, c.Unlocks);
             var mail = new MailApp(c.Db, c.BossVoice, c.Notifier, c.Risk);
-            c.Evidence = evidence;
             c.Mail = mail;
             var apps = new List<ProtoApp>
             {

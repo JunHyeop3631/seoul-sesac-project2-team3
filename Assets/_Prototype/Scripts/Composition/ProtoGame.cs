@@ -48,7 +48,12 @@ namespace Game.Prototype
             Context = context;
             this.clock = clock;
             this.coworkers = coworkers;
+            Watch.BindClock(ClockText);
         }
+
+        string ClockText() => Context.Clock.ClockText;
+
+        void OnDestroy() => Watch.UnbindClock(ClockText);
 
         void Update()
         {

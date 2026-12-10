@@ -9,7 +9,6 @@ namespace Game.Prototype
         public ProtoDatabase Db;
         public IWorkClock Clock;
         public IScoreboard Scores;
-        public ICoworkerSim Coworkers;
         public IClueBook Clues;
         public ITransferDesk Transfers;
         public IMuleAccount Mule;
@@ -35,7 +34,6 @@ namespace Game.Prototype
 
         // 멈춤, 설정 반영, 씬 재로드, 동료 자리
         public IGamePause Pause;
-        public IFrontEndState Front;
         public SettingsApplier Settings;
         public ISceneReloader Reloader;
         public ICoworkerSeats Seats;
@@ -51,7 +49,6 @@ namespace Game.Prototype
         public INotifier Notifier;
 
         // 다른 쪽이 계약으로 받아 쓰는 앱. 앱을 만들 때(AppCatalog) 채운다
-        public IEvidenceCollector Evidence;
         public IMailDrop Mail;
     }
 }

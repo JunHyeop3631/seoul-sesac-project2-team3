@@ -28,7 +28,6 @@ namespace Game.Prototype
                 Db = db,
                 Clock = clock,
                 Scores = scores,
-                Coworkers = coworkers,
                 Clues = new ClueBook(host.NoteText),
                 Transfers = new TransferDesk(),
                 Plan = plan,
@@ -65,7 +64,6 @@ namespace Game.Prototype
 
             // 붙인 것들과 씬 객체를 서로 이어 준다
             context.Endings = endings;
-            context.Front = front;
             context.Risk = new RiskMeter(boss, endings);
             context.DayClose = dayCycle;
             context.Mule = mule;
