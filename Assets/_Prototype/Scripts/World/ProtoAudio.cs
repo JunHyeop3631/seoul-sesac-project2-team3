@@ -6,14 +6,6 @@ using Random = UnityEngine.Random;
 
 namespace Game.Prototype
 {
-    // 어디서든 효과음을 부르는 짧은 입구
-    public static class ProtoSfx
-    {
-        public static void Click() => Play("click", 0.5f);
-        public static void Play(string key, float volume = 1f) { if (ProtoAudio.I != null) ProtoAudio.I.Play(key, volume); }
-        public static void PlayAt(string key, Vector3 pos, float volume = 1f) { if (ProtoAudio.I != null) ProtoAudio.I.PlayAt(key, pos, volume); }
-    }
-
     // 사운드 연결. 클립은 씬 빌더가 Audio 폴더를 훑어 이름(키)과 함께 넣어 둔다.
     // 키 규칙: 파일 이름에서 확장자를 뺀 것. 'type_01', 'type_02' 처럼 번호가 붙으면 'type' 으로 불러 무작위로 고른다.
     public class ProtoAudio : MonoBehaviour

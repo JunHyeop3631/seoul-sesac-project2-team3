@@ -6,8 +6,6 @@ using UnityEngine;
 
 namespace Game.Prototype.Voice
 {
-    public enum VoiceMode { Mock, A }
-
     // API 키와 AI 설정.
     // 키는 레포 밖 %USERPROFILE%\.config\sogang2\keys.env 에서만 읽는다. 레포나 빌드에 절대 넣지 않는다.
     // 모델, 목소리, 인물 시트는 Resources/Proto/ai_config.json.
