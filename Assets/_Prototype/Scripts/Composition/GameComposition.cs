@@ -48,7 +48,8 @@ namespace Game.Prototype
             host.Bind(context, clock, coworkers);
 
             var go = host.gameObject;
-            context.DayClose = Attach<DayCycle>(go);
+            var dayCycle = Attach<DayCycle>(go);
+            context.DayClose = dayCycle;
             // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다
             context.Mule = Attach<MuleAccount>(go);
             context.Blackout = Attach<EventDirector>(go);
@@ -58,6 +59,10 @@ namespace Game.Prototype
             kidnap.Init(calls, context.Transfers);
             context.Kidnap = kidnap;
             Attach<FrontEnd>(go);
+
+            var gameOver = new GameOverScreen(scores, calls);
+            dayCycle.Init(clock, scores, calls, context.Mule, boss, context.Risk, desktop, context.Reloader, context.Seats,
+                new CullScene(dayCycle, scores, boss, context.Seats, calls, gameOver), gameOver, new DevKeys(clock, context.Risk, context.Reloader));
 
             if (calls != null) CallAssembly.Compose(calls, context);
             if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan);

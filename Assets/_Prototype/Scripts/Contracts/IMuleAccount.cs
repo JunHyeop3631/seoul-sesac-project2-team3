@@ -13,5 +13,7 @@ namespace Game.Prototype
         event Action Changed;
         void Deposit(string from, string victimId, long amount, float reportChance, string aftermath);
         bool Move(MuleEntry e);
+        // 퇴근: 옮기지 않은 돈은 밤사이 지급정지로 묶인다. 묶인 금액을 돌려준다
+        long FreezeLeftovers();
     }
 }
