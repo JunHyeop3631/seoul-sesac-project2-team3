@@ -21,6 +21,7 @@ namespace Game.Prototype
         public IRoster Roster;
         public IUnlocks Unlocks;
         public IRiskMeter Risk;
+        public IBlackoutState Blackout;
 
         // 통화
         public ICallLine Calls;

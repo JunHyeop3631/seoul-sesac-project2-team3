@@ -14,7 +14,7 @@ namespace Game.Prototype
     // - 동료 탈주: 동료 하나가 사라지고 다음 날 할당량이 오름
     // - TV 대형 성공: 실장님이 "다들 봤지?" 하며 할당량을 올림
     // - 바깥 메일, 위험도 80 경고
-    public class EventDirector : MonoBehaviour
+    public class EventDirector : MonoBehaviour, IBlackoutState
     {
         public static EventDirector I { get; private set; }
 

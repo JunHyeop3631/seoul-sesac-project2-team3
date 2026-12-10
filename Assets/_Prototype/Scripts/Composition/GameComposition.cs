@@ -45,13 +45,15 @@ namespace Game.Prototype
             context.DayClose = Attach<DayCycle>(go);
             // 서브 기획 시스템은 씬을 고치지 않고 여기서 붙인다
             context.Mule = Attach<MuleAccount>(go);
-            Attach<EventDirector>(go);
+            context.Blackout = Attach<EventDirector>(go);
             Attach<Endings>(go);
             Attach<CallLogWriter>(go);
             context.Kidnap = Attach<KidnapTimer>(go);
             Attach<FrontEnd>(go);
 
-            if (calls != null) calls.Module = new MockDialogue(context.Clues, plan);
+            if (calls != null)
+                calls.Init(db, scores, context.Clues, context.Transfers, plan, plan, context.Risk,
+                    new DialGate(clock, context.Blackout, context.Risk), new MockDialogue(context.Clues, plan));
             if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan);
         }
 
