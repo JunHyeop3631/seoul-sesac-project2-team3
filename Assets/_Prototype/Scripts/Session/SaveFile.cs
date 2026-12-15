@@ -26,6 +26,7 @@ namespace Game.Prototype
         // 근무 종료 창이 뜰 때 부른다. 저장되는 날짜는 '다음 날 아침'이다(이어하기는 다음 날 출근부터).
         public static void Save(int nextDay, long totalAfter)
         {
+            if (DevKeys.SandboxActive) return;
             try
             {
                 var s = new Snapshot
@@ -73,6 +74,7 @@ namespace Game.Prototype
 
         public static void DeleteSave()
         {
+            if (DevKeys.SandboxActive) return;
             try { if (HasSave) File.Delete(SavePath); } catch { }
         }
 

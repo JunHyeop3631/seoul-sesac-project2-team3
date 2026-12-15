@@ -43,8 +43,11 @@ namespace Game.Prototype
         IMonitorSwap monitorSwap;
 
         // 조립 지점이 Awake 전에 부른다
-        public void Bind(IAppSource appSource, IWorkClock workClock, IUnlocks unlocks, IMonitorSwap monitorSwap)
+        System.Action openDevMenu;
+
+        public void Bind(IAppSource appSource, IWorkClock workClock, IUnlocks unlocks, IMonitorSwap monitorSwap, System.Action openDevMenu = null)
         {
+            this.openDevMenu = openDevMenu;
             this.monitorSwap = monitorSwap;
             this.unlocks = unlocks;
             this.appSource = appSource;
@@ -98,7 +101,7 @@ namespace Game.Prototype
             RegisterApps();
             cursor = new DesktopCursor(Root);
             taskbar = new Taskbar(Root, apps, () => startMenu.Toggle(), OnTaskClicked, id => Open(id));
-            startMenu = new StartMenu(Root, apps, id => Open(id), taskbar.SetStartPressed, cursor);
+            startMenu = new StartMenu(Root, apps, id => Open(id), taskbar.SetStartPressed, cursor, openDevMenu);
             balloon = new BalloonTip(Root, id => Open(id), cursor);
             icons = new DesktopIcons(desktopArea, apps, id => Open(id), CloseStartMenu);
 

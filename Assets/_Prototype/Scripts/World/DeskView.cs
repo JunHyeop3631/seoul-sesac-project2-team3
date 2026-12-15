@@ -95,7 +95,7 @@ namespace Game.Prototype
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && !Win98Desktop.Typing && !Blocked)
+            if (kb != null && !Win98Desktop.Typing && !Blocked && !DevMenu.Visible)
             {
                 bool w = kb.wKey.wasPressedThisFrame, s = kb.sKey.wasPressedThisFrame;
                 if (w && pose != Pose.Monitor) Change(Pose.Monitor);

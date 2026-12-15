@@ -18,7 +18,7 @@ namespace Game.Prototype
 
         bool BlockingNow => title.Open || opening.Running;
         bool IFrontEndState.Blocking => BlockingNow;
-        bool IFrontEndState.OverlayPointer => title.Open || pauseMenu.Paused || settings.IsOpen;
+        bool IFrontEndState.OverlayPointer => title.Open || pauseMenu.Paused || settings.IsOpen || DevMenu.Visible;
 
         IWorkClock clock;
         IEndingTrigger endings;
@@ -64,7 +64,7 @@ namespace Game.Prototype
         {
             title.Tick();
             var kb = Keyboard.current;
-            if (kb == null || !canvas.Built) return;
+            if (kb == null || !canvas.Built || DevMenu.Visible) return;
             if (title.Open) title.Keys(kb);
             if (kb.escapeKey.wasPressedThisFrame)
             {

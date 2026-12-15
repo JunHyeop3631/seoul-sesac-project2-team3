@@ -14,15 +14,17 @@ namespace Game.Prototype
         readonly Action<string> open;
         readonly Action<bool> startPressed;   // 시작 버튼의 눌린 모양
         readonly DesktopCursor cursor;
+        readonly Action openDevMenu;
         RectTransform startMenu;
 
-        public StartMenu(RectTransform root, List<ProtoApp> apps, Action<string> open, Action<bool> startPressed, DesktopCursor cursor)
+        public StartMenu(RectTransform root, List<ProtoApp> apps, Action<string> open, Action<bool> startPressed, DesktopCursor cursor, Action openDevMenu)
         {
             this.root = root;
             this.apps = apps;
             this.open = open;
             this.startPressed = startPressed;
             this.cursor = cursor;
+            this.openDevMenu = openDevMenu;
         }
 
         public void Build()
@@ -32,7 +34,9 @@ namespace Game.Prototype
             startMenu.anchorMin = startMenu.anchorMax = Vector2.zero;
             startMenu.pivot = Vector2.zero;
             float itemH = 22f;
-            float h = apps.FindAll(x => x.Listed && x.Unlocked).Count * itemH + 8;
+            int items = apps.FindAll(x => x.Listed && x.Unlocked).Count;
+            if (openDevMenu != null) items++;
+            float h = items * itemH + 8;
             startMenu.sizeDelta = new Vector2(176, h);
             startMenu.anchoredPosition = new Vector2(2, Win98Desktop.TaskbarHeight - 2);
 
@@ -50,6 +54,12 @@ namespace Game.Prototype
             btr.anchoredPosition = new Vector2(0, 6);
 
             float y = 4;
+            if (openDevMenu != null)
+            {
+                var dev = Win98.Button(startMenu, "개발자 메뉴 [F8]", () => { Close(); openDevMenu(); });
+                ((RectTransform)dev.transform).TL(26, y, 146, itemH - 2);
+                y += itemH;
+            }
             foreach (var a in apps)
             {
                 if (!a.Listed || !a.Unlocked) continue;

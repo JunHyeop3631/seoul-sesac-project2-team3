@@ -32,6 +32,11 @@ namespace Game.Prototype
             if (!DayOver) Minutes = Mathf.Max(Minutes, minutes);
         }
 
+        internal void SetDebugTime(float minutes)
+        {
+            if (!DayOver) Minutes = Mathf.Clamp(minutes, 0f, endMinutes);
+        }
+
         // 한 프레임만큼 간다. 시계가 계속 가고 있으면 true
         public bool Tick(float deltaTime)
         {

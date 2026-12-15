@@ -33,6 +33,12 @@ namespace Game.Prototype
 
         public void RaiseQuota(long add) { QuotaRaised += add; Changed?.Invoke(); }
 
+        internal void SetDebugScore(long amount)
+        {
+            Player.amount = amount;
+            Changed?.Invoke();
+        }
+
         public void AddSuccess(Agent a, long amount)
         {
             a.amount += amount;

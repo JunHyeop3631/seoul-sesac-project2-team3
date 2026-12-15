@@ -21,8 +21,13 @@ namespace Game.Prototype
         public void AddRisk(float amount, string reason)
         {
             if (Day < 2 && amount > 0f) amount *= 0.5f;   // 첫날은 시연용이라 덜 오른다
+            SetRisk(DayRecord.Risk + amount, reason);
+        }
+
+        internal void SetRisk(float value, string reason)
+        {
             float before = DayRecord.Risk;
-            DayRecord.Risk = Mathf.Clamp(DayRecord.Risk + amount, 0f, 100f);
+            DayRecord.Risk = Mathf.Clamp(value, 0f, 100f);
             if (Mathf.Approximately(before, DayRecord.Risk)) return;
             Debug.Log($"[Proto] 위험도 {before:0} -> {DayRecord.Risk:0} ({reason})");
             RiskChanged?.Invoke(DayRecord.Risk, reason);

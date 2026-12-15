@@ -44,8 +44,15 @@ namespace Game.Prototype
             if (coming) return;
             patrolTimer -= Time.deltaTime;
             if (patrolTimer > 0f) return;
+            TryStart();
+        }
+
+        internal bool TryStart()
+        {
+            if (coming || blackout.Blackout) return false;
             patrolTimer = Random.Range(PatrolEvery.x, PatrolEvery.y);
             runner.StartCoroutine(PatrolRoutine());
+            return true;
         }
 
         IEnumerator PatrolRoutine()

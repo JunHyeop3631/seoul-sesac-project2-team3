@@ -39,7 +39,15 @@ namespace Game.Prototype
 
         public override void Tick()
         {
-            if (blackoutAt > 0f && clock.Minutes >= blackoutAt) { blackoutAt = -1f; runner.StartCoroutine(BlackoutRoutine()); }
+            if (blackoutAt > 0f && clock.Minutes >= blackoutAt) TryStart();
+        }
+
+        internal bool TryStart()
+        {
+            if (Blackout) return false;
+            blackoutAt = -1f;
+            runner.StartCoroutine(BlackoutRoutine());
+            return true;
         }
 
         public override void End() => RestoreLights();

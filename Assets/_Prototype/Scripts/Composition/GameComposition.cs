@@ -64,13 +64,16 @@ namespace Game.Prototype
 
             // 붙인 것들과 씬 객체를 서로 이어 준다
             context.Endings = endings;
-            context.Risk = new RiskMeter(boss, endings);
+            var risk = new RiskMeter(boss, endings);
+            context.Risk = risk;
             context.DayClose = dayCycle;
             context.Mule = mule;
             context.Kidnap = kidnap;
             if (boss != null) boss.Bind(db, scores, context.Clues, clock, plan, calls, desktop, desktop, endings, view);
             mule.Init(context.Risk, scores, clock, plan, desktop);
-            EventAssembly.Compose(director, context);
+            var devMenu = Attach<DevMenu>(go);
+            devMenu.Init(context, clock, scores, risk);
+            EventAssembly.Compose(director, context, devMenu);
             // 엔딩을 더할 때 고치는 곳은 이 목록이다
             endings.Init(clock, coworkers, calls, pause, scores, db, context.Reloader, new EndingScreen(),
                 new IEndingIntro[] { new ArrestIntro(scores, tv, view), new DisposalIntro(view), new EscapeIntro(), new WhistleIntro(), new LoyalIntro() });
@@ -81,7 +84,7 @@ namespace Game.Prototype
                 new CullScene(dayCycle, scores, boss, context.Seats, calls, gameOver, view), gameOver, new DevKeys(clock, context.Risk, context.Reloader));
 
             if (calls != null) CallAssembly.Compose(calls, context);
-            if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan, new MonitorSwap(monitor, view));
+            if (desktop != null) desktop.Bind(new AppCatalog(context), clock, plan, new MonitorSwap(monitor, view), devMenu.TryOpen);
 
             // 3D 씬의 객체들
             if (view != null) view.Bind(monitor, calls, front, endings);
