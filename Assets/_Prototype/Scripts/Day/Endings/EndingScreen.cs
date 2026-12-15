@@ -43,7 +43,18 @@ namespace Game.Prototype
             panel = p.transform;
         }
 
-        public IEnumerator Line(string s, float size, Color c, float hold, bool wrap = false)
+        internal AudioSource AddAudioSource(string name, float volume)
+        {
+            var go = new GameObject(name, typeof(AudioSource));
+            go.transform.SetParent(group.transform, false);
+            var source = go.GetComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.ignoreListenerVolume = true;   // 장면 암전의 배경음 감소와 별도로 마스터 음량을 적용한다.
+            source.volume = ProtoSettings.Master * volume;
+            return source;
+        }
+
+        internal TextMeshProUGUI ShowLine(string s, float size, Color c)
         {
             var o = new GameObject("Line", typeof(RectTransform));
             o.transform.SetParent(panel, false);
@@ -55,9 +66,15 @@ namespace Game.Prototype
             t.alignment = TextAlignmentOptions.Center;
             t.textWrappingMode = TextWrappingModes.Normal;
             t.lineSpacing = 12;
-            t.alpha = 0f;
             var le = o.AddComponent<LayoutElement>();
             le.preferredWidth = 1200;
+            return t;
+        }
+
+        public IEnumerator Line(string s, float size, Color c, float hold, bool wrap = false)
+        {
+            var t = ShowLine(s, size, c);
+            t.alpha = 0f;
             float a = 0f;
             while (a < 0.8f) { a += Time.unscaledDeltaTime; t.alpha = a / 0.8f; yield return null; }
             t.alpha = 1f;

@@ -6,15 +6,19 @@ namespace Game.Prototype
     // 검거 엔딩(위험도 100): TV 속보가 뜨고 시선이 TV로 가며, 문 소리와 발소리가 난다.
     public class ArrestIntro : IEndingIntro
     {
+        const float SoundVolume = 0.562f;   // -5 dB
+
         readonly IScoreboard scores;
         readonly ITvBoard tv;
         readonly IDeskCamera view;
+        readonly IAmbience audio;
 
-        public ArrestIntro(IScoreboard scores, ITvBoard tv, IDeskCamera view)
+        public ArrestIntro(IScoreboard scores, ITvBoard tv, IDeskCamera view, IAmbience audio)
         {
             this.scores = scores;
             this.tv = tv;
             this.view = view;
+            this.audio = audio;
         }
 
         public string Id => EndingId.Arrest;
@@ -24,10 +28,13 @@ namespace Game.Prototype
         {
             tv?.Breaking($"[속보] 보이스피싱 콜센터 급습... 상담원 '{scores.Player.name}' 등 현장 검거");
             view?.LookAtTv();
-            ProtoSfx.Play("door_heavy", 1f);
+            var door = Resources.Load<AudioClip>("Proto/Audio/arrest_door");
+            var footsteps = Resources.Load<AudioClip>("Proto/Audio/arrest_footstep");
+            audio?.DuckAmbient(0.12f);
+            audio?.PlayClip(door, SoundVolume);
             yield return new WaitForSeconds(1.2f);
-            for (int i = 0; i < 3; i++) { ProtoSfx.Play("footsteps_hard_floor", 0.9f); yield return new WaitForSeconds(0.7f); }
-            yield return new WaitForSeconds(2.5f);
+            audio?.PlayClip(footsteps, SoundVolume);
+            yield return new WaitForSeconds(4.0f);
         }
     }
 }

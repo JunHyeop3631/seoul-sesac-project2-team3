@@ -59,3 +59,4 @@ Common processing (ffmpeg + numpy, all linear operations):
 | File | Source page | Direct download | Author | License | Processing |
 |---|---|---|---|---|---|
 | gunshot.ogg (1.0 s, mono, 44.1k) | https://freesound.org/people/acidsnowflake/sounds/402789/ ("Small pistol gunshot indoors") - real 9mm pistol shot recorded in a small room | https://cdn.freesound.org/previews/402/402789_7111288-hq.ogg | acidsnowflake | CC0 1.0 | cut 1.25-2.25 s (shot + room tail), stereo summed to mono, 3 ms fade in / 200 ms fade out, norm peak -1. Played by DayCycle at the first-day cull |
+| escape_breath.wav (7.2 s, mono, 44.1 kHz) | https://freesound.org/people/SPAudiobooks/sounds/843335/ ("Breathe Running") | https://cdn.freesound.org/previews/843/843335_16019975-hq.mp3 | SPAudiobooks | CC0 1.0 | Cut 2.9–10.1 s of the recorded panting, mixed to mono, reduced low rumble and softened peaks. Escape ending fades the clip under the phone-call caption. |

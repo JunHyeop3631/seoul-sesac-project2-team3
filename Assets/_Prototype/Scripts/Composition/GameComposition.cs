@@ -76,7 +76,7 @@ namespace Game.Prototype
             EventAssembly.Compose(director, context, devMenu);
             // 엔딩을 더할 때 고치는 곳은 이 목록이다
             endings.Init(clock, coworkers, calls, pause, scores, db, context.Reloader, new EndingScreen(),
-                new IEndingIntro[] { new ArrestIntro(scores, tv, view), new DisposalIntro(view), new EscapeIntro(), new WhistleIntro(), new LoyalIntro() });
+                new IEndingIntro[] { new ArrestIntro(scores, tv, view, context.Ambience), new DisposalIntro(view), new EscapeIntro(), new WhistleIntro(), new LoyalIntro() });
             callLog.Init(calls, calls, clock);
             kidnap.Init(calls, context.Transfers);
             var gameOver = new GameOverScreen(scores, calls);

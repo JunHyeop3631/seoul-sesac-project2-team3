@@ -61,8 +61,16 @@ namespace Game.Prototype
             coworkers.Active = false;
 
             var text = Find(id);
-            yield return screen.Line(text.title, 40, new Color(0.85f, 0.85f, 0.85f), 1.2f);
-            foreach (var l in text.lines) yield return screen.Line(l, 22, new Color(0.7f, 0.7f, 0.7f), 2.6f);
+            if (intro is EscapeIntro escape)
+                yield return escape.PlayEnding(screen, text);
+            else
+            {
+                yield return screen.Line(text.title, 40, new Color(0.85f, 0.85f, 0.85f), 1.2f);
+                if (intro is DisposalIntro disposal)
+                    yield return disposal.PlayBody(screen, text.lines);
+                else
+                    foreach (var l in text.lines) yield return screen.Line(l, 22, new Color(0.7f, 0.7f, 0.7f), 2.6f);
+            }
             yield return screen.Wait(2f);
             screen.Clear();
 
