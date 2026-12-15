@@ -6,7 +6,7 @@ namespace Game.Prototype
 {
     // 타이틀, 오프닝, 일시정지, 설정(서브 12장).
     // - 타이틀: 불 꺼진 사무실에서 모니터만 빛나는 장면(픽셀 카메라) + 픽셀 글꼴 메뉴(새로 시작, 이어하기, 설정, 게임 종료)
-    // - 오프닝: 첫 출근 아침. 검은 화면 자막 뒤 형광등이 켜진다
+    // - 오프닝: 타격음 뒤 눈을 뜨고 사무실에서 근무 지시를 듣는다
     // - 일시정지: Esc. 근무 시계가 멈추고 통화 중이면 상대가 잠깐 기다린다
     // - 저장은 하루가 끝날 때만(DayCycle). 근무 중에는 저장하지 않는다
     // 여기에는 부팅 순서, Esc 처리, 화면이 가려져 있는지, 자동 캡처용 창구만 있다. 화면 하나하나는 TitleMenu, OpeningSequence, PauseMenu, SettingsPanel 이다.
@@ -18,7 +18,7 @@ namespace Game.Prototype
 
         bool BlockingNow => title.Open || opening.Running;
         bool IFrontEndState.Blocking => BlockingNow;
-        bool IFrontEndState.OverlayPointer => title.Open || pauseMenu.Paused || settings.IsOpen || DevMenu.Visible;
+        bool IFrontEndState.OverlayPointer => BlockingNow || pauseMenu.Paused || settings.IsOpen || DevMenu.Visible;
 
         IWorkClock clock;
         IEndingTrigger endings;
