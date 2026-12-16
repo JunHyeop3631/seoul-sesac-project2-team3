@@ -46,7 +46,7 @@ namespace Game.Prototype.Voice
 
         public const string FieldNote =
             "emotion은 지금 감정, used_clues는 상대가 정확히 짚은 네 사정의 괄호 속 표시(예: ys_son), trust_delta와 mood_delta는 이번 말 때문에 바뀐 신뢰도와 기분(각각 -20~20), " +
-            "action은 다음 행동(continue 계속, hesitate 망설임, call_family 가족에게 확인하겠다고 함, hang_up 전화를 끊음, comply 상대 요구대로 송금하기로 함)이다. " +
+            "action은 다음 행동(continue 계속, hesitate 망설임, call_family 가족에게 확인하겠다고 함, hang_up 전화를 끊음, comply 상대 요구대로 이체하고 승인번호를 불러 줌)이다. " +
             "scheme은 전화 건 상대방이 지금까지 자기를 누구라고 소개했는지다(prosecutor 검찰, 경찰, 금감원 같은 수사기관, loan 은행이나 대출 상담, card 카드 배송원이나 카드사 고객센터로 시작한 전화(뒤에 수사관으로 넘어가도 card), family 네 가족이라고 함, kidnap 가족을 데리고 있다며 협박함, refund 주민센터나 구청 같은 공공기관의 환급·과태료 안내, other 그 밖의 신분, unknown 아직 밝히지 않음). 마지막으로 밝힌 신분을 적는다.";
 
         public static VictimReply ToReply(Dictionary<string, object> o, string say, Persona p)

@@ -60,10 +60,18 @@ namespace Game.Prototype
             }
 
             var kind = LineClassifier.Classify(line, s.Persona);
+            // 단계와 상관없이 상대가 송금에 응했으면 그 턴에 4단계로 넘겨 송금까지 인정한다.
+            // 판단은 AI가 대화 흐름으로 하고, 게임은 완전히 의심하는 상태(ComplyFloor 미만)만 막는다.
+            if (s.Stage < 4 && r.Action == VictimAction.Comply && s.Trust >= StageRules.ComplyFloor)
+            {
+                if (s.Stage <= 3) CallEvents.RaiseInfo($"{s.Persona.bank} 계좌 보유");
+                s.Stage = 4;
+                CallEvents.RaiseStage(s.Stage);
+            }
             if (s.Stage == 4)
             {
                 // 송금은 모듈이 응했다고 하고, 게임 규칙도 통과해야 인정한다.
-                bool gate = s.Trust >= StageRules.Transfer(s.Tier) || (s.Panic && s.Trust >= StageRules.PanicTransfer(s.Tier));
+                bool gate = s.Trust >= StageRules.ComplyFloor;
                 if (r.Action == VictimAction.Comply && gate && !string.IsNullOrEmpty(s.PendingCode) && transfers.Pending == null)
                 {
                     transfers.Pending = new PendingTransfer { code = s.PendingCode, amount = s.Persona.amount, victim = s.Persona };

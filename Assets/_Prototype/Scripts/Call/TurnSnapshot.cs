@@ -25,10 +25,10 @@ namespace Game.Prototype
             return c;
         }
 
-        // 송금 유도 단계면 승인번호를 미리 만들어 둔다. 송금에 응하면 상대가 이 번호를 불러 준다
+        // 통화 처음부터 승인번호를 미리 만들어 둔다. 송금에 응하면 상대가 이 번호를 불러 준다
         public static void EnsureCode(CallState s)
         {
-            if (s.Stage == 4 && string.IsNullOrEmpty(s.PendingCode))
+            if (string.IsNullOrEmpty(s.PendingCode))
                 s.PendingCode = Random.Range(1000, 10000).ToString();
         }
     }

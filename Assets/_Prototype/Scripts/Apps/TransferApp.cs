@@ -59,10 +59,24 @@ namespace Game.Prototype
             result.rectTransform.Fill(0, 138, 0, 0);
 
             CallEvents.TransferPromised += OnPromised;
+            CallEvents.HungUp += OnHungUp;
             Refresh();
         }
 
-        public override void Dispose() => CallEvents.TransferPromised -= OnPromised;
+        public override void Dispose()
+        {
+            CallEvents.TransferPromised -= OnPromised;
+            CallEvents.HungUp -= OnHungUp;
+        }
+
+        // 통화가 끝나면 입금 대기와 입력 칸을 비운다. 방금 입금 확인한 결과 문구는 남긴다
+        void OnHungUp(string reason)
+        {
+            code.text = "";
+            if (result.color != Win98.Hex(0x006400)) result.text = "";
+            fails = 0;
+            Refresh();
+        }
 
         void OnPromised(string c, long amount)
         {

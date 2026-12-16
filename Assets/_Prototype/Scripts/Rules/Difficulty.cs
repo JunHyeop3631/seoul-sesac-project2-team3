@@ -7,10 +7,10 @@ namespace Game.Prototype
         public static readonly string[] Names = { "쉬움", "보통", "어려움" };
         public const int Current = Normal;
 
-        static readonly float[] StartBonus = { 20f, 10f, 0f };   // 시작 신뢰도 보너스
-        static readonly float[] GainMul = { 1.8f, 1.35f, 1f };   // 오르는 폭 배수
-        static readonly float[] LossMul = { 0.5f, 0.75f, 1f };   // 깎이는 폭 배수
-        static readonly float[] GateMul = { 0.65f, 0.82f, 1f };  // 단계 문턱 배수
+        static readonly float[] StartBonus = { 20f, 12f, 0f };   // 시작 신뢰도 보너스
+        static readonly float[] GainMul = { 1.8f, 1.45f, 1f };   // 오르는 폭 배수
+        static readonly float[] LossMul = { 0.5f, 0.7f, 1f };   // 깎이는 폭 배수
+        static readonly float[] GateMul = { 0.65f, 0.78f, 1f };  // 단계 문턱 배수
         static readonly float[] GainCapExtra = { 5f, 0f, 0f };   // 한 턴 상한(기본 20) 위로 오르는 쪽만 더 허용하는 폭. 쉬움만 조금 더(메인 6-4)
 
         static int T(int tier) => tier < 0 ? 0 : tier > 2 ? 2 : tier;
