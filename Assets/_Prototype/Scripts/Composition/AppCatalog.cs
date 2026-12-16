@@ -32,7 +32,6 @@ namespace Game.Prototype
                 // 서브 기획 앱(날짜에 따라 열림, 서브 4장)
                 new AccountApp(c.Mule, c.Clock, evidence, c.Notifier),
                 new VoiceChangerApp(),
-                new StatsApp(c.Scores, c.Mule, c.Risk),
                 new ChatApp(c.Db, c.Mule, c.Notifier, c.Risk),
                 new SmsApp(c.Db, c.Notifier, c.Roster, c.Risk),
                 new DeepVoiceApp(c.Db),
@@ -40,7 +39,6 @@ namespace Game.Prototype
                 new TrashApp(c.Db, c.Notifier, c.Unlocks),
                 mail,
                 new NewsApp(c.Plan),
-                new MineApp(),
                 evidence,
                 new WatchLogApp(evidence, c.Notifier),
                 new DayEndApp(c.Scores, c.DayClose),

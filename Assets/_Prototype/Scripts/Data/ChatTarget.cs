@@ -21,5 +21,8 @@ namespace Game.Prototype
         public string[] cold;        // 신뢰가 낮을 때 반응
         public string paid;          // 송금했을 때 마지막 말
         public string aftermath;
+        public string goal;          // 대화방을 열면 맨 위에 보이는 목표(누구에게 무엇을)
+        public string sheet;         // AI 답장용 상대 인물 설명. 가족 사칭이면 personaId 의 인물 시트 뒤에 붙는다
+        public string situation;     // AI 답장용 상황(어디서 어떻게 대화하게 됐는지)
     }
 }

@@ -10,7 +10,8 @@ namespace Game.Prototype
             if (s == null) return;
             var p = s.Persona;
             if (string.IsNullOrEmpty(p.familyName)) { s.VoiceSlip = false; return; }
-            if (VoiceDisguise.DeepVoiceFor != p.id) { s.VoiceSlip = true; return; }
+            // 딥보이스를 쓰지 않으면 끊길 일도 없다. 목소리가 가족과 어울리는지는 VoiceFitRule 이 본다
+            if (VoiceDisguise.DeepVoiceFor != p.id) { s.VoiceSlip = false; return; }
             float chance = VoiceDisguise.DeepVoiceQuality == "high" ? 0.05f : VoiceDisguise.DeepVoiceQuality == "mid" ? 0.2f : 0.5f;
             s.VoiceSlip = Random.value < chance;
         }

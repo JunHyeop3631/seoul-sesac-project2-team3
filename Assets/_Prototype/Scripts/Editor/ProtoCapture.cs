@@ -274,8 +274,6 @@ namespace Game.Prototype.Editor
             };
             for (int i = 0; i < lines.Length; i++)
             {
-                // 상대가 통장을 찾으러 자리를 비운 동안은 기다린다(메인 6-4)
-                for (int k = 0; k < 120 && CallController.I.State != null && CallController.I.State.OnHold; k++) yield return 0.25f;
                 bool ok = CallController.I.Speak(lines[i]);
                 yield return 0.2f;
                 for (int k = 0; k < 40 && CallController.I.Busy; k++) yield return 0.2f;
@@ -379,6 +377,26 @@ namespace Game.Prototype.Editor
             ProtoGame.I.SkipTo(17 * 60 + 58);
             yield return WaitPhase(() => ProtoGame.I.DayOver, 60f);
             Shot("08a_dayover");
+            // 7-5b. 1일차 처분 연출: 총성과 섬광이 실제로 나는지
+            float cullWait = 0f;
+            while (GameObject.Find("Gunshot") == null && cullWait < 20f) { cullWait += 0.02f; yield return 0.02f; }
+            var gun = GameObject.Find("Gunshot");
+            if (gun != null)
+            {
+                var src = gun.GetComponent<AudioSource>();
+                float dist = DeskView.I != null ? Vector3.Distance(gun.transform.position, DeskView.I.transform.position) : -1f;
+                var muzzle = GameObject.Find("MuzzleFlash");
+                var white = GameObject.Find("Flash");
+                var img = white != null ? white.GetComponentInChildren<UnityEngine.UI.Image>() : null;
+                Log($"처분 총성: 재생={src.isPlaying}, 길이 {src.clip.length:0.00}초, 소리 크기 {src.volume:0.00}, 입체감 {src.spatialBlend:0.0}, 거리 {dist:0.0}m, 리스너 볼륨 {AudioListener.volume:0.00}");
+                Log($"처분 섬광: 총구 빛={(muzzle != null ? muzzle.GetComponent<Light>().intensity.ToString("0.0") : "없음")}, 화면 번쩍임 알파={(img != null ? img.color.a.ToString("0.00") : "없음")}");
+                Shot("08a2_cull_flash");
+                yield return 0.3f;
+                Log($"처분 0.3초 뒤: 총성 재생={(src != null && src.isPlaying)}, 리스너 볼륨 {AudioListener.volume:0.00}");
+                yield return 0.6f;
+                Shot("08a3_cull_after");
+            }
+            else Log("처분 총성: 20초 안에 나오지 않음");
             yield return WaitPhase(() => { var a = desk.Get<DayEndApp>(); return ProtoGame.I.Context.Endings.Running || (a != null && a.Window != null && a.Window.IsOpen); }, 40f);
             yield return 1.0f;
             Shot("08b_dayend");
@@ -443,7 +461,7 @@ namespace Game.Prototype.Editor
             view.Set(DeskView.Pose.Monitor, true);
             yield return 0.6f;
             Shot("10_desktop_day4");
-            string[] subApps = { "account", "stats", "voicechanger", "chat", "sms", "deepvoice", "docgen", "trash", "mail", "news", "watch", "mine", "script", "list" };
+            string[] subApps = { "account", "voicechanger", "chat", "sms", "deepvoice", "docgen", "trash", "mail", "news", "watch", "script", "list" };
             foreach (var id in subApps)
             {
                 var app = desk.Open(id);

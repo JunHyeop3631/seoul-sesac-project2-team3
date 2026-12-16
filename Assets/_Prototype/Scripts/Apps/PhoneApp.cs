@@ -129,7 +129,6 @@ namespace Game.Prototype
             CallEvents.TransferPromised += OnTransfer;
             CallEvents.InfoRevealed += OnInfo;
             CallEvents.SchemeChanged += OnScheme;
-            CallEvents.HoldChanged += OnHold;
             say.onValueChanged.AddListener(v => calls.PlayerComposing = !string.IsNullOrWhiteSpace(v));
         }
 
@@ -143,7 +142,6 @@ namespace Game.Prototype
             CallEvents.TransferPromised -= OnTransfer;
             CallEvents.InfoRevealed -= OnInfo;
             CallEvents.SchemeChanged -= OnScheme;
-            CallEvents.HoldChanged -= OnHold;
         }
 
         static void Gauge(Transform parent, string name, float y, Color c, out RectTransform fill, out TextMeshProUGUI value)
@@ -257,12 +255,6 @@ namespace Game.Prototype
             if (s >= 1 && s < StageRules.Names.Length) stage.text = $"{s}단계  {StageRules.Names[s]}";
         }
 
-        void OnHold(bool on)
-        {
-            say.interactable = !on && calls.Phase == CallPhase.InCall;
-            sayButton.interactable = say.interactable;
-        }
-
         void OnHungUp(string reason)
         {
             if (lastPersona != null && DayRecord.Day >= 2 && !DayRecord.Evidence.Contains("call_" + lastPersona.id))
@@ -351,8 +343,7 @@ namespace Game.Prototype
                 if (kidnap != null && kidnap.Running)
                     status.text += $"   <color=#B00000>남은 시간 {Mathf.CeilToInt(kidnap.Left)}초</color>";
                 var vs = voice.VoiceStatus;
-                if (cc.State != null && cc.State.OnHold) waiting.text = "상대가 자리를 비움";
-                else if (vs != null)
+                if (vs != null)
                 {
                     waiting.text = voice.LastLatency > 0f ? $"{vs}   응답 {voice.LastLatency:0.0}초" : vs;
                 }

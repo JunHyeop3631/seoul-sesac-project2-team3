@@ -62,7 +62,6 @@ namespace Game.Prototype
                 new Row { name = "입력 방식", value = () => ProtoSettings.VoiceInput ? "음성(마이크)" : "타이핑", less = () => { ProtoSettings.VoiceInput = !ProtoSettings.VoiceInput; applier.Apply(); }, more = () => { ProtoSettings.VoiceInput = !ProtoSettings.VoiceInput; applier.Apply(); } },
                 new Row { name = "마우스 감도", value = () => Pct(ProtoSettings.MouseSensitivity), less = () => { ProtoSettings.MouseSensitivity -= 0.1f; applier.ApplyLook(); }, more = () => { ProtoSettings.MouseSensitivity += 0.1f; applier.ApplyLook(); } },
                 new Row { name = "화면", value = () => ProtoSettings.Fullscreen ? "전체 화면" : "창 모드", less = () => ProtoSettings.Fullscreen = !ProtoSettings.Fullscreen, more = () => ProtoSettings.Fullscreen = !ProtoSettings.Fullscreen },
-                new Row { name = "근무 시간", value = () => ProtoSettings.LongClock ? "시연 (36분)" : "정식 (12분)", less = () => ProtoSettings.LongClock = !ProtoSettings.LongClock, more = () => ProtoSettings.LongClock = !ProtoSettings.LongClock },
             };
             settings = new GameObject("Settings", typeof(RectTransform));
             settings.transform.SetParent(canvas.Root, false);
@@ -86,8 +85,6 @@ namespace Game.Prototype
             }
             var mic = Win98.Button(body, "마이크 설정", () => { Close(); resume(); launcher?.Open("mic"); });
             mic.GetComponent<RectTransform>().TL(0, y + 8, 120, 28);
-            var note = Win98.Label(body, "근무 시간은 다음 날부터 적용", 12, Win98.Hex(0x606060));
-            note.rectTransform.TL(130, y + 14, 200, 20);
             var ok = Win98.Button(body, "확인", Close, 14, true);
             ok.GetComponent<RectTransform>().BottomBand(0, 28, 290, 0);
         }

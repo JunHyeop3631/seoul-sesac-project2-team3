@@ -36,6 +36,7 @@ namespace Game.Prototype
         public bool needsSms;          // 문자 링크를 누른 사람만 전화를 받음(주민센터 환급 사칭, 서브 2장)
         public string familyName;      // 가족 사칭에서 사칭할 자녀 이름
         public string familyCall;      // 그 자녀가 부모를 부르는 호칭(엄마, 아버지 등)
+        public string familyVoice;     // 그 자녀 목소리의 나이와 성별(young_male 등). 목소리 변조기 어울림 판정(VoiceFitRule)
         public string[] familyHabits;  // 자녀 말버릇·이모티콘(메신저 피싱 말투 흉내)
         public string aftermath;       // 엔딩 뒤 후일담(서브 6장). 신문 기사나 가족 SNS 글 한 토막
         public string snsPhone;        // 마실넷 프로필에 적힌 번호(명단 번호가 틀렸을 때 찾는 곳)

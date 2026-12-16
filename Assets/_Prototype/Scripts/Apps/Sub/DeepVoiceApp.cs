@@ -56,7 +56,7 @@ namespace Game.Prototype
         {
             if (string.IsNullOrEmpty(VoiceDisguise.DeepVoiceFor)) { status.text = "학습된 목소리 없음."; return; }
             var p = db.FindById(VoiceDisguise.DeepVoiceFor);
-            status.text = $"적용 중: {(p != null ? p.familyName ?? p.name : "?")} 목소리 (원본 품질 {QualityName(VoiceDisguise.DeepVoiceQuality)})\n<color=#808080>{p?.name} 님에게 걸 때만 효과가 있다.</color>";
+            status.text = $"적용 중: {(p != null ? p.familyName ?? p.name : "?")} 목소리 (원본 품질 {QualityName(VoiceDisguise.DeepVoiceQuality)})";
         }
 
         static string QualityName(string q) => q == "high" ? "좋음" : q == "mid" ? "보통" : "나쁨";

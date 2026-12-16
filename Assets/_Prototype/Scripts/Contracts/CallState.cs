@@ -13,8 +13,6 @@ namespace Game.Prototype
         public string LastPlayerLine;
         public string PendingCode;           // 게임이 미리 만들어 두는 승인번호. 송금에 응하면 피해자가 이 번호를 불러 줌
         public string Scheme;                // 플레이어 말에서 판정한 수법(prosecutor | loan). 아직 모르면 null
-        public bool Held;                    // 통화 대기(상대가 통장을 찾으러 감)를 이미 했는지
-        public bool OnHold;                  // 지금 대기 중인지
         public bool PlayerSpoke;             // 플레이어가 한 마디라도 했는지(첫마디 판정용)
 
         // ---- 서브 기획 수법 ----
@@ -25,6 +23,7 @@ namespace Game.Prototype
         public bool KidnapStarted;           // 납치·협박형 시간 제한이 시작됐는지
         public bool Stung;                   // 역함정 경찰에게 걸림
         public string LastRoleNote;          // 모델에게 넘길 역할 교대 메모
+        public string VoiceFitKey;           // 목소리 어울림을 마지막으로 판정한 신분과 목소리(VoiceFitRule)
         public bool VoiceSlip;               // 이번 턴 딥보이스가 어색하게 들렸는지(가족 사칭)
         public bool DocJustSent;             // 방금 공문을 보냄(이번 턴 메모)
         public readonly HashSet<string> UsedClues = new HashSet<string>();

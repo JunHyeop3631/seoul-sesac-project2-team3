@@ -12,7 +12,7 @@ namespace Game.Prototype
             var rules = new TurnRules(
                 new ITurnRule[] { new NewsBonusRule(c.Plan) },
                 new ISchemeHandler[] { new CardRelayScheme(c.Db), new FamilyScheme(), new KidnapScheme(c.Kidnap), new RefundScheme() },
-                new ITurnRule[] { new DecoyRule(), new BaiterRule(c.Risk) });
+                new ITurnRule[] { new VoiceFitRule(), new DecoyRule(), new BaiterRule(c.Risk) });
             var judge = new TurnJudge(c.Clues, c.Risk, c.Transfers, new SchemeTracker(c.Plan), rules);
             var snapshot = new TurnSnapshot(new TurnNotes(c.Plan, c.Kidnap));
             var pipelines = new VoicePipelineTable();

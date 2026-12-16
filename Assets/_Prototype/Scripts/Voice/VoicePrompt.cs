@@ -34,6 +34,10 @@ namespace Game.Prototype.Voice
             if (string.IsNullOrEmpty(sheet) && !string.IsNullOrEmpty(p.memo)) sb.Append(" ").Append(p.memo);
             if (p.baiter) sb.Append("\n\n[비밀] 너는 사실 사기 전화를 일부러 받아 주고 녹음해서 영상으로 올리는 사람이다. 속는 척 맞장구치며 시간을 끌지만 절대 돈을 보내지 않는다(action에 comply를 쓰지 않는다). 상대가 송금을 요구하면 은행 앱이 안 된다며 계속 미룬다.");
             if (p.decoy) sb.Append("\n\n[비밀] 너는 사실 피해자인 척 전화를 받은 경찰관이다. 상대가 돈을 보내라고 말하게 만드는 게 목표라 지나치게 잘 믿어 주고, 묻는 정보도 다 알려 준다. 정체는 절대 먼저 밝히지 않는다.");
+            sb.Append("\n\n[상대 목소리] 상대 목소리가 어떻게 들리는지는 메모의 [수화기 너머 목소리]에 적혀 있다. 적혀 있지 않으면 평범한 목소리다. " +
+                      "목소리가 상대가 밝힌 신분이나 네가 아는 가족과 어울리면 더 쉽게 믿고, 어울리지 않으면 왠지 미심쩍어한다. " +
+                      "이 느낌은 trust_delta와 말투에만 자연스럽게 묻어나게 하고, 목소리 얘기를 먼저 꺼내거나 따지지 않는다. " +
+                      "아들이라는데 할머니 목소리처럼 누가 들어도 이상할 때만 사람이 할 법하게 짧게 되묻는다.");
             if (p.clues != null && p.clues.Length > 0)
             {
                 sb.Append("\n\n[네 사정 가운데 상대가 알고 말할 수도 있는 것. 괄호 안은 판정용 표시]\n");
@@ -46,6 +50,8 @@ namespace Game.Prototype.Voice
         {
             var sb = new StringBuilder($"[현재 상태] 신뢰도 {c.Trust:0}, 기분 {c.Mood:0}.");
             sb.Append(Temper(c.Tier));
+            if (c.UsedClues.Count > 0)
+                sb.Append($" 상대가 이미 꺼낸 네 사정({string.Join(", ", c.UsedClues)})은 다시 들어도 새로 놀라지 않고 used_clues 에 넣지 않는다.");
             if (c.Stage >= 4 && c.Trust >= c.TransferGate)
                 sb.Append(" 지금은 상대를 충분히 믿고 있어서 돈을 옮기라는 요구를 따르는 쪽으로 마음이 기울어 있다.");
             if (c.Stage >= 4 && !string.IsNullOrEmpty(c.Code))

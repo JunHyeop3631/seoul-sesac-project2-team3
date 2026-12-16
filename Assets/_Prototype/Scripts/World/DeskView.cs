@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 namespace Game.Prototype
 {
     // 자리에 앉은 시점. 하루는 책상 전체가 보이는 시점에서 시작한다.
-    // W 확대(모니터 가까이), S 축소(책상 전체). Tab 은 천장 TV 를 보고 다시 누르면 모니터로 돌아온다.
+    // W 고개 들기, S 고개 내리기: 모니터, 책상, 천장 TV 순서. Tab 은 천장 TV 를 보고 다시 누르면 모니터로 돌아온다.
     // 글자를 치는 중에는 키를 무시한다.
     public class DeskView : MonoBehaviour, IDeskCamera
     {
@@ -97,9 +97,10 @@ namespace Game.Prototype
             var kb = Keyboard.current;
             if (kb != null && !Win98Desktop.Typing && !Blocked && !DevMenu.Visible)
             {
+                // W 는 고개를 들고 S 는 내린다: 모니터, 책상, 천장 TV 순서(메인 6-11). 끝에서는 더 가지 않는다
                 bool w = kb.wKey.wasPressedThisFrame, s = kb.sKey.wasPressedThisFrame;
-                if (w && pose != Pose.Monitor) Change(Pose.Monitor);
-                if (s && pose != Pose.Desk) Change(Pose.Desk);
+                if (w && pose != Pose.Tv) Change(pose + 1);
+                if (s && pose != Pose.Monitor) Change(pose - 1);
                 if (w || s) zoomLearned = true;
                 if (kb.tabKey.wasPressedThisFrame) Change(pose == Pose.Tv ? Pose.Monitor : Pose.Tv);
             }
@@ -148,7 +149,7 @@ namespace Game.Prototype
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0f);
             r.anchoredPosition = new Vector2(0f, 26f);
             r.sizeDelta = new Vector2(250f, 34f);
-            var t = Win98.Label(box.transform, "W / S   화면 확대 / 축소", 16, new Color(0.92f, 0.94f, 0.9f), false, TextAlignmentOptions.Center);
+            var t = Win98.Label(box.transform, "W / S   고개 들기 / 내리기", 16, new Color(0.92f, 0.94f, 0.9f), false, TextAlignmentOptions.Center);
             t.rectTransform.Fill();
             hint = box.gameObject.AddComponent<CanvasGroup>();
             hint.alpha = 0f;

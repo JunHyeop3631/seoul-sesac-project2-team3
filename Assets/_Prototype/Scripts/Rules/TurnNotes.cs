@@ -33,9 +33,9 @@ namespace Game.Prototype
                     sb.Append($" 지금 상대 목소리는 네 {p.familyName} 목소리와 거의 똑같이 들린다.");
                     if (s.VoiceSlip) sb.Append(" 그런데 이번 말은 목소리가 기계처럼 뚝뚝 끊기고 어색하게 들렸다. 의심이 든다.");
                 }
-                else if (s.Scheme == SchemeRules.Family)
-                    sb.Append($" 상대가 가족이라는데 목소리가 네 {p.familyName} 목소리가 아니다. 의심한다.");
             }
+            if (VoiceDisguise.DeepVoiceFor != p.id && VoiceDisguise.HeardAs != null)
+                sb.Append($" [수화기 너머 목소리] {VoiceDisguise.HeardAs} 목소리로 들린다.");
             if (s.DocJustSent) sb.Append(" 방금 상대가 네 휴대폰으로 사건 공문 사진을 보냈다. 사건 번호와 직인이 찍혀 있다.");
             if (!string.IsNullOrEmpty(s.LastRoleNote)) { sb.Append(' ').Append(s.LastRoleNote); s.LastRoleNote = null; }
             if (s.KidnapStarted && kidnap != null && kidnap.Running)

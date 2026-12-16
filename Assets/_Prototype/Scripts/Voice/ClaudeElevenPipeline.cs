@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -36,62 +35,7 @@ namespace Game.Prototype.Voice
                 await Tts(greetingText, (b, n) => ms.Write(b, 0, n));
                 return ms.ToArray();
             });
-            PrepareFillers();
             return Task.CompletedTask;
-        }
-
-        // ---- 반응음: 목소리마다 한 번만 만들어 두고 통화가 바뀌어도 다시 쓴다
-        static readonly Dictionary<string, Task<byte[]>> fillerCache = new Dictionary<string, Task<byte[]>>();
-        string[] fillers;
-        int lastFiller = -1;
-        static readonly Random rng = new Random();
-
-        bool FillersOn => AiSettings.Bool("fillerOn", true);
-
-        string FillerKey(string text) =>
-            $"{Voice}|{AiSettings.Str("elevenModel", "eleven_flash_v2_5")}|{AiSettings.Num("ttsSpeed", 1.12f)}|{text}";
-
-        void PrepareFillers()
-        {
-            fillers = Filler.List();
-            if (!FillersOn || string.IsNullOrEmpty(Voice)) return;
-            lock (fillerCache)
-            {
-                foreach (var f in fillers)
-                {
-                    var key = FillerKey(f);
-                    if (fillerCache.TryGetValue(key, out var t) && !t.IsFaulted && !t.IsCanceled) continue;
-                    var text = f;
-                    fillerCache[key] = Task.Run(async () =>
-                    {
-                        var ms = new System.IO.MemoryStream();
-                        await Tts(text, (b, n) => ms.Write(b, 0, n), CancellationToken.None);
-                        return ms.ToArray();
-                    });
-                }
-            }
-        }
-
-        // 다 만들어진 반응음 가운데 하나를 고른다. 바로 앞 턴과 같은 소리는 피한다.
-        bool PickFiller(out string text, out byte[] pcm)
-        {
-            text = null; pcm = null;
-            if (fillers == null || fillers.Length == 0) return false;
-            var ready = new List<int>();
-            lock (fillerCache)
-            {
-                for (int i = 0; i < fillers.Length; i++)
-                    if (fillerCache.TryGetValue(FillerKey(fillers[i]), out var t) && t.Status == TaskStatus.RanToCompletion && t.Result.Length > 1)
-                        ready.Add(i);
-            }
-            if (ready.Count > 1) ready.Remove(lastFiller);
-            if (ready.Count == 0) return false;
-            int pick;
-            lock (rng) pick = ready[rng.Next(ready.Count)];
-            lastFiller = pick;
-            text = fillers[pick];
-            lock (fillerCache) pcm = fillerCache[FillerKey(text)].Result;
-            return true;
         }
 
         public override void Answer(string greeting)
@@ -183,32 +127,8 @@ namespace Game.Prototype.Voice
             string say = null;
             Task speak = null;
             bool refused = false;
-            double tSay = 0, tAudio = 0, tFill = 0;
+            double tSay = 0, tAudio = 0;
             var joiner = new PcmJoiner(output);
-
-            // 반응음: 정해진 시간 안에 대사가 오지 않으면 짧은 소리를 먼저 낸다.
-            // 대사가 먼저 왔으면 내지 않고, 낸 뒤에 온 대사는 앞머리의 겹치는 소리를 지운다. 둘 다 gate 안에서 정한다.
-            var gate = new object();
-            bool sayKnown = false;
-            string filler = null;
-            if (FillersOn)
-            {
-                Run(async () =>
-                {
-                    double wait = AiSettings.Num("fillerDelay", 0.6f) - (Now - t0);
-                    if (wait > 0) await Task.Delay((int)(wait * 1000), cts.Token);
-                    lock (gate)
-                    {
-                        if (sayKnown || muted || cts.IsCancellationRequested) return;
-                        if (!PickFiller(out var f, out var pcm)) return;
-                        filler = f;
-                        tFill = Now - t0;
-                        output.Enqueue(pcm, 0, pcm.Length - (pcm.Length % 2));
-                    }
-                    var lat = (float)tFill;
-                    Post(e => e.OnLatency(lat));
-                });
-            }
 
             await Http.StreamSse("https://api.anthropic.com/v1/messages", MiniJson.Write(body), Claude.Headers, data =>
             {
@@ -222,26 +142,17 @@ namespace Game.Prototype.Voice
                         // 대사가 끝나는 즉시 목소리를 만들기 시작한다 (나머지 수치는 그동안 마저 받음)
                         say = s;
                         tSay = Now - t0;
-                        string spoken, shown;
-                        lock (gate)
+                        Post(e => e.OnVictimSaid(s));
+                        speak = Tts(s, (b, n) =>
                         {
-                            sayKnown = true;
-                            spoken = filler == null ? s : Filler.StripLeading(s, filler);
-                            shown = filler == null ? s : (spoken.Length == 0 ? filler : filler + " " + spoken);
-                        }
-                        Post(e => e.OnVictimSaid(shown));
-                        if (spoken.Length > 0)
-                        {
-                            speak = Tts(spoken, (b, n) =>
+                            if (tAudio == 0)
                             {
-                                if (tAudio == 0)
-                                {
-                                    tAudio = Now - t0;
-                                    if (tFill == 0) { var lat = (float)tAudio; Post(e => e.OnLatency(lat)); }
-                                }
-                                if (!muted) joiner.Push(b, n);
-                            });
-                        }
+                                tAudio = Now - t0;
+                                var lat = (float)tAudio;
+                                Post(e => e.OnLatency(lat));
+                            }
+                            if (!muted) joiner.Push(b, n);
+                        });
                     }
                 }
                 else if (type == "message_delta" && MiniJson.S(ev, "delta", "stop_reason") == "refusal") refused = true;
@@ -257,9 +168,7 @@ namespace Game.Prototype.Voice
             var reply = Claude.ToReply(MiniJson.Obj(text.ToString()), say, persona);
             Post(e => e.OnVerdict(line, reply));
             if (speak != null) await speak;
-            Debug.Log(filler == null
-                ? $"[Voice A] 받아쓰기 {tStt:0.00}s, 대사 완성 {tSay:0.00}s, 첫 소리 {tAudio:0.00}s"
-                : $"[Voice A] 받아쓰기 {tStt:0.00}s, 반응음 '{filler}' {tFill:0.00}s, 대사 완성 {tSay:0.00}s, 대사 소리 {tAudio:0.00}s");
+            Debug.Log($"[Voice A] 받아쓰기 {tStt:0.00}s, 대사 완성 {tSay:0.00}s, 첫 소리 {tAudio:0.00}s");
         }
 
         // 스트리밍 중인 JSON 에서 "say" 문자열이 다 나왔으면 꺼낸다

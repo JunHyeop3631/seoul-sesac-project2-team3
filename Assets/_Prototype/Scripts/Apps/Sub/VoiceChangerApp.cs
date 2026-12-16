@@ -4,26 +4,26 @@ using UnityEngine.UI;
 
 namespace Game.Prototype
 {
-    // 목소리 변조기(서브 2·4장). 카드 배송 사칭은 배송원 -> 카드사 -> 수사관으로 넘길 때마다
-    // 다른 목소리여야 상대가 의심하지 않는다. 같은 프리셋으로 역할만 바꾸면 "아까 그분 목소리 같은데요?"
-    // 상점에서 업그레이드하면 들킬 확률이 줄어든다.
+    // 목소리 변조기(서브 2·4장). 나이와 성별을 고른다(VoiceDisguise.PresetNames).
+    // 사칭하는 신분과 어울리는 목소리면 상대가 조금 더 믿는다(VoiceFitRule). 역할 교대 때 같은 목소리면 의심한다(CardRelayScheme).
+    // 상점에서 업그레이드하면 역할 교대 때 위화감이 줄어든다.
     public class VoiceChangerApp : ProtoApp
     {
         public override string Id => "voicechanger";
         public override string Title => "목소리 변조기";
         public override string IconKey => "voice";
-        public override Vector2 DefaultSize => new Vector2(300, 250);
+        public override Vector2 DefaultSize => new Vector2(300, 286);
         public override Vector2 DefaultPosition => new Vector2(470, 220);
 
-        public static readonly string[] Presets = { "원래 목소리", "중년 남성 (배송원)", "젊은 여성 (상담원)", "저음 남성 (수사관)", "노년 남성" };
-        readonly Image[] marks = new Image[Presets.Length];
+        static string[] Presets => VoiceDisguise.PresetNames;
+        readonly Image[] marks = new Image[VoiceDisguise.PresetNames.Length];
         TextMeshProUGUI status;
 
         public override void Build(RectTransform body)
         {
             status = Win98.Label(body, "", Win98.Size, Win98.Ink, false, TextAlignmentOptions.TopLeft, true);
-            status.rectTransform.TopBand(0, 34);
-            float y = 38;
+            status.rectTransform.TopBand(0, 20);
+            float y = 24;
             for (int i = 0; i < Presets.Length; i++)
             {
                 int k = i;
@@ -50,7 +50,7 @@ namespace Game.Prototype
         {
             for (int i = 0; i < marks.Length; i++) marks[i].enabled = VoiceDisguise.VoicePreset == i;
             string up = DayRecord.VoiceUpgrade > 0 ? $"업그레이드 {DayRecord.VoiceUpgrade}단계" : "기본형";
-            status.text = $"지금: <b>{Presets[Mathf.Clamp(VoiceDisguise.VoicePreset, 0, Presets.Length - 1)]}</b>\n<color=#808080>{up}. 역할을 바꿀 때마다 목소리도 바꿀 것.</color>";
+            status.text = $"지금: <b>{VoiceDisguise.PresetName}</b>   <color=#808080>{up}</color>";
         }
     }
 }

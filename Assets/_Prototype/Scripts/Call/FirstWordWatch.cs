@@ -19,7 +19,7 @@ namespace Game.Prototype
         public FirstWordAction Tick(CallSession session, VoiceLink voice, bool composing, float dt, float nudgeSeconds, float silentHangSeconds)
         {
             var s = session.State;
-            if (s == null || s.PlayerSpoke || session.HangingUp || s.OnHold) return FirstWordAction.None;
+            if (s == null || s.PlayerSpoke || session.HangingUp) return FirstWordAction.None;
             bool waitingForMe = !session.Busy && !voice.OutBusy && !voice.MicSpeaking && !composing;
             if (!waitingForMe) return FirstWordAction.None;
             silent += dt;

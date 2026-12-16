@@ -101,6 +101,10 @@ namespace Game.Prototype
                 s.dopplerLevel = 0f;
             }
             s.clip = clip;
+            // 귀 먹먹함(Deafen)이 0.15초 뒤 전체 소리를 22%로 줄여도 총성 자체는 끝까지 크게 들려야 한다.
+            // 그래서 리스너 볼륨을 따르지 않게 하고, 설정의 전체 볼륨만 직접 곱한다
+            s.ignoreListenerVolume = true;
+            s.volume = ProtoSettings.Master;
             s.Play();
             Object.Destroy(go, clip.length + 0.5f);
         }

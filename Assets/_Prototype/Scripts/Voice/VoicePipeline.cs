@@ -28,7 +28,7 @@ namespace Game.Prototype.Voice
         public abstract void Answer(string greeting);             // 전화를 받아 첫마디
         public abstract void PlayerAudio(float[] samples, int rate, TurnContext ctx);
         public abstract void PlayerText(string line, TurnContext ctx);
-        public virtual void SayLine(string text) { }                 // 판정 없이 정해진 한마디를 목소리로 냄(첫마디 되묻기, 통화 대기)
+        public virtual void SayLine(string text) { }                 // 판정 없이 정해진 한마디를 목소리로 냄(첫마디 되묻기)
         public virtual void Interrupt() => output.Clear();
         public virtual void Close() => cts.Cancel();
 

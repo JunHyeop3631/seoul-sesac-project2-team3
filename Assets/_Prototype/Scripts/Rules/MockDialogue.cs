@@ -115,7 +115,8 @@ namespace Game.Prototype
                 if (said.Count == 0) said.Add(Pick("네? 무슨 말씀이세요?", "잘 안 들려요. 다시 말씀해 주세요.", "...그래서요?", "누구시라고요?"));
             }
 
-            float trust = Mathf.Clamp(s.Trust + Difficulty.TrustDelta(s.Tier, s.Trust, dT), 0f, 100f);
+            // 게임 판정(TurnJudge)과 같은 계산으로 미리 본다. 20은 CallController.maxDelta 기본값(한 턴 상한, 메인 6-4)
+            float trust = Mathf.Clamp(s.Trust + Difficulty.TurnTrust(s.Tier, s.Trust, dT, 20f), 0f, 100f);
             float mood = Mathf.Clamp(s.Mood + dM, 0f, 100f);
 
             // 끊기

@@ -6,6 +6,5 @@ namespace Game.Prototype
         Continue,
         Sting,           // 역함정에 걸림
         VictimHangsUp,   // 상대가 끊음
-        Hold,            // 상대가 통장을 찾으러 자리를 비움
     }
 }

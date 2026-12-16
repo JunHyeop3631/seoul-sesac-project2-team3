@@ -26,7 +26,7 @@ namespace Game.Prototype
             Time.timeScale = on ? 0f : 1f;
             AudioListener.pause = on;
             var mic = devices != null ? devices.Mic : null;
-            if (mic != null && voice.Live && calls.Phase == CallPhase.InCall && calls.State != null && !calls.State.OnHold)
+            if (mic != null && voice.Live && calls.Phase == CallPhase.InCall)
                 mic.Listening = !on;
         }
 

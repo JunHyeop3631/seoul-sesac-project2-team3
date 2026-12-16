@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.Prototype.Voice;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,7 +13,8 @@ namespace Game.Prototype
     // - 로맨스 스캠: 가짜 프로필로 며칠에 걸쳐 신뢰를 쌓음(대화가 다음 날로 이어짐)
     // - 리딩방: 가짜 수익 인증으로 투자금 유도
     // - 중고거래: 안전결제 링크로 유도
-    // 답장은 몇 초 뒤에 온다. 신뢰가 충분할 때 송금을 요청하면 대포통장으로 입금.
+    // 답장은 AI(Claude)가 상대 인물 시트와 대화 기록을 보고 쓴다(ChatAi). 키가 없거나 가짜 모드면 정해진 답장을 쓴다.
+    // 신뢰가 충분할 때 송금을 요청하면 대포통장으로 입금.
     public class ChatApp : ProtoApp
     {
         readonly ProtoDatabase db;
@@ -42,6 +46,12 @@ namespace Game.Prototype
 
         class Pending { public string room; public string text; public float due; public bool pay; }
         readonly List<Pending> pending = new List<Pending>();
+
+        // AI 답장을 기다리는 대화방. 답이 오기 전에는 그 방에서 더 보내지 않는다
+        class Asking { public string room; public string text; public bool money; public float start; public Task<ChatAi.Reply> task; }
+        readonly List<Asking> asking = new List<Asking>();
+        readonly CancellationTokenSource cts = new CancellationTokenSource();
+        const float TrustToPay = 60f, MaxDelta = 20f;
 
         static readonly string[] MoneyWords = { "송금", "이체", "보내", "입금", "계좌", "돈" };
 
@@ -116,7 +126,7 @@ namespace Game.Prototype
             head.text = c.name;
             for (int i = log.childCount - 1; i >= 0; i--) Object.Destroy(log.GetChild(i).gameObject);
             foreach (var l in s.lines) AddBubble(l);
-            if (s.lines.Count == 0) AddBubble("sys|먼저 말을 걸어 보세요. 상대 SNS에서 말투와 호칭을 찾아 두면 좋다.");
+            if (!string.IsNullOrEmpty(c.goal)) AddBubble("goal|목표: " + c.goal);
             UpdateTrust();
             bool needProfile = c.kind == "romance" && string.IsNullOrEmpty(s.profile);
             ShowProfiles(needProfile);
@@ -167,7 +177,12 @@ namespace Game.Prototype
             int bar = line.IndexOf('|');
             string who = bar > 0 ? line.Substring(0, bar) : "them";
             string text = bar > 0 ? line.Substring(bar + 1) : line;
-            if (who == "sys")
+            if (who == "goal")
+            {
+                var g = Win98.Label(log, text, Win98.Size, Win98.Navy, true, TextAlignmentOptions.TopLeft, true);
+                g.margin = new Vector4(4, 2, 4, 6);
+            }
+            else if (who == "sys")
             {
                 Win98.Label(log, $"<color=#808080>{text}</color>", 12, Win98.Ink, false, TextAlignmentOptions.Center, true).Layout(16);
             }
@@ -191,7 +206,12 @@ namespace Game.Prototype
                 notifier.ShowBalloon("톡톡", s.burned ? "상대가 나를 차단했다." : "이미 끝난 대화.");
                 return;
             }
-            string text = askMoney ? MoneyLine(c) : input.text.Trim();
+            if (asking.Exists(a => a.room == current))
+            {
+                notifier.ShowBalloon("톡톡", "상대가 답장을 쓰는 중");
+                return;
+            }
+            string text = askMoney ? MoneyLine(c, FamilyCall(c)) : input.text.Trim();
             if (string.IsNullOrEmpty(text)) return;
             input.text = "";
             s.lines.Add("me|" + text);
@@ -200,29 +220,110 @@ namespace Game.Prototype
             Watch.Log($"톡톡 '{c.name}'에게: {text}");
 
             bool money = askMoney || LineClassifier.Contains(text, MoneyWords);
+            if (ChatAi.Available(CallController.I != null ? CallController.I.Mode : AiSettings.DefaultMode)) { AskAi(c, s, text, money); return; }
+            CannedReply(c, s, text, money);
+        }
+
+        // ---- AI 답장
+        void AskAi(ChatTarget c, DayRecord.ChatSave s, string text, bool money)
+        {
+            var q = new ChatAi.Request { Sheet = Sheet(c), Situation = c.situation, Profile = s.profile, Trust = s.trust, Message = text };
+            q.Lines.AddRange(s.lines.GetRange(0, s.lines.Count - 1));   // 방금 보낸 메시지는 Message 로 따로 넘긴다
+            asking.Add(new Asking { room = c.id, text = text, money = money, start = Time.time, task = ChatAi.Ask(q, cts.Token) });
+            UpdateTrust();
+        }
+
+        // 상대 인물 설명. 가족 사칭이면 진짜 자녀가 쓰는 호칭과 말버릇까지 알려 줘서, 흉내가 맞는지 AI가 스스로 느끼게 한다
+        public string Sheet(ChatTarget c)
+        {
+            var sb = new System.Text.StringBuilder();
+            var p = string.IsNullOrEmpty(c.personaId) ? null : db.FindById(c.personaId);
+            if (p != null)
+            {
+                var ps = MiniJson.S(AiSettings.PersonaConfig(p.id), "sheet");
+                if (!string.IsNullOrEmpty(ps)) sb.Append(ps);
+                else
+                {
+                    sb.Append($"이름: {p.name}. {p.age}세. {p.address} 거주. 직업: {p.job}.");
+                    if (!string.IsNullOrEmpty(p.memo)) sb.Append(' ').Append(p.memo);
+                    // AI 설정에 인물 시트가 없을 때만 자녀 호칭과 말버릇을 따로 적는다(시트에는 이미 들어 있다)
+                    if (c.kind == "family" && !string.IsNullOrEmpty(p.familyName))
+                    {
+                        sb.Append($"\n자녀 {p.familyName}은(는) 너를 '{p.familyCall}'(이)라고 부른다.");
+                        if (p.familyHabits != null && p.familyHabits.Length > 0)
+                            sb.Append($" 메신저에서 평소 '{string.Join("', '", p.familyHabits)}' 같은 말버릇을 쓴다. 말투가 평소와 다르면 이상하게 느낀다.");
+                    }
+                }
+            }
+            if (!string.IsNullOrEmpty(c.sheet)) sb.Append(sb.Length > 0 ? "\n" : "").Append(c.sheet);
+            return sb.Length > 0 ? sb.ToString() : c.name;
+        }
+
+        // 받은 답을 게임 규칙으로 검증한다: 신뢰 변화는 ±20, 송금은 신뢰가 충분할 때만
+        void ApplyAi(Asking a)
+        {
+            var c = Find(a.room);
+            var s = DayRecord.Chat(a.room);
+            if (c == null || s.done || s.burned) return;
+            if (a.task.IsFaulted || a.task.IsCanceled || string.IsNullOrEmpty(a.task.Result?.Text))
+            {
+                if (a.task.Exception != null) Debug.LogWarning("[톡톡] AI 답장 실패, 정해진 답장으로 대신함: " + a.task.Exception.GetBaseException().Message);
+                CannedReply(c, s, a.text, a.money);
+                return;
+            }
+            var r = a.task.Result;
+            s.trust = Mathf.Clamp(s.trust + Mathf.Clamp(r.TrustDelta, -MaxDelta, MaxDelta), 0f, 100f);
+            if (r.Action == "comply" && s.trust >= TrustToPay)
+            {
+                Post(c, r.Text, true, 1f, 2.5f);
+                return;
+            }
+            if (r.Action == "block" || s.trust <= 0f)
+            {
+                Post(c, r.Text, false, 1f, 2.5f);
+                Burn(s);
+                return;
+            }
+            Post(c, r.Text, false, 1f, 2.5f);
+        }
+
+        void Burn(DayRecord.ChatSave s)
+        {
+            s.burned = true;
+            risk.AddRisk(3f, "채팅 사기 들킴");
+        }
+
+        // ---- 정해진 답장(키가 없거나 가짜 모드, AI 오류)
+        void CannedReply(ChatTarget c, DayRecord.ChatSave s, string text, bool money)
+        {
             float delta = Judge(c, s, text);
             s.trust = Mathf.Clamp(s.trust + delta, 0f, 100f);
             if (money)
             {
-                if (s.trust >= 60f) { Queue(c, s, string.IsNullOrEmpty(c.paid) ? "알겠어요. 지금 보낼게요." : c.paid, true); return; }
+                if (s.trust >= TrustToPay) { Queue(c, s, string.IsNullOrEmpty(c.paid) ? "알겠어요. 지금 보낼게요." : c.paid, true); return; }
                 s.trust = Mathf.Max(0f, s.trust - 12f);
             }
             if (s.trust <= 0f)
             {
                 Queue(c, s, "이상하네요. 신고할게요.", false);
-                s.burned = true;
-                risk.AddRisk(3f, "채팅 사기 들킴");
+                Burn(s);
                 return;
             }
             Queue(c, s, Reply(c, s, money), false);
         }
 
-        static string MoneyLine(ChatTarget c)
+        public string FamilyCall(ChatTarget c)
+        {
+            var p = string.IsNullOrEmpty(c.personaId) ? null : db.FindById(c.personaId);
+            return p != null && !string.IsNullOrEmpty(p.familyCall) ? p.familyCall : "엄마";
+        }
+
+        public static string MoneyLine(ChatTarget c, string call)
         {
             string amount = Money.Won(c.amount);
             switch (c.kind)
             {
-                case "family": return $"엄마 급해 ㅠㅠ 지금 {amount}만 이 계좌로 보내줘. 폰 고치면 바로 갚을게";
+                case "family": return $"{call} 급해 ㅠㅠ 지금 {amount}만 이 계좌로 보내줘. 폰 고치면 바로 갚을게";
                 case "romance": return $"세관에 짐이 묶였어요. 통관비 {amount}만 먼저 보내주면 곧 만나러 갈게요.";
                 case "reading": return $"이번 종목 마지막 자리입니다. {amount} 입금하시면 바로 배정해 드려요.";
                 case "used": return $"안전결제 링크 보내드렸어요. {amount} 결제해 주시면 오늘 바로 발송합니다.";
@@ -261,9 +362,12 @@ namespace Game.Prototype
 
         static string Pick(string[] a, string fallback) => a != null && a.Length > 0 ? a[Random.Range(0, a.Length)] : fallback;
 
-        void Queue(ChatTarget c, DayRecord.ChatSave s, string text, bool pay)
+        void Queue(ChatTarget c, DayRecord.ChatSave s, string text, bool pay) => Post(c, text, pay, 5f, 12f);
+
+        // 답장을 min~max 초 뒤에 보낸다(답장을 치는 시간)
+        void Post(ChatTarget c, string text, bool pay, float min, float max)
         {
-            pending.Add(new Pending { room = c.id, text = text, due = Time.time + Random.Range(5f, 12f), pay = pay });
+            pending.Add(new Pending { room = c.id, text = text, due = Time.time + Random.Range(min, max), pay = pay });
             UpdateTrust();
         }
 
@@ -271,12 +375,20 @@ namespace Game.Prototype
         {
             if (current == null) { trustLabel.text = ""; return; }
             var s = DayRecord.Chat(current);
+            if (asking.Exists(a => a.room == current) && !s.burned && !s.done) { trustLabel.text = "입력 중..."; return; }
             string w = s.burned ? "차단됨" : s.done ? "송금 완료" : s.trust >= 55 ? "호감" : s.trust >= 30 ? "보통" : "경계";
             trustLabel.text = $"반응: {w}";
         }
 
         public override void Tick()
         {
+            for (int i = asking.Count - 1; i >= 0; i--)
+            {
+                var a = asking[i];
+                if (!a.task.IsCompleted) continue;
+                asking.RemoveAt(i);
+                ApplyAi(a);
+            }
             for (int i = pending.Count - 1; i >= 0; i--)
             {
                 var p = pending[i];

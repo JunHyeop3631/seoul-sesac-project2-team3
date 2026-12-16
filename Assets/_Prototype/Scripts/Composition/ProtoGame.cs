@@ -16,7 +16,7 @@ namespace Game.Prototype
 
         [Header("시간")]
         public float startMinutes = 9 * 60;
-        public float gameMinutesPerSecond = 0.25f;   // 실제 4초가 게임 1분
+        public float gameMinutesPerSecond = ProtoSettings.MinutesPerSecond;   // 하루 실제 12분(Awake 에서 다시 맞춤)
         public float endMinutes = 18 * 60;           // 퇴근 시각(기획서 6-7)
 
         [Header("동료 실적")]

@@ -42,7 +42,6 @@ namespace Game.Prototype
             var cc = calls;
             if (cc == null || cc.State != state || cc.Phase != CallPhase.InCall) { Running = false; return; }
             if (transfers.Pending != null && transfers.Pending.victim == state.Persona) { Running = false; return; }
-            if (state.OnHold) return;
             Left -= Time.deltaTime;
             if (Left <= 0f)
             {

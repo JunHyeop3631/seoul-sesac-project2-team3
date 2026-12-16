@@ -5,8 +5,8 @@ namespace Game.Prototype
     // 통화가 시작될 때의 상태: 난이도와 시작 신뢰도.
     public static class OpeningRules
     {
-        // 난이도는 플레이어가 지금까지 성공시킨 송금 횟수로 정한다
-        public static int Tier(IScoreboard scores) => Difficulty.TierFor(scores != null && scores.Player != null ? scores.Player.count : 0);
+        // 난이도는 보통으로 고정한다(날짜나 성공 횟수와 상관없음)
+        public static int Tier(IScoreboard scores) => Difficulty.Current;
 
         public static CallState Answered(Persona p, int tier, bool crackdown)
         {

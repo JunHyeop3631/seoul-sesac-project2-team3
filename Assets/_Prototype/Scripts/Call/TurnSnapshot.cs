@@ -19,6 +19,7 @@ namespace Game.Prototype
             VoiceSlipRule.Prepare(s);
             var c = new TurnContext { Persona = s.Persona, Trust = s.Trust, Mood = s.Mood, Stage = s.Stage, Code = s.PendingCode, Tier = s.Tier, TransferGate = StageRules.Transfer(s.Tier), Scheme = s.Scheme };
             c.Log.AddRange(s.Log);
+            c.UsedClues.AddRange(s.UsedClues);
             c.Notes = notes.Notes(s);
             s.DocJustSent = false;
             return c;

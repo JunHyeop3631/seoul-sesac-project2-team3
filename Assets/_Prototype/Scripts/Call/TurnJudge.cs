@@ -27,20 +27,20 @@ namespace Game.Prototype
             s.Turns++;
             s.LastPlayerLine = line;
 
-            // 게임이 수치를 검증한다: 찾지 않은 단서는 인정하지 않고, 증감 폭을 자른다.
+            // 게임이 수치를 검증한다: 찾지 않은 단서와 이번 통화에서 이미 인정한 단서는 빼고, 증감 폭을 자른다.
             float dT = r.TrustDelta;
             if (r.UsedClues != null && r.UsedClues.Length > 0)
             {
                 int found = 0;
                 foreach (var id in r.UsedClues)
                 {
-                    if (clues.Knows(id)) { s.UsedClues.Add(id); found++; }
+                    // 같은 단서는 한 통화에 한 번만 인정(메인 6-2). Add 가 false 면 이미 인정한 단서다
+                    if (clues.Knows(id) && s.UsedClues.Add(id)) found++;
                 }
                 if (found < r.UsedClues.Length)
                     dT -= r.ClueBonus * (r.UsedClues.Length - found) / r.UsedClues.Length;
             }
-            dT = Difficulty.TrustDelta(s.Tier, s.Trust, Mathf.Clamp(dT, -maxDelta, maxDelta));
-            dT = Mathf.Clamp(dT, -maxDelta, Difficulty.MaxGain(s.Tier, maxDelta) * 1.25f);
+            dT = Difficulty.TurnTrust(s.Tier, s.Trust, dT, maxDelta);
             float dM = Mathf.Clamp(r.MoodDelta, -maxDelta, maxDelta);
             schemes.Track(s, line, r, live);
             // 서브 기획 수법 규칙(뉴스, 역할 교대, 딥보이스, 납치 시간 제한, 역함정, 스캠 베이터). 게임이 정하는 몫이라 따로 더한다.
@@ -75,8 +75,6 @@ namespace Game.Prototype
                 if (s.Stage == 3) CallEvents.RaiseInfo($"{s.Persona.bank} 계좌 보유");
                 s.Stage++;
                 CallEvents.RaiseStage(s.Stage);
-                // 정보 획득이 끝나면 상대가 통장을 찾으러 잠깐 자리를 비운다(한 통화에 한 번)
-                if (s.Stage == 4 && !s.Held) return TurnOutcome.Hold;
             }
             return TurnOutcome.Continue;
         }

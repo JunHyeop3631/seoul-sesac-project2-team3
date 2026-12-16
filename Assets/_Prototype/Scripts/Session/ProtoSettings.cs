@@ -18,8 +18,8 @@ namespace Game.Prototype
         public static bool Fullscreen { get => PlayerPrefs.GetInt(P + "full", Screen.fullScreen ? 1 : 0) == 1; set { PlayerPrefs.SetInt(P + "full", value ? 1 : 0); Screen.fullScreen = value; } }
 
         // 근무 시계: 시연용은 실제 4초가 게임 1분(36분), 정식은 9시간을 실제 12분으로 줄임(서브 1장)
-        public static bool LongClock { get => PlayerPrefs.GetInt(P + "longclock", 1) == 1; set => PlayerPrefs.SetInt(P + "longclock", value ? 1 : 0); }
-        public static float MinutesPerSecond => LongClock ? 0.25f : 0.75f;
+        // 하루(9:00~18:00)는 늘 실제 12분이다. 실제 1초에 게임 0.75분
+        public const float MinutesPerSecond = 0.75f;
 
         public static readonly float[] SubtitleSizes = { 26f, 34f, 44f };
     }

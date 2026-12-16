@@ -17,8 +17,6 @@ namespace Game.Prototype
         [Header("첫마디 판정 (기획서 6-4)")]
         public float nudgeSeconds = 7f;        // 상대 첫마디 뒤 이만큼 아무 말이 없으면 "여보세요?"
         public float silentHangSeconds = 14f;  // 이만큼 지나면 "뭐야" 하고 끊음
-        [Header("통화 대기 (기획서 6-4)")]
-        public Vector2 holdSeconds = new Vector2(15f, 22f);
 
         // 플레이어가 입력칸에 글을 적고 있는지. 적는 동안은 첫마디 침묵으로 치지 않는다.
         public bool PlayerComposing { get; set; }
@@ -211,7 +209,6 @@ namespace Game.Prototype
         {
             line = line?.Trim();
             if (Phase != CallPhase.InCall || Busy || session.HangingUp || string.IsNullOrEmpty(line)) return false;
-            if (State.OnHold) return false;
             State.PlayerSpoke = true;
             if (voice.Live)
             {
@@ -255,9 +252,6 @@ namespace Game.Prototype
                 case TurnOutcome.VictimHangsUp:
                     if (voice.Live) StartCoroutine(scenes.HangUpAfterSpeech());
                     else End("상대가 끊음");
-                    break;
-                case TurnOutcome.Hold:
-                    StartCoroutine(scenes.Hold(s, holdSeconds));
                     break;
             }
         }

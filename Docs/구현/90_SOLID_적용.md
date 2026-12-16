@@ -78,7 +78,7 @@
 | 세션 상태 static: `DayRecord`, `Watch`, `VoiceDisguise`, `ScreenMode` | 씬을 다시 불러도, 저장 파일을 읽은 뒤에도 남아야 하는 값이라 어디선가 static이어야 한다. 값 저장소일 뿐 다른 객체를 부르지 않으므로 의존 방향을 흐리지 않는다 |
 | static 이벤트 허브 `CallEvents` | 통화와 듣는 쪽을 이미 떼어 놓는 계약이고, 가진 상태가 구독자뿐이다. 씬 스크립트가 `OnEnable`에서 구독하는 시점을 지키려고 static으로 둔다 |
 | 설정 static: `ProtoSettings`, `MicPrefs`, `AiSettings` | `PlayerPrefs`와 설정 파일을 감싼 값이다. 프로세스에 하나뿐이다 |
-| 상태 없는 static 도구: `Win98`, `Win98Icons`, `MiniJson`, `Http`, `Claude`, `VoicePrompt`, `NameFix`, `Filler`, `Money`, `GameDate`, `Rules/`의 판정 함수 | 입력만으로 결과가 정해지는 함수다. 바꿔 끼울 구현이 없어 인터페이스를 두지 않는다 |
+| 상태 없는 static 도구: `Win98`, `Win98Icons`, `MiniJson`, `Http`, `Claude`, `VoicePrompt`, `NameFix`, `Money`, `GameDate`, `Rules/`의 판정 함수 | 입력만으로 결과가 정해지는 함수다. 바꿔 끼울 구현이 없어 인터페이스를 두지 않는다 |
 | 씬 객체의 static `I`(`ProtoGame`, `CallController`, `Win98Desktop`, `FrontEnd`, `DeskView`, `MonitorScreen`, `ProtoAudio`) | 자동 캡처와 음성 점검 도구(`Editor/`)가 읽는 창구다. 게임 코드는 읽지 않는다 |
 | `GameContext` | 역할별 인터페이스를 모아 둔 등록부다. 서비스 로케이터처럼 아무 데서나 꺼내 쓰지 않도록 `Composition/`과 `Editor/`만 읽는다 |
 | `OfficeEvent`와 `ProtoApp`의 빈 virtual 메서드 | 인터페이스로 잘게 쪼개지 않았다. 돌리는 쪽이 모든 메서드를 모든 구현에 부르고, 구현은 필요한 것만 override 하는 편이 구현마다 빈 메서드를 쓰게 하는 것보다 짧다 |

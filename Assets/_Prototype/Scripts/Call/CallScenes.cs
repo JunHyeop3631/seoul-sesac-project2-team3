@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace Game.Prototype
 {
-    // 통화 중 연출(코루틴 본문): 알아보고 끊기, 통화 대기, 역함정, 말 끝나고 끊기.
+    // 통화 중 연출(코루틴 본문): 알아보고 끊기, 역함정, 말 끝나고 끊기.
     // 돌리는 쪽은 CallController다. Dial과 HangUp의 StopAllCoroutines가 한 번에 끊는다.
     public class CallScenes
     {
@@ -25,7 +25,7 @@ namespace Game.Prototype
             this.end = end;
         }
 
-        // 판정 없이 상대가 한마디 하는 경우(첫마디 되묻기, 통화 대기). 음성 통화면 목소리로도 낸다.
+        // 판정 없이 상대가 한마디 하는 경우(첫마디 되묻기). 음성 통화면 목소리로도 낸다.
         public void VictimLine(string text)
         {
             session.Say(false, text);
@@ -77,29 +77,6 @@ namespace Game.Prototype
             while (voice.OutBusy && t < 15f) { t += Time.deltaTime; yield return null; }
             yield return new WaitForSeconds(0.3f);
             end("상대가 끊음");
-        }
-
-        // 기획서 6-4 통화 대기: 상대가 "통장 찾아볼게요" 하고 자리를 비우는 동안 플레이어는 조사나 메모를 할 수 있다.
-        public IEnumerator Hold(CallState s, Vector2 holdSeconds)
-        {
-            s.Held = true;
-            // 상대 대답(음성)이 끝날 때까지 기다린다
-            float t = 0f;
-            while ((session.Busy || voice.OutBusy) && t < 15f) { t += Time.deltaTime; yield return null; }
-            if (session.State != s || session.Phase != CallPhase.InCall || session.HangingUp) yield break;
-            yield return new WaitForSeconds(0.6f);
-            VictimLine("아, 잠깐만요. 통장 좀 찾아올게요. 끊지 마세요.");
-            s.OnHold = true;
-            voice.SetListening(false);
-            voice.ClearQueued();
-            CallEvents.RaiseHold(true);
-            CallEvents.RaiseLine(false, "[상대가 자리를 비움. 그동안 다른 창을 볼 수 있음]");
-            yield return new WaitForSeconds(Random.Range(holdSeconds.x, holdSeconds.y));
-            if (session.State != s || session.Phase != CallPhase.InCall) yield break;
-            s.OnHold = false;
-            CallEvents.RaiseHold(false);
-            VictimLine("여보세요? 찾았어요. 이제 어떻게 하면 돼요?");
-            if (voice.Live) voice.SetListening(true);
         }
 
         public IEnumerator EndSoon(string reason, float delay)

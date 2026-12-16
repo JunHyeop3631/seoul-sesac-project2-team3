@@ -112,7 +112,7 @@ namespace Game.Prototype
 
         void OnMicEnd(float[] samples, int rate)
         {
-            if (pipe == null || session.Phase != CallPhase.InCall || session.HangingUp || (session.State != null && session.State.OnHold)) return;
+            if (pipe == null || session.Phase != CallPhase.InCall || session.HangingUp) return;
             if (session.Busy) { queuedAudio = (samples, rate); return; }
             session.Busy = true;
             CallEvents.RaiseWaiting();
