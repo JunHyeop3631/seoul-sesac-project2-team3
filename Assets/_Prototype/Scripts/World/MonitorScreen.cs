@@ -63,7 +63,29 @@ namespace Game.Prototype
                     r.material.SetFloat("_Corner", 0.02f);
                 }
             }
+            AddBacking();
             SetupEventSystem();
+        }
+
+        // CRT 화면 메시와 베젤 안쪽 사이에 1~2픽셀 틈이 있어 좌우 가장자리로 모니터 뒤가 비쳤다(플레이 피드백).
+        // 화면 바로 뒤에 베젤 구멍보다 큰 검은 판을 대서 틈으로는 검은색만 보이게 한다.
+        void AddBacking()
+        {
+            var mf = GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null || transform.Find("ScreenBacking") != null) return;
+            var b = mf.sharedMesh.bounds;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "ScreenBacking";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(b.center.x, b.center.y, b.max.z + 0.002f);
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = new Vector3(b.size.x + 0.04f, b.size.y + 0.04f, 1f);
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "ScreenBacking" };
+            mat.SetColor("_BaseColor", Color.black);
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         void OnEnable()
