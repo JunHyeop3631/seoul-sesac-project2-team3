@@ -53,10 +53,27 @@ namespace Game.Prototype
 
         string ClockText() => Context.Clock.ClockText;
 
-        void OnDestroy() => Watch.UnbindClock(ClockText);
+        // 모니터 포스트잇에 오늘 할당량(만 원)을 적는다. 할당량이 낮 동안 오르면 같이 바꾼다
+        long noteQuota = -1;
+        void UpdateNote()
+        {
+            if (Context.Scores.Quota == noteQuota) return;
+            noteQuota = Context.Scores.Quota;
+            var note = GameObject.Find("StickyNote");
+            var text = note != null ? note.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
+            if (text == null) return;
+            string goal = $"목표\n{Context.Scores.Quota / 10_000:N0}";
+            if (text.text != goal) text.text = goal;
+        }
+
+        void OnDestroy()
+        {
+            Watch.UnbindClock(ClockText);
+        }
 
         void Update()
         {
+            UpdateNote();
             if (!clock.Tick(Time.deltaTime)) return;
             coworkers.Tick(Time.deltaTime);
         }

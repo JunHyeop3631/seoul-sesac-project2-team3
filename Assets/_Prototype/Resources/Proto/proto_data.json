@@ -1646,7 +1646,7 @@
   "days": [
     {
       "day": 1,
-      "quota": 50000000,
+      "quota": 40000000,
       "unlocks": [
         "news",
         "photo"
@@ -1675,7 +1675,7 @@
     },
     {
       "day": 2,
-      "quota": 70000000,
+      "quota": 45000000,
       "unlocks": [
         "account",
         "voicechanger",
@@ -1723,7 +1723,7 @@
     },
     {
       "day": 3,
-      "quota": 100000000,
+      "quota": 50000000,
       "unlocks": [
         "chat",
         "deepvoice"
@@ -1768,7 +1768,7 @@
     },
     {
       "day": 4,
-      "quota": 130000000,
+      "quota": 55000000,
       "unlocks": [
         "docgen"
       ],
@@ -1812,7 +1812,7 @@
     },
     {
       "day": 5,
-      "quota": 160000000,
+      "quota": 60000000,
       "unlocks": [],
       "unlockNote": [
         "오늘이 마지막 평가다. 채우면 졸업 얘기 해 주지."

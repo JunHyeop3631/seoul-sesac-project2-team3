@@ -8,7 +8,7 @@ namespace Game.Prototype
             string ending;
             switch (choice)
             {
-                case EndingChoice.Continue: ending = DayRecord.OverDays >= 4 ? EndingId.Loyal : EndingId.Disposal; break;
+                case EndingChoice.Continue: ending = DayRecord.OverDays >= 3 ? EndingId.Loyal : EndingId.Disposal; break;
                 case EndingChoice.Send:
                     ending = DayRecord.EvidenceCount("call_") >= 3 && DayRecord.EvidenceCount("acct_") >= 2 && DayRecord.EvidenceCount("watch_") >= 1
                         ? EndingId.Whistle : EndingId.Disposal;
