@@ -15,7 +15,7 @@ namespace Game.Prototype
         static readonly (string line, float seconds, float gapAfter)[] Dialogue =
         {
             ("일어나.", 1.45f, 1.05f),
-            ("빨리 일어나.", 2.10f, 0.95f),
+            ("빨리 일어나.", 2.90f, 0.95f),
             ("오늘부터 여기서 일해야해. 9 to 6 알지?", 3.3f, 0.8f),
             ("시작해", 1.2f, 0f),
         };
@@ -117,9 +117,9 @@ namespace Game.Prototype
 
         static float EyeOpening(float seconds)
         {
-            if (seconds < 0.47f) return Mathf.SmoothStep(0f, 0.58f, (seconds - 0.5f) / 0.41f);
-            if (seconds < 0.65f) return Mathf.SmoothStep(0.58f, 0.08f, (seconds - 0.47f) / 0.18f);
-            return Mathf.SmoothStep(0.08f, 1f, (seconds - 0.65f) / 0.68f);
+            if (seconds < 0.91f) return Mathf.SmoothStep(0f, 0.58f, (seconds - 0.5f) / 0.41f);
+            if (seconds < 1.09f) return Mathf.SmoothStep(0.58f, 0.08f, (seconds - 0.91f) / 0.18f);
+            return Mathf.SmoothStep(0.08f, 1f, (seconds - 1.09f) / 0.68f);
         }
 
         static RectTransform CreateEyelid(Transform parent, Texture2D texture, bool upper)
