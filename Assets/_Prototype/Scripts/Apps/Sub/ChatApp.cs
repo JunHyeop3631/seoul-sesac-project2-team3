@@ -259,7 +259,7 @@ namespace Game.Prototype
             return sb.Length > 0 ? sb.ToString() : c.name;
         }
 
-        // 받은 답을 게임 규칙으로 검증한다: 신뢰 변화는 ±20, 송금은 신뢰가 충분할 때만
+        // 받은 답을 게임 규칙으로 검증한다: 신뢰 변화는 ±20. 송금 판단은 통화처럼 AI가 대화로 하고, 게임은 완전히 의심하는 상태(ComplyFloor 미만)만 막는다
         void ApplyAi(Asking a)
         {
             var c = Find(a.room);
@@ -273,18 +273,15 @@ namespace Game.Prototype
             }
             var r = a.task.Result;
             s.trust = Mathf.Clamp(s.trust + Mathf.Clamp(r.TrustDelta, -MaxDelta, MaxDelta), 0f, 100f);
-            if (r.Action == "comply" && s.trust >= TrustToPay)
+            if (r.Action == "comply" && s.trust >= StageRules.ComplyFloor)
             {
                 Post(c, r.Text, true, 1f, 2.5f);
                 return;
             }
-            if (r.Action == "block" || s.trust <= 0f)
-            {
-                Post(c, r.Text, false, 1f, 2.5f);
-                Burn(s);
-                return;
-            }
-            Post(c, r.Text, false, 1f, 2.5f);
+            // 보내겠다고 답했지만 게임이 막아 입금이 없을 때: 그 말을 그대로 올리면 말과 결과가 어긋나므로 정해진 답장을 쓴다
+            string text = r.Action == "comply" ? Reply(c, s, a.money) : r.Text;
+            Post(c, text, false, 1f, 2.5f);
+            if (r.Action == "block" || s.trust <= 0f) Burn(s);
         }
 
         void Burn(DayRecord.ChatSave s)

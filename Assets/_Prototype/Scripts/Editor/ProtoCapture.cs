@@ -6,6 +6,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -171,6 +173,33 @@ namespace Game.Prototype.Editor
             for (float t = 0; t < max && !done(); t += 0.25f) yield return 0.25f;
         }
 
+        // 키를 한 번 눌렀다 뗀다. 배치 모드에는 창 포커스가 없어 입력 갱신 직후에 상태를 직접 바꾼다(MonitorScreen 과 같은 방식)
+        static IEnumerator Tap(Keyboard kb, Key key)
+        {
+            int step = 0;
+            Action feed = null;
+            feed = () =>
+            {
+                if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
+                InputState.Change(kb, step++ == 0 ? new KeyboardState(key) : new KeyboardState());
+                if (step > 1) InputSystem.onAfterUpdate -= feed;
+            };
+            InputSystem.onAfterUpdate += feed;
+            yield return 0.3f;
+        }
+
+        // 톡톡에 AI 답장이 온 것처럼 넣는다(API 호출 없음). ChatApp 이 받은 값을 게임 규칙으로 다시 검증하는 부분만 본다
+        static void FakeChatReply(ChatApp chat, string room, string text, string action)
+        {
+            const System.Reflection.BindingFlags f = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+            var ask = Activator.CreateInstance(typeof(ChatApp).GetNestedType("Asking", System.Reflection.BindingFlags.NonPublic));
+            ask.GetType().GetField("room").SetValue(ask, room);
+            ask.GetType().GetField("text").SetValue(ask, "돈 좀 보내줘");
+            ask.GetType().GetField("money").SetValue(ask, true);
+            ask.GetType().GetField("task").SetValue(ask, System.Threading.Tasks.Task.FromResult(new Game.Prototype.Voice.ChatAi.Reply { Text = text, Action = action }));
+            typeof(ChatApp).GetMethod("ApplyAi", f).Invoke(chat, new[] { ask });
+        }
+
         static IEnumerator Sequence()
         {
             var view = DeskView.I;
@@ -209,6 +238,20 @@ namespace Game.Prototype.Editor
             view.Set(DeskView.Pose.Desk, true);
             yield return 1.2f;
             Shot("01_desk");
+
+            // 1-0. W 고개 들기, S 고개 내리기: 모니터, 책상, 천장 TV 순서이고 끝에서는 더 가지 않는다
+            var kb = InputSystem.AddDevice<Keyboard>();
+            view.Set(DeskView.Pose.Monitor, true);
+            yield return 0.2f;
+            string poses = view.pose.ToString();
+            foreach (var k in new[] { Key.W, Key.W, Key.W, Key.S, Key.S, Key.S })
+            {
+                yield return Tap(kb, k);
+                poses += ">" + view.pose;
+            }
+            InputSystem.RemoveDevice(kb);
+            Log($"W/S 시점 전환: {poses} -> {(poses == "Monitor>Desk>Tv>Tv>Desk>Monitor>Monitor" ? "통과" : "실패")}");
+            view.Set(DeskView.Pose.Desk, true);
 
             // 1-1. 키보드와 마우스 가까이 (DeskView 를 잠시 끄고 카메라를 직접 놓는다)
             var deskRoot = MonitorScreen.I.transform.parent.parent;
@@ -343,7 +386,10 @@ namespace Game.Prototype.Editor
                 Log($"{q.name} 첫 통화 대사 전송={spoke}");
                 yield return WaitPhase(() => !CallController.I.Busy, 8f);
                 yield return 0.5f;
+                // 통화가 끝나면 입금 대기가 비는지(승인번호는 통화 중에만 넣을 수 있다)
+                ProtoGame.I.Context.Transfers.Pending = new PendingTransfer { code = "0000", amount = 1_000_000, victim = q };
                 CallController.I.HangUp();
+                Log($"통화 종료 뒤 입금 대기: {(ProtoGame.I.Pending == null ? "비워짐 -> 통과" : "남음 -> 실패")}");
                 Log($"{q.name} 첫 통화 뒤 기억됨={DayRecord.Contacted.Contains(q.id)}");
                 yield return 0.5f;
                 CallController.I.Dial(q.phone);
@@ -458,6 +504,42 @@ namespace Game.Prototype.Editor
             ProtoGame.I.Context.Unlocks.NotifyUnlocked();
             Log("4일차 열린 앱: " + string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(desk.Apps, a => a.Listed && a.Unlocked), a => a.Id)));
             Log("4일차 명단: " + ProtoGame.I.Context.Roster.Roster().Count + "명, 대본 " + ProtoGame.I.Context.Plan.Scripts().Count + "종");
+            // 충성 엔딩 조건: 할당량의 120% 이상을 채운 날이 3일(서브 6장)
+            int over0 = DayRecord.OverDays, warn0 = DayRecord.Warnings;
+            bool met0 = DayRecord.LastMet;
+            DayRecord.OverDays = 0;
+            DayEvaluation.Settle(47_999_999, 40_000_000);
+            int under = DayRecord.OverDays;
+            DayEvaluation.Settle(48_000_000, 40_000_000);
+            int at = DayRecord.OverDays;
+            DayRecord.OverDays = 2;
+            string two = EndingChoiceRules.Decide(EndingChoice.Continue);
+            DayRecord.OverDays = 3;
+            string three = EndingChoiceRules.Decide(EndingChoice.Continue);
+            DayRecord.OverDays = over0; DayRecord.Warnings = warn0; DayRecord.LastMet = met0;
+            Log($"충성 엔딩 조건: 120% 미만 {under}일, 120% {at}일, 초과 2일={two}, 3일={three} -> {(under == 0 && at == 1 && two == EndingId.Disposal && three == EndingId.Loyal ? "통과" : "실패")}");
+
+            // 톡톡 AI 답장 검증(통화와 같은 기준): 상대가 "보낼게"라고 하면 입금까지 돼야 하고, 신뢰가 ComplyFloor 미만이라 막힐 때는 그 말이 올라가지 않아야 한다
+            var chatApp = desk.Open<ChatApp>();
+            yield return 0.3f;
+            ChatTarget room = null;
+            foreach (var c in ProtoGame.I.Db.chats) if (c.day <= DayRecord.Day) room = c;
+            if (room != null)
+            {
+                var cs = DayRecord.Chat(room.id);
+                const string yes = "알겠어 지금 바로 보낼게";
+                cs.trust = 10f;
+                FakeChatReply(chatApp, room.id, yes, "comply");
+                yield return 3.5f;
+                string low = cs.lines[cs.lines.Count - 1];
+                bool lowPaid = cs.done, lowOk = !lowPaid && !low.Contains(yes);
+                cs.trust = 30f;
+                FakeChatReply(chatApp, room.id, yes, "comply");
+                yield return 3.5f;
+                Log($"톡톡 AI 승낙 검증({room.name}): 신뢰 10 답장 '{low}' 입금={lowPaid} -> {(lowOk ? "통과" : "실패(보낸다고 하고 입금 없음)")}, 신뢰 30 입금={cs.done} -> {(cs.done ? "통과" : "실패")}");
+            }
+            chatApp.Window.Close();
+
             view.Set(DeskView.Pose.Monitor, true);
             yield return 0.6f;
             Shot("10_desktop_day4");

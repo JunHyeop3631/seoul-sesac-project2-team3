@@ -81,8 +81,10 @@ namespace Game.Prototype
             go.transform.localPosition = new Vector3(b.center.x, b.center.y, b.max.z + 0.002f);
             go.transform.localRotation = Quaternion.identity;
             go.transform.localScale = new Vector3(b.size.x + 0.04f, b.size.y + 0.04f, 1f);
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "ScreenBacking" };
+            // Unlit 은 쓰는 머티리얼이 없어 빌드에서 빠진다(Shader.Find 가 null 이라 Awake 가 멈춤). 빌드에 들어가는 Lit 을 쓴다
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "ScreenBacking" };
             mat.SetColor("_BaseColor", Color.black);
+            mat.SetFloat("_Smoothness", 0f);
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
