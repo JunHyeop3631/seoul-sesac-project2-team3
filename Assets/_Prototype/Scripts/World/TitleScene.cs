@@ -10,6 +10,8 @@ namespace Game.Prototype
     public class TitleScene : MonoBehaviour
     {
         public const int Width = 384, Height = 216;
+        // 모니터가 화면의 이 지점(뷰포트, 왼쪽 아래 0,0)에 오도록 카메라 방향만 돌린다 → 왼쪽에 로고·메뉴 자리
+        const float MonitorX = 0.73f, MonitorY = 0.56f;
 
         public RenderTexture Texture { get; private set; }
 
@@ -76,6 +78,7 @@ namespace Game.Prototype
             };
             Texture.Create();
             cam.targetTexture = Texture;
+            Aim(cam, screenCenter, MonitorX, MonitorY);
             var data = go.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.None;
@@ -102,6 +105,18 @@ namespace Game.Prototype
             glow.intensity = 1.1f;
             glow.range = 2.4f;
             glow.shadows = LightShadows.Soft;
+        }
+
+        static void Aim(Camera c, Vector3 target, float vx, float vy)
+        {
+            c.aspect = Width / (float)Height;
+            for (int i = 0; i < 8; i++)
+            {
+                var ray = c.ViewportPointToRay(new Vector3(vx, vy, 0f));
+                var want = (target - c.transform.position).normalized;
+                var fwd = Quaternion.FromToRotation(ray.direction, want) * c.transform.forward;
+                c.transform.rotation = Quaternion.LookRotation(fwd, Vector3.up);
+            }
         }
 
         // 퇴근 후 빈 사무실처럼: 모든 조명을 거의 끄고 주변광도 낮춘다
