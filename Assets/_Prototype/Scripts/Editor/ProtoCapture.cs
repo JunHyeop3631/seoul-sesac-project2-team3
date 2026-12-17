@@ -493,6 +493,33 @@ namespace Game.Prototype.Editor
                 foreach (var a in desk.Apps) if (a.Window != null && a.Window.IsOpen) CheckText("day2_" + a.Id, a.Window.transform);
                 foreach (var a in desk.Apps) if (a.Window != null && a.Window.IsOpen && a.Id != "list" && a.Id != "messenger") a.Window.Close();
                 yield return 0.2f;
+
+                // 실장 순찰(개발 메뉴의 시작 버튼과 같은 입구): 발소리가 나는 순간마다 모델이 그 자리 바닥에 있는지 본다
+                var patrolSfx = UnityEngine.Object.FindFirstObjectByType<ProtoAudio>();
+                var devMenu = UnityEngine.Object.FindFirstObjectByType<DevMenu>();
+                var startPatrol = devMenu == null ? null : (Func<bool>)typeof(DevMenu).GetField("patrol", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(devMenu);
+                if (patrolSfx != null && startPatrol != null)
+                {
+                    int strikes0 = DayRecord.OrgStrikes;
+                    DayRecord.OrgStrikes = 0;   // 떠 있는 창 때문에 적발돼도 처리 엔딩까지 가지 않게
+                    var spy = new StepSpy { inner = patrolSfx };
+                    ProtoSfx.Bind(spy);
+                    // 책상 시점 그대로 찍는다: 걸어오는 중과 와서 선 모습이 칸막이 위로 보여야 한다
+                    view.Set(DeskView.Pose.Desk, true);
+                    bool started = startPatrol();
+                    yield return 3.6f;
+                    Shot("09f_patrol_boss_walk");
+                    yield return 1.9f;
+                    Shot("09g_patrol_boss_stand");
+                    yield return WaitPhase(() => spy.steps >= 6, 12f);
+                    yield return 0.2f;
+                    bool gone = UnityEngine.Object.FindFirstObjectByType<BossWalker>() == null;
+                    ProtoSfx.Bind(patrolSfx);
+                    DayRecord.OrgStrikes = strikes0;
+                    bool patrolOk = started && spy.steps == 6 && spy.worst < 0.2f && spy.height < 0.01f && gone;
+                    Log($"실장 순찰 모델: 발소리 {spy.steps}번, 발소리와 모델 거리 최대 {spy.worst:0.000}m, 바닥에서 뜬 높이 최대 {spy.height:0.000}m, 끝난 뒤 사라짐={gone} -> {(patrolOk ? "통과" : "실패")}");
+                }
+                else Log("실장 순찰 모델 검증 건너뜀(ProtoAudio 또는 DevMenu 없음)");
             }
             else Log("2일차로 넘어가지 못함(엔딩 진행 중이거나 DayCycle 없음)");
 
@@ -615,6 +642,29 @@ namespace Game.Prototype.Editor
                 worst = Mathf.Max(worst, Vector2.Distance(hit.textureCoord, uv));
             }
             Log($"마우스 매핑 오차(uv) 최대 {worst:0.0000} -> {(worst < 0.01f ? "통과" : "실패")}");
+        }
+
+        // 순찰 검증용: 소리는 그대로 내면서, 발소리가 나는 순간 모델이 그 자리에서 얼마나 떨어져 있는지 적는다
+        sealed class StepSpy : ISfxPlayer
+        {
+            public ISfxPlayer inner;
+            public int steps;
+            public float worst, height;
+
+            public void Play(string key, float volume) => inner.Play(key, volume);
+
+            public void PlayAt(string key, Vector3 pos, float volume)
+            {
+                inner.PlayAt(key, pos, volume);
+                if (key != "footsteps_hard_floor") return;
+                steps++;
+                var w = UnityEngine.Object.FindFirstObjectByType<BossWalker>();
+                if (w == null) { worst = float.MaxValue; return; }
+                var d = w.transform.position - pos;
+                height = Mathf.Max(height, Mathf.Abs(w.transform.position.y));
+                d.y = 0f;
+                worst = Mathf.Max(worst, d.magnitude);
+            }
         }
 
         static void Shot(string name)

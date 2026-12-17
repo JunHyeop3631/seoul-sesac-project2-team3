@@ -58,20 +58,24 @@ namespace Game.Prototype
         IEnumerator PatrolRoutine()
         {
             coming = true;
-            Vector3 back = view != null ? view.Seat.position - view.Seat.forward * 4f + view.Seat.right * 2f : Vector3.zero;
-            Vector3 near = view != null ? view.Seat.position - view.Seat.forward * 1.2f : Vector3.zero;
+            // 앞줄 칸막이 너머 가로 통로(자리에서 3m 앞): 오른쪽 통로에서 들어와 오른쪽 앞에 선다. 책상 시점에서 칸막이 위로 보인다
+            Vector3 back = view != null ? view.Seat.position + new Vector3(4.4f, 0f, 2.95f) : Vector3.zero;
+            Vector3 near = view != null ? view.Seat.position + new Vector3(1.5f, 0f, 2.95f) : Vector3.zero;
+            // 발소리가 나는 자리를 따라 걷는 실장님 모델. 다 오면 내 자리를 본다
+            var walker = view != null ? BossWalker.Spawn() : null;
+            if (walker != null) walker.Walk(back, near, PatrolWarning, view.Seat.position);
             float t = 0f;
             int steps = 0;
             while (t < PatrolWarning)
             {
-                // 뒤쪽에서 가까워지는 발소리
+                // 앞쪽 통로에서 가까워지는 발소리
                 float k = t / PatrolWarning;
                 ProtoSfx.PlayAt("footsteps_hard_floor", Vector3.Lerp(back, near, k), 0.35f + 0.5f * k);
                 steps++;
                 yield return new WaitForSeconds(1.1f);
                 t += 1.1f;
             }
-            // 실장님이 등 뒤에 섬: 업무와 상관없는 창이 떠 있으면 들킴
+            // 실장님이 앞에 서서 봄: 업무와 상관없는 창이 떠 있으면 들킴
             var caught = CaughtApp();
             if (caught != null)
             {
@@ -82,8 +86,10 @@ namespace Game.Prototype
                 if (DayRecord.OrgStrikes >= 3) endings.Trigger(EndingId.Disposal);
             }
             else Watch.Log("순찰: 이상 없음");
+            if (walker != null) walker.Walk(near, back, 1.5f);
             yield return new WaitForSeconds(1.5f);
             ProtoSfx.PlayAt("footsteps_hard_floor", back, 0.25f);
+            if (walker != null) Object.Destroy(walker.gameObject);
             coming = false;
         }
 
